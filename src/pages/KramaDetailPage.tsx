@@ -1,9 +1,15 @@
 ﻿import { useCallback, useEffect, useState } from "react";
-import { Plus, RefreshCw, SquarePen } from "lucide-react";
-import { useParams, useLocation } from "react-router-dom";
+import { List, Plus, RefreshCw, SquarePen } from "lucide-react";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { getKramaDetail } from "../lib/services/krama";
 import { DESA_ADAT_UPDATED_EVENT, getDesaAdat } from "../lib/services/desa";
-import { kramaEditPath, kramaListPath, kramaNewPath } from "../lib/krama-routes";
+import {
+  kramaEditPath,
+  kramaListPath,
+  kramaNewPath,
+  type KramaDetailLocationState,
+  type KramaJustSavedFlash,
+} from "../lib/krama-routes";
 import type { DesaAdat, KramaDetail } from "../lib/types";
 import { isAutoPerpanjangPemasihUntuk } from "../lib/ilikita-kebijakan";
 import { formatBerlakuSdKrama, hasMasaBerlakuTahun } from "../lib/masa-berlaku";
@@ -24,12 +30,14 @@ import { IconLink } from "../components/ui/IconLink";
 import { AnggotaImportExportPanel } from "../components/krama/AnggotaImportExportPanel";
 import { PemasihAnggotaImportExportPanel } from "../components/krama/PemasihAnggotaImportExportPanel";
 import { KramaPortalCard } from "../components/krama/KramaPortalCard";
+import { PembayaranSavedBanner } from "../components/pembayaran/pembayaran-dialog-shared";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 import { cn } from "../lib/utils";
 
 export function KramaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isPhone = useIsPhoneClient();
   const [krama, setKrama] = useState<KramaDetail | null>(null);
@@ -37,6 +45,7 @@ export function KramaDetailPage() {
   const [error, setError] = useState("");
   const [importFlash, setImportFlash] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [perpanjangOpen, setPerpanjangOpen] = useState(false);
+  const [justSaved, setJustSaved] = useState<KramaJustSavedFlash | null>(null);
   const canEdit = canEditKrama(user?.peran);
   const isPemasih =
     krama?.klasifikasi_kode === "KRAMA_TAMIU" || krama?.klasifikasi_kode === "TAMIU";
@@ -62,6 +71,14 @@ export function KramaDetailPage() {
   }, [load, location.key]);
 
   useEffect(() => {
+    const state = location.state as KramaDetailLocationState | null;
+    const flash = state?.justSaved ?? null;
+    if (!flash) return;
+    setJustSaved(flash);
+    navigate(location.pathname, { replace: true, state: {} });
+  }, [location.state, location.pathname, navigate]);
+
+  useEffect(() => {
     void getDesaAdat().then(setDesa);
     const onDesaUpdated = () => void getDesaAdat().then(setDesa);
     window.addEventListener(DESA_ADAT_UPDATED_EVENT, onDesaUpdated);
@@ -72,6 +89,8 @@ export function KramaDetailPage() {
   if (!krama) return <p className="text-muted">Memuat...</p>;
 
   const baruLabel = krama.klasifikasi_kode === "MIPIL" ? "Pipil baru" : "Pemasih baru";
+  const listPath = kramaListPath(krama.klasifikasi_kode);
+  const newPath = kramaNewPath(krama.klasifikasi_kode);
 
   return (
     <div className="space-y-4">
@@ -82,7 +101,7 @@ export function KramaDetailPage() {
         )}
       >
         <BackLink
-          to={kramaListPath(krama.klasifikasi_kode)}
+          to={listPath}
           className={cn(isPhone && "h-11 w-full justify-center text-sm")}
         >
           Kembali ke daftar
@@ -90,7 +109,7 @@ export function KramaDetailPage() {
         <div className={cn("flex gap-2", isPhone ? "flex-col" : "flex-wrap")}>
           {canEdit && (
             <IconLink
-              to={kramaNewPath(krama.klasifikasi_kode)}
+              to={newPath}
               icon={Plus}
               className={cn(isPhone && "h-11 w-full justify-center")}
             >
@@ -119,6 +138,32 @@ export function KramaDetailPage() {
           )}
         </div>
       </div>
+      {justSaved && (
+        <div className="space-y-2">
+          <PembayaranSavedBanner
+            message={`${justSaved.label} ${justSaved.nomorKartu || "baru"} tersimpan.`}
+          />
+          <div className={cn("flex gap-2", isPhone ? "flex-col" : "flex-wrap")}>
+            {canEdit && (
+              <IconLink
+                to={newPath}
+                icon={Plus}
+                className={cn(isPhone && "h-11 w-full justify-center")}
+              >
+                Input lagi
+              </IconLink>
+            )}
+            <IconLink
+              to={listPath}
+              variant="secondary"
+              icon={List}
+              className={cn(isPhone && "h-11 w-full justify-center")}
+            >
+              Kembali ke daftar
+            </IconLink>
+          </div>
+        </div>
+      )}
       {kramaNonaktifTotal && (
         <div className="rounded-lg border border-copper-300 bg-copper-50 px-4 py-3 text-sm text-copper-900">
           <p className="font-medium">Krama nonaktif (meninggal/pindah/pawanengan)</p>

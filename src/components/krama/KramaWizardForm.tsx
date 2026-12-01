@@ -3,7 +3,7 @@ import {
   serializeKramaFormSnapshot,
   type KramaFormSnapshotFields,
 } from "../../lib/krama-form-snapshot";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useGuardedNavigate, useKramaFormGuard } from "../../context/KramaFormGuardContext";
 import { Check, ScanLine, UserPlus, X } from "lucide-react";
 import { useIsCompactClient, useIsPhoneClient } from "../../hooks/useClientFormFactor";
@@ -54,10 +54,8 @@ import {
 import {
   kramaDetailPath,
   kramaListPath,
-  kramaNewPath,
   type KramaJustSavedFlash,
 } from "../../lib/krama-routes";
-import { PembayaranSavedBanner } from "../pembayaran/pembayaran-dialog-shared";
 import type {
   AnggotaDraft,
   Arahan,
@@ -227,13 +225,10 @@ export function KramaWizardForm({
   klasifikasi: klasifikasiProp,
   title,
   kramaId,
-  justSaved,
 }: {
   klasifikasi: KlasifikasiKode;
   title: string;
   kramaId?: string;
-  /** Flash setelah simpan kartu baru (form kosong untuk input berikutnya). */
-  justSaved?: KramaJustSavedFlash | null;
 }) {
   const navigate = useGuardedNavigate();
   const navigateAfterSave = useNavigate();
@@ -1498,7 +1493,7 @@ export function KramaWizardForm({
     // Lewati guard "simpan perubahan?" — data baru saja disimpan; baseline React belum ter-update.
     if (!isEdit) {
       const label: KramaJustSavedFlash["label"] = isPipil ? "Pipil" : "Pemasih";
-      navigateAfterSave(kramaNewPath(klasifikasiProp), {
+      navigateAfterSave(kramaDetailPath(klasifikasiProp, saved.id), {
         replace: true,
         state: {
           justSaved: {
@@ -1799,29 +1794,6 @@ export function KramaWizardForm({
           </Button>
         </div>
       </div>
-
-      {justSaved && (
-        <div className="space-y-1">
-          <PembayaranSavedBanner
-            message={`${justSaved.label} ${justSaved.nomorKartu || "baru"} tersimpan. Form siap untuk input berikutnya.`}
-          />
-          <p className="text-xs text-muted">
-            <Link
-              to={kramaDetailPath(klasifikasiProp, justSaved.id)}
-              className="font-medium text-copper-800 underline underline-offset-2"
-            >
-              Lihat pratinjau PDF
-            </Link>
-            {" · "}
-            <Link
-              to={basePath}
-              className="font-medium text-copper-800 underline underline-offset-2"
-            >
-              Kembali ke daftar
-            </Link>
-          </p>
-        </div>
-      )}
 
       {error && <p className="text-red-600 text-xs">{error}</p>}
 

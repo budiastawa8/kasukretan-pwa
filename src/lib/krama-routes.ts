@@ -17,13 +17,13 @@ export function kramaDetailPath(kode: KlasifikasiKode, id: string): string {
   return `${kramaListPath(kode)}/${id}`;
 }
 
-/** Flash setelah simpan kartu baru — form kosong siap input berikutnya. */
+/** Flash setelah simpan kartu baru — ditampilkan di halaman preview/detail. */
 export type KramaJustSavedFlash = {
   id: string;
   nomorKartu: string;
   label: "Pipil" | "Pemasih";
 };
 
-export type KramaNewLocationState = {
+export type KramaDetailLocationState = {
   justSaved?: KramaJustSavedFlash;
 };
