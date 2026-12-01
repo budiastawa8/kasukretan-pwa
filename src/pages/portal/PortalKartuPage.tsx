@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
+import { Download } from "lucide-react";
 import { fetchPortalKartu, type PortalKartuData } from "../../lib/api/portal";
 import { pemasihPrintMeta } from "../../lib/pemasih-print";
+import {
+  downloadPortalIlikitaPdf,
+  portalIlikitaDocFromKind,
+  portalIlikitaDownloadLabel,
+} from "../../lib/portal-ilikita-pdf";
 import type { AnggotaKeluarga, DesaAdat, KlasifikasiKode, KramaDetail } from "../../lib/types";
 import { KartuKramaAdatCard } from "../../components/krama/KartuKramaAdatCard";
 import { KartuKramaTamiuCard } from "../../components/krama/KartuKramaTamiuCard";
 import { KartuTamiuCard } from "../../components/krama/KartuTamiuCard";
 import { PipilPrintSheet } from "../../components/krama/PipilPrintSheet";
 import { KramaTamiuPrintSheet } from "../../components/krama/KramaTamiuPrintSheet";
+import { Button } from "../../components/ui/Button";
 import "../../styles/kartu-krama-print.css";
 import "../../styles/pipil-print.css";
 import "../../styles/krama-tamiu-print.css";
@@ -130,6 +137,8 @@ export function PortalKartuPage() {
   const [data, setData] = useState<PortalKartuData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
 
   useEffect(() => {
     fetchPortalKartu()
@@ -152,6 +161,21 @@ export function PortalKartuPage() {
       : data.kind === "krama_tamiu"
         ? "Ilikita Pemasih Krama Tamiu"
         : "Ilikita Pemasih Tamiu";
+  const doc = portalIlikitaDocFromKind(data.kind);
+  const downloadLabel = portalIlikitaDownloadLabel(doc);
+
+  async function handleDownloadPdf() {
+    if (!data || !krama) return;
+    setDownloadError("");
+    setDownloading(true);
+    try {
+      await downloadPortalIlikitaPdf(data.kind, krama, desa);
+    } catch (e) {
+      setDownloadError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -164,8 +188,23 @@ export function PortalKartuPage() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-copper-900">{lembarLabel}</h2>
-        <p className="text-[11px] text-muted">Lembar keluarga (mirip Kartu Keluarga).</p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-copper-900">{lembarLabel}</h2>
+            <p className="text-[11px] text-muted">Lembar keluarga (mirip Kartu Keluarga).</p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            icon={Download}
+            disabled={downloading}
+            onClick={() => void handleDownloadPdf()}
+            className="shrink-0"
+          >
+            {downloading ? "Menyiapkan PDF…" : downloadLabel}
+          </Button>
+        </div>
+        {downloadError && <p className="text-xs text-red-600">{downloadError}</p>}
         <div className="portal-pipil-frame">
           <div className="portal-pipil-scale">
             <LembarKeluarga kind={data.kind} krama={krama} desa={desa} />
@@ -196,7 +235,8 @@ export function PortalKartuPage() {
       </section>
 
       <p className="text-[11px] text-muted text-center px-2">
-        Tampilan digital hanya untuk dilihat — cetak resmi tetap melalui kantor desa adat.
+        PDF dari portal adalah salinan digital (ber-watermark). Cetak resmi tetap melalui
+        kantor desa adat.
       </p>
     </div>
   );

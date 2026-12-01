@@ -26,9 +26,9 @@ export function PortalHomePage() {
       ? "Ilikita & Kartu"
       : "Kartu Krama";
   const kartuHint = isMipil
-    ? "Lembar Pipil keluarga & kartu anggota"
+    ? "Unduh PDF Pipil, lihat kartu anggota"
     : isPemasih
-      ? "Lembar Ilikita & kartu anggota"
+      ? "Unduh PDF Pemasih, lihat kartu anggota"
       : "Lihat kartu digital anggota keluarga";
 
   return (
