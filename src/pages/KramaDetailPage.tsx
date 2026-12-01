@@ -1,9 +1,15 @@
 ﻿import { useCallback, useEffect, useState } from "react";
 import { Plus, RefreshCw, SquarePen } from "lucide-react";
-import { useParams, useLocation } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { getKramaDetail } from "../lib/services/krama";
 import { DESA_ADAT_UPDATED_EVENT, getDesaAdat } from "../lib/services/desa";
-import { kramaEditPath, kramaListPath, kramaNewPath } from "../lib/krama-routes";
+import {
+  kramaEditPath,
+  kramaListPath,
+  kramaNewPath,
+  type KramaAfterSaveFlash,
+  type KramaDetailLocationState,
+} from "../lib/krama-routes";
 import type { DesaAdat, KramaDetail } from "../lib/types";
 import { isAutoPerpanjangPemasihUntuk } from "../lib/ilikita-kebijakan";
 import { formatBerlakuSdKrama, hasMasaBerlakuTahun } from "../lib/masa-berlaku";
@@ -30,12 +36,14 @@ import { cn } from "../lib/utils";
 export function KramaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isPhone = useIsPhoneClient();
   const [krama, setKrama] = useState<KramaDetail | null>(null);
   const [desa, setDesa] = useState<DesaAdat | null>(null);
   const [error, setError] = useState("");
   const [importFlash, setImportFlash] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [afterSaveFlash, setAfterSaveFlash] = useState<KramaAfterSaveFlash | null>(null);
   const [perpanjangOpen, setPerpanjangOpen] = useState(false);
   const canEdit = canEditKrama(user?.peran);
   const isPemasih =
@@ -60,6 +68,16 @@ export function KramaDetailPage() {
   useEffect(() => {
     load();
   }, [load, location.key]);
+
+  useEffect(() => {
+    const state = location.state as KramaDetailLocationState | null;
+    const flash = state?.afterSave ?? null;
+    if (!flash) return;
+    setAfterSaveFlash(flash);
+    navigate(location.pathname + location.search, { replace: true, state: {} });
+    const t = window.setTimeout(() => setAfterSaveFlash(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [location.state, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     void getDesaAdat().then(setDesa);
@@ -119,6 +137,11 @@ export function KramaDetailPage() {
           )}
         </div>
       </div>
+      {afterSaveFlash && (
+        <p className="text-sm rounded-lg px-4 py-1.5 border leading-snug text-copper-900 bg-copper-100 border-copper-300">
+          {afterSaveFlash.label} {afterSaveFlash.nomorKartu || "baru"} tersimpan.
+        </p>
+      )}
       {kramaNonaktifTotal && (
         <div className="rounded-lg border border-copper-300 bg-copper-50 px-4 py-3 text-sm text-copper-900">
           <p className="font-medium">Krama nonaktif (meninggal/pindah/pawanengan)</p>

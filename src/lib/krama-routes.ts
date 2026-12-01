@@ -21,12 +21,14 @@ export function kramaCetakPath(kode: KlasifikasiKode, id: string): string {
   return `${kramaDetailPath(kode, id)}/cetak`;
 }
 
-/** Flash setelah simpan — ditampilkan di halaman pratinjau PDF. */
+/** Flash setelah simpan — ditampilkan di halaman pratinjau Pipil/Pemasih. */
 export type KramaAfterSaveFlash = {
   nomorKartu: string;
   label: "Pipil" | "Pemasih";
 };
 
-export type KramaCetakLocationState = {
+export type KramaDetailLocationState = {
   afterSave?: KramaAfterSaveFlash;
 };
+
+export type KramaCetakLocationState = KramaDetailLocationState;

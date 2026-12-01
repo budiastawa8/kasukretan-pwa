@@ -52,7 +52,7 @@ import {
   type KlasifikasiPemasih,
 } from "../../lib/agama-tamiu";
 import {
-  kramaCetakPath,
+  kramaDetailPath,
   kramaListPath,
   type KramaAfterSaveFlash,
 } from "../../lib/krama-routes";
@@ -1492,7 +1492,7 @@ export function KramaWizardForm({
     register(null);
     // Lewati guard "simpan perubahan?" — data baru saja disimpan; baseline React belum ter-update.
     const label: KramaAfterSaveFlash["label"] = isPipil ? "Pipil" : "Pemasih";
-    navigateAfterSave(kramaCetakPath(klasifikasiProp, saved.id), {
+    navigateAfterSave(kramaDetailPath(klasifikasiProp, saved.id), {
       replace: true,
       state: {
         afterSave: {
