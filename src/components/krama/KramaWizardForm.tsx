@@ -52,9 +52,9 @@ import {
   type KlasifikasiPemasih,
 } from "../../lib/agama-tamiu";
 import {
-  kramaDetailPath,
+  kramaCetakPath,
   kramaListPath,
-  type KramaJustSavedFlash,
+  type KramaAfterSaveFlash,
 } from "../../lib/krama-routes";
 import type {
   AnggotaDraft,
@@ -1491,21 +1491,16 @@ export function KramaWizardForm({
     setFormBaseline(formSnapshot);
     register(null);
     // Lewati guard "simpan perubahan?" — data baru saja disimpan; baseline React belum ter-update.
-    if (!isEdit) {
-      const label: KramaJustSavedFlash["label"] = isPipil ? "Pipil" : "Pemasih";
-      navigateAfterSave(kramaDetailPath(klasifikasiProp, saved.id), {
-        replace: true,
-        state: {
-          justSaved: {
-            id: saved.id,
-            nomorKartu: saved.nomorKartu ?? "",
-            label,
-          } satisfies KramaJustSavedFlash,
-        },
-      });
-      return;
-    }
-    navigateAfterSave(kramaDetailPath(klasifikasiProp, saved.id));
+    const label: KramaAfterSaveFlash["label"] = isPipil ? "Pipil" : "Pemasih";
+    navigateAfterSave(kramaCetakPath(klasifikasiProp, saved.id), {
+      replace: true,
+      state: {
+        afterSave: {
+          nomorKartu: saved.nomorKartu ?? "",
+          label,
+        } satisfies KramaAfterSaveFlash,
+      },
+    });
   }
 
   const nomorLabel = isPipil

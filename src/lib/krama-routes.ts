@@ -17,13 +17,16 @@ export function kramaDetailPath(kode: KlasifikasiKode, id: string): string {
   return `${kramaListPath(kode)}/${id}`;
 }
 
-/** Flash setelah simpan kartu baru — ditampilkan di halaman preview/detail. */
-export type KramaJustSavedFlash = {
-  id: string;
+export function kramaCetakPath(kode: KlasifikasiKode, id: string): string {
+  return `${kramaDetailPath(kode, id)}/cetak`;
+}
+
+/** Flash setelah simpan — ditampilkan di halaman pratinjau PDF. */
+export type KramaAfterSaveFlash = {
   nomorKartu: string;
   label: "Pipil" | "Pemasih";
 };
 
-export type KramaDetailLocationState = {
-  justSaved?: KramaJustSavedFlash;
+export type KramaCetakLocationState = {
+  afterSave?: KramaAfterSaveFlash;
 };

@@ -567,12 +567,12 @@ export function KramaMipilListPage() {
                       )}
                       <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-copper-100 pt-2">
                         <IconLink
-                          to={`/krama-mipil/${r.id}`}
+                          to={`/krama-mipil/${r.id}/cetak`}
                           icon={Eye}
                           variant="secondary"
                           className="h-10 justify-center text-xs"
                         >
-                          Lihat
+                          Pratinjau PDF
                         </IconLink>
                         {canEdit ? (
                           <IconLink
@@ -803,12 +803,12 @@ export function KramaMipilListPage() {
                               kepalaNama={r.kepala_nama}
                             />
                             <IconLink
-                              to={`/krama-mipil/${r.id}`}
+                              to={`/krama-mipil/${r.id}/cetak`}
                               icon={Eye}
                               iconOnly
                               variant="ghost"
-                              title="Lihat"
-                              aria-label="Lihat"
+                              title="Pratinjau PDF"
+                              aria-label="Pratinjau PDF"
                             />
                             {canEdit && (
                               <IconLink
