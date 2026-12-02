@@ -1,0 +1,43 @@
+# CI: cek tipe, unit test, dan build setiap push / pull request ke main.
+# Vercel tetap men-deploy sendiri; CI ini memberi tanda merah/hijau di GitHub
+# agar kesalahan terlihat sebelum (atau segera setelah) sampai ke desa.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Cek tipe (klien + server)
+        run: npm run typecheck
+
+      - name: Unit test
+        run: npm test
+
+      - name: Build PWA
+        run: npx vite build
