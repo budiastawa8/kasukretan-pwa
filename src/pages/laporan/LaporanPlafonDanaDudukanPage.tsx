@@ -39,6 +39,7 @@ import {
   HandCoins,
   RotateCcw,
 } from "lucide-react";
+import { appAlert } from "../../components/ui/AppDialogHost";
 
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
@@ -128,7 +129,7 @@ export function LaporanPlafonDanaDudukanPage() {
       const txs = await listTransaksiPlafonDanaDudukanPerPos(tahun, posBiayaId, pool);
       setTxCache((prev) => new Map(prev).set(posBiayaId, txs));
     } catch (e) {
-      window.alert(String(e));
+      void appAlert(String(e));
       next.delete(posBiayaId);
       setExpandedPos(new Set(next));
     } finally {

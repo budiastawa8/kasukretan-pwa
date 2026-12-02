@@ -1,6 +1,7 @@
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Label } from "../ui/Input";
+import { appAlert } from "../ui/AppDialogHost";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
@@ -24,11 +25,11 @@ export function LogoUploadField({
     e.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      window.alert("Pilih berkas gambar (PNG, JPG, SVG, dll.).");
+      void appAlert("Pilih berkas gambar (PNG, JPG, SVG, dll.).");
       return;
     }
     if (file.size > MAX_LOGO_BYTES) {
-      window.alert("Ukuran logo maksimal 2 MB.");
+      void appAlert("Ukuran logo maksimal 2 MB.");
       return;
     }
     const reader = new FileReader();

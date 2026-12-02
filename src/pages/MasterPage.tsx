@@ -70,6 +70,7 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import { canEditMaster } from "../lib/auth-roles";
 import { scrollAppMainToTop } from "../lib/scroll-main";
+import { appAlert } from "../components/ui/AppDialogHost";
 
 type EditTarget =
   | { kind: "banjar"; item: Banjar }
@@ -251,7 +252,7 @@ export function MasterPage() {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const desa = await getDesaAdatWithMedia();
-    if (!desa) return alert("Set desa adat dulu");
+    if (!desa) return void appAlert("Set desa adat dulu");
     await runAction(async () => {
       await createBanjar(desa.id, String(fd.get("nama")), String(fd.get("kode")));
       await refreshBanjar();

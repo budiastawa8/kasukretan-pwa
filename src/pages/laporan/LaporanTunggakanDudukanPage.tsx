@@ -46,6 +46,7 @@ import {
   HandCoins,
   RotateCcw,
 } from "lucide-react";
+import { appAlert } from "../../components/ui/AppDialogHost";
 
 const TUNGGKAN_TABLE_COLS =
   "[&_colgroup_col:nth-child(1)]:w-[11%] [&_colgroup_col:nth-child(2)]:w-[calc(14%+60pt)] [&_colgroup_col:nth-child(3)]:w-[calc(22%+60pt)] [&_colgroup_col:nth-child(4)]:w-[12%] [&_colgroup_col:nth-child(5)]:w-[8%] [&_colgroup_col:nth-child(6)]:w-[13%] [&_colgroup_col:nth-child(7)]:w-[20%]";
@@ -249,7 +250,7 @@ export function LaporanTunggakanDudukanPage() {
         )
       );
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : String(e));
+      void appAlert(e instanceof Error ? e.message : String(e));
     }
   }
 

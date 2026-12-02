@@ -39,6 +39,7 @@ import {
 import { getDesaAdatWithMedia } from "../../lib/services/desa";
 import type { DesaAdat } from "../../lib/types";
 import { cn } from "../../lib/utils";
+import { appAlert, appConfirm } from "../../components/ui/AppDialogHost";
 
 const PRINT_PAGE_STYLE_ID = "struk-thermal-print-page";
 
@@ -212,13 +213,14 @@ export function PengumpulanStrukPreviewPage() {
               ? { status: "permission_lost", name: getCachedPrinterName() }
               : { status: "never_paired" }
           );
-          window.alert(e.message);
+          void appAlert(e.message);
           return;
         }
         const msg = e instanceof Error ? e.message : String(e);
         setStatus(msg, "error");
-        const retry = window.confirm(
-          `${msg}\n\nCoba cetak lewat dialog browser sebagai cadangan?`
+        const retry = await appConfirm(
+          `${msg}\n\nCoba cetak lewat dialog browser sebagai cadangan?`,
+          { title: "Gagal mencetak", confirmLabel: "Cetak lewat browser" }
         );
         if (!retry) return;
       } finally {
@@ -250,7 +252,7 @@ export function PengumpulanStrukPreviewPage() {
 
   const handlePairPrinter = useCallback(async () => {
     if (!bluetoothReady) {
-      window.alert(
+      void appAlert(
         nativeShell
           ? "Bluetooth native belum siap. Izinkan akses Bluetooth untuk aplikasi ini."
           : "Gunakan Chrome di Android (HTTPS) atau APK Kasukretan Petugas untuk menghubungkan printer Bluetooth."
@@ -276,7 +278,7 @@ export function PengumpulanStrukPreviewPage() {
       if (e instanceof DOMException && e.name === "NotFoundError") return;
       const msg = e instanceof Error ? e.message : String(e);
       setStatus(msg, "error");
-      window.alert(msg);
+      void appAlert(msg);
     } finally {
       setPairing(false);
     }
@@ -322,7 +324,7 @@ export function PengumpulanStrukPreviewPage() {
         : `${base}${suffix}.pdf`;
       await downloadBytes(bytes, name, "application/pdf");
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : String(e));
+      void appAlert(e instanceof Error ? e.message : String(e));
     } finally {
       setSavingPdf(false);
     }

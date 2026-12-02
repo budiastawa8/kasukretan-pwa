@@ -10,6 +10,7 @@ import {
   validatePortalPin,
 } from "../../lib/services/krama-portal";
 import { isStaffApiReady } from "../../lib/staff-api";
+import { appConfirm } from "../ui/AppDialogHost";
 
 export function PortalBulkPinPanel() {
   const staffDb = isStaffApiReady();
@@ -53,8 +54,9 @@ export function PortalBulkPinPanel() {
       setError("Tidak ada krama aktif — tidak ada yang diperbarui.");
       return;
     }
-    const ok = window.confirm(
-      `Terapkan PIN yang sama ke ${activeCount} krama aktif?\n\nPIN lama (jika ada) akan diganti. Krama masuk di portal dengan nomor kartu dan PIN ini.`
+    const ok = await appConfirm(
+      `Terapkan PIN yang sama ke ${activeCount} krama aktif?\n\nPIN lama (jika ada) akan diganti. Krama masuk di portal dengan nomor kartu dan PIN ini.`,
+      { title: "Terapkan PIN portal", confirmLabel: "Terapkan PIN" }
     );
     if (!ok) return;
 

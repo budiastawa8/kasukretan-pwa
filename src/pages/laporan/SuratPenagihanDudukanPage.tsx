@@ -37,6 +37,7 @@ import {
 } from "../../components/laporan/laporan-compact";
 import { LIST_FILTER_ROW } from "../../components/ui/list-compact";
 import { AlertTriangle, ArrowLeft, FileText, History, Printer, RotateCcw } from "lucide-react";
+import { appAlert } from "../../components/ui/AppDialogHost";
 
 type PageTab = "terbit" | "arsip";
 
@@ -241,7 +242,7 @@ export function SuratPenagihanDudukanPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
-      window.alert(msg);
+      void appAlert(msg);
     } finally {
       setPrinting(false);
     }
@@ -274,7 +275,7 @@ export function SuratPenagihanDudukanPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
-      window.alert(msg);
+      void appAlert(msg);
     } finally {
       setPrinting(false);
     }

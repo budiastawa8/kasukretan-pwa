@@ -10,6 +10,7 @@ import { downloadBytes } from "../../lib/download-bytes";
 import { BackLink } from "../ui/BackLink";
 import { Button } from "../ui/Button";
 import "../../styles/pdf-preview.css";
+import { appAlert } from "../ui/AppDialogHost";
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -56,14 +57,14 @@ export function PdfPreviewView({
   const handlePrint = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
     if (!win) {
-      window.alert("PDF belum siap. Tunggu hingga pratinjau tampil.");
+      void appAlert("PDF belum siap. Tunggu hingga pratinjau tampil.");
       return;
     }
     try {
       win.focus();
       win.print();
     } catch {
-      window.alert("Tidak dapat membuka dialog cetak. Gunakan Simpan PDF lalu cetak dari aplikasi PDF.");
+      void appAlert("Tidak dapat membuka dialog cetak. Gunakan Simpan PDF lalu cetak dari aplikasi PDF.");
     }
   }, []);
 
@@ -75,7 +76,7 @@ export function PdfPreviewView({
       const buf = new Uint8Array(await res.arrayBuffer());
       await downloadBytes(buf, filename, "application/pdf");
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : String(e));
+      void appAlert(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }

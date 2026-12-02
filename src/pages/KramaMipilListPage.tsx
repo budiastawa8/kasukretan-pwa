@@ -55,6 +55,7 @@ import {
   LIST_TABLE,
   LIST_TABLE_ELEMENT,
 } from "../components/ui/list-compact";
+import { appAlert, appConfirm } from "../components/ui/AppDialogHost";
 
 type ListTab = "aktif" | "nonaktif";
 type PageTab = "daftar" | "impor";
@@ -258,7 +259,7 @@ export function KramaMipilListPage() {
     try {
       const allRows = await listKrama(listFilter);
       if (!allRows.length) {
-        alert("Tidak ada data untuk diekspor");
+        void appAlert("Tidak ada data untuk diekspor");
         return;
       }
       await downloadKramaExport({
@@ -266,7 +267,7 @@ export function KramaMipilListPage() {
         statusKrama: listTab,
       });
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Gagal mengekspor");
+      void appAlert(e instanceof Error ? e.message : "Gagal mengekspor");
     } finally {
       setExportBusy(false);
     }
@@ -274,9 +275,10 @@ export function KramaMipilListPage() {
 
   async function handleReaktivasi(r: KramaListItem) {
     if (
-      !confirm(
-        `Aktifkan kembali pipil ${r.nomor_kartu}? Status Pipil akan disesuaikan menurut masa berlaku.`
-      )
+      !(await appConfirm(
+        `Aktifkan kembali pipil ${r.nomor_kartu}? Status Pipil akan disesuaikan menurut masa berlaku.`,
+        { title: "Aktifkan kembali", confirmLabel: "Aktifkan" }
+      ))
     ) {
       return;
     }
@@ -285,7 +287,7 @@ export function KramaMipilListPage() {
       await reaktivasiKrama(r.id);
       await reloadList();
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Gagal mengaktifkan kembali");
+      void appAlert(e instanceof Error ? e.message : "Gagal mengaktifkan kembali");
     } finally {
       setReactivatingId(null);
     }
@@ -299,7 +301,7 @@ export function KramaMipilListPage() {
       setDeleteTarget(null);
       await reloadList();
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Gagal menghapus krama");
+      void appAlert(e instanceof Error ? e.message : "Gagal menghapus krama");
     } finally {
       setDeleteBusy(false);
     }

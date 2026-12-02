@@ -34,6 +34,7 @@ import { LIST_FILTER_ROW } from "../../components/ui/list-compact";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { SuratKeteranganPindahEditDialog } from "../../components/laporan/SuratKeteranganPindahEditDialog";
 import { ArrowLeft, FileText, Pencil, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { appAlert } from "../../components/ui/AppDialogHost";
 
 const TABLE_COLS =
   "[&_colgroup_col:nth-child(1)]:w-[9%] [&_colgroup_col:nth-child(2)]:w-[14%] [&_colgroup_col:nth-child(3)]:w-[8%] [&_colgroup_col:nth-child(4)]:w-[14%] [&_colgroup_col:nth-child(5)]:w-[11%] [&_colgroup_col:nth-child(6)]:w-[18%] [&_colgroup_col:nth-child(7)]:w-[26%]";
@@ -130,7 +131,7 @@ export function SuratKeteranganPindahPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
-      window.alert(msg);
+      void appAlert(msg);
     } finally {
       setPrinting(false);
     }

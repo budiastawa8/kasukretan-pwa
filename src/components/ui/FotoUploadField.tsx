@@ -6,6 +6,7 @@ import {
 } from "../../lib/foto-penduduk";
 import { Button } from "./Button";
 import { Label } from "./Input";
+import { appAlert } from "./AppDialogHost";
 
 export const MAX_FOTO_ANGGOTA_BYTES = 1024 * 1024;
 
@@ -28,11 +29,11 @@ export function FotoUploadField({
     e.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      window.alert("Pilih berkas gambar (PNG atau JPG).");
+      void appAlert("Pilih berkas gambar (PNG atau JPG).");
       return;
     }
     if (file.size > MAX_FOTO_ANGGOTA_BYTES) {
-      window.alert("Ukuran foto maksimal 1 MB.");
+      void appAlert("Ukuran foto maksimal 1 MB.");
       return;
     }
     const reader = new FileReader();
@@ -40,7 +41,7 @@ export function FotoUploadField({
       if (typeof reader.result !== "string") return;
       void normalizeFotoUntukKartu(reader.result)
         .then(onChange)
-        .catch(() => window.alert("Gagal memproses foto. Coba gambar lain."));
+        .catch(() => void appAlert("Gagal memproses foto. Coba gambar lain."));
     };
     reader.readAsDataURL(file);
   }
