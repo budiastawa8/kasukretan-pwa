@@ -50,9 +50,9 @@ function petunjukSheet(singleKartu?: string): ExcelSheetInput {
       ? `Impor untuk kartu ${singleKartu} — kolom nomor_kartu boleh dikosongkan.`
       : "1. Sheet: AnggotaPemasih — jangan ubah nama sheet.",
     "2. Baris baru: kosongkan anggota_id.",
-    "3. Update: isi anggota_id atau cocokkan lewat NIK/NIKA.",
+    "3. Update: isi anggota_id atau cocokkan lewat NIK/NIKA (baris tanpa NIK dianggap anggota baru bila anggota_id kosong).",
     "4. Tidak bisa menambah Pengajeg lewat impor.",
-    "5. Anggota selain Pengajeg wajib isi nik_atau_nika.",
+    "5. nik_atau_nika boleh dikosongkan.",
     "6. TAMIU Pengajeg: wajib isi agama.",
     "7. Maksimal ~500 baris.",
   ];

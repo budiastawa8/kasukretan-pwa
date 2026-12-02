@@ -207,9 +207,6 @@ export async function createKrama(input: CreateKramaInput): Promise<CreateKramaR
         [anggotaId, kramaId, pendudukId, status, urut, nika, tgl]
       );
     } else {
-      if (!a.nik_atau_nika && pendudukId !== kepalaId) {
-        throw new Error("NIK/NIKA wajib untuk anggota pemasih");
-      }
       const jenisInduk = kode === "KRAMA_TAMIU" ? "NRKT" : "NRT";
       const induk = await generateNomorIndukTahunan(desa!.id, tgl, jenisInduk);
       const col = jenisInduk === "NRKT" ? "nrkt" : "nrt";

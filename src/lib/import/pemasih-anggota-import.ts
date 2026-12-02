@@ -254,16 +254,6 @@ export async function validatePemasihAnggotaImport(
       agama: cellAt(row, colMap, "agama") || undefined,
     };
 
-    if (!isGelarKepalaStatus(statusFmt, kode) && !parsed.nik_atau_nika?.trim()) {
-      errors.push({
-        sheet: sheetName,
-        excelRow,
-        column: "nik_atau_nika",
-        message: "NIK/NIKA wajib untuk anggota selain Pengajeg",
-      });
-      bump(summary, "errors");
-      continue;
-    }
     if (
       (kode === "TAMIU" || kode === "KRAMA_TAMIU") &&
       isGelarKepalaStatus(statusFmt, kode) &&

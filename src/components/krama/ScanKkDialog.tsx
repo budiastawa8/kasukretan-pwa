@@ -155,10 +155,6 @@ export function ScanKkDialog({
       return;
     }
     for (const r of selected) {
-      if ((klasifikasi === "KRAMA_TAMIU" || klasifikasi === "TAMIU") && !r.nik?.trim()) {
-        setError(`NIK wajib untuk pemasih — lengkapi NIK «${r.nama_lengkap}».`);
-        return;
-      }
       if (isPemasih && !r.agama?.trim()) {
         setError(`Agama wajib untuk pemasih — lengkapi agama «${r.nama_lengkap}».`);
         return;

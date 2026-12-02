@@ -76,6 +76,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "server/**/*.test.ts", "scripts/**/*.test.ts"],
+    // Test database sungguhan (migrasi, batch) bisa melewati 5 detik saat suite paralel sibuk.
+    testTimeout: 20_000,
   },
   server: {
     port: 1420,

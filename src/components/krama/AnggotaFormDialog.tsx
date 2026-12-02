@@ -179,10 +179,6 @@ export function AnggotaFormDialog({
       setFormError("Nama lengkap wajib diisi.");
       return;
     }
-    if (isPemasih && !v.nik_atau_nika?.trim()) {
-      setFormError("NIK / NIKA wajib diisi.");
-      return;
-    }
     if (isPemasih && !v.agama?.trim()) {
       setFormError("Agama wajib dipilih.");
       return;
@@ -330,11 +326,10 @@ export function AnggotaFormDialog({
               )}
             </div>
             <div>
-              <Label>{isPemasih ? "NIK / NIKA" : "NIK (opsional)"}</Label>
+              <Label>{isPemasih ? "NIK / NIKA (opsional)" : "NIK (opsional)"}</Label>
               <Input
                 value={v.nik_atau_nika ?? ""}
                 onChange={(e) => setField("nik_atau_nika", e.target.value)}
-                required={isPemasih}
               />
             </div>
             {isPemasih && (

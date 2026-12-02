@@ -104,7 +104,6 @@ export async function addAnggota(input: AddAnggotaInput): Promise<string> {
     if (!isValidStatusKeluarga(status, kode)) {
       throw new Error("Status keluarga tidak valid");
     }
-    if (!input.penduduk.nik_atau_nika) throw new Error("NIK/NIKA wajib");
     const jenis = krama.klasifikasi_kode === "KRAMA_TAMIU" ? "NRKT" : "NRT";
     const induk = await generateNomorIndukTahunan(desa!.id, tgl, jenis);
     const col = jenis === "NRKT" ? "nrkt" : "nrt";
