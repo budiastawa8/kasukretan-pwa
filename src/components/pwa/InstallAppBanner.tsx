@@ -1,6 +1,5 @@
 import { Download, Share, X } from "lucide-react";
 import { Button } from "../ui/Button";
-import { isDesktopApp } from "../../lib/runtime";
 import {
   dismissInstall,
   isInstallDismissed,
@@ -18,7 +17,7 @@ const MIN_KUNJUNGAN = 2;
 export function InstallAppBanner() {
   const { canPrompt } = usePwaInstall();
 
-  if (isDesktopApp() || isStandalone() || isInstallDismissed()) return null;
+  if (isStandalone() || isInstallDismissed()) return null;
   if (visitCount() < MIN_KUNJUNGAN) return null;
   const ios = !canPrompt && isIos();
   if (!canPrompt && !ios) return null;

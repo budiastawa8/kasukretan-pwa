@@ -4,7 +4,7 @@
  * tidak pernah menjalankan file ini lagi. Perubahan skema baru masuk sebagai entri baru
  * di `server/migrations.ts` (dijaga test `server/migrations.test.ts`).
  */
-import type Database from "../desktop/sql";
+import type Database from "./database";
 import type { KlasifikasiKode } from "../types";
 import { uuid } from "../utils";
 import {

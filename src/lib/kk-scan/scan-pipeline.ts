@@ -1,5 +1,5 @@
 import { API_BASE } from "../api/client";
-import { getLanToken } from "../lan-client";
+import { getStaffToken } from "../staff-api";
 import { normalizeStatusKawinKode } from "../status-kawin";
 import { recognizeKkImage, type KkOcrProgress } from "./ocr";
 import {
@@ -86,7 +86,7 @@ function mapApiMembers(list: ApiMember[]): KkOcrMember[] {
 
 /** Cek apakah server mengaktifkan scan cepat (OpenRouter). */
 export async function fetchKkScanStatus(): Promise<KkScanStatus> {
-  const token = getLanToken();
+  const token = getStaffToken();
   if (!token) {
     return {
       configured: false,
@@ -145,7 +145,7 @@ async function tryOpenRouterScan(
   imageDataUrl: string,
   onProgress?: (p: KkScanPipelineProgress) => void
 ): Promise<KkOcrMember[]> {
-  const token = getLanToken();
+  const token = getStaffToken();
   if (!token) {
     throw new VisionScanError("Belum login ke API cloud.", "auth");
   }
@@ -256,7 +256,7 @@ export async function scanKartuKeluarga(
   const status = await fetchKkScanStatus();
   const visionOnly = opts?.preferVisionOnly ?? status.configured;
 
-  if (!status.configured && !getLanToken()) {
+  if (!status.configured && !getStaffToken()) {
     onProgress?.({ percent: 15, message: "OCR di HP (scan cepat tidak tersedia)…" });
     const members = await tesseractScan(file, onProgress);
     return {

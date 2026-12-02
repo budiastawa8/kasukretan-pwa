@@ -3,8 +3,8 @@ import { CloudOff, LogIn, RefreshCw, Server } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { login } from "../lib/services/auth";
 import { useAuth } from "../context/AuthContext";
-import { getLastLanProbe, probeLanBridge } from "../lib/lan-client";
-import { initLanClientDatabase } from "../lib/db/init";
+import { getLastStaffApiProbe, probeStaffApi } from "../lib/staff-api";
+import { initStaffDatabase } from "../lib/db/init";
 import { defaultHomePath } from "../lib/auth-roles";
 import {
   isPetugasNativeShell,
@@ -18,7 +18,7 @@ import { InstallAppButton } from "../components/pwa/InstallAppButton";
 import { UkuranTulisanControl } from "../components/ui/UkuranTulisanControl";
 
 function offlineMessage(): { subtitle: string; body: string } {
-  const probe = getLastLanProbe();
+  const probe = getLastStaffApiProbe();
   const err = probe?.dbError ?? "";
   if (probe?.reachable && /BLOCKED|upgrade your plan|forbidden/i.test(err)) {
     return {
@@ -182,10 +182,10 @@ export function LoginPage() {
   const [retrying, setRetrying] = useState(false);
 
   const connect = useCallback(async () => {
-    const ok = await probeLanBridge(true);
+    const ok = await probeStaffApi(true);
     if (ok) {
       try {
-        await initLanClientDatabase();
+        await initStaffDatabase();
       } catch {
         /* login() akan menampilkan pesan bila tetap gagal */
       }

@@ -8,8 +8,8 @@ vi.mock("./db/client", () => ({
   getDb: async () => ({ execute, select }),
 }));
 
-vi.mock("./lan-client", () => ({
-  isLanClientMode: () => true,
+vi.mock("./staff-api", () => ({
+  isStaffApiReady: () => true,
 }));
 
 describe("petugas-payment-outbox", () => {

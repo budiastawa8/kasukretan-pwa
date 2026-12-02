@@ -63,9 +63,6 @@ export async function applyPerpanjangPemasih(
   });
   krama.tanggal_berlaku_mulai_pemasih = tgl;
   krama.status_pemasih = "aktif";
-
-  const { tryAutoPushKrama } = await import("../sync/auto-push-krama");
-  void tryAutoPushKrama(krama.id);
 }
 
 async function loadKramaUntukPerpanjangan(

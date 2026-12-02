@@ -1,18 +1,13 @@
 import schemaSql from "./schema.sql?raw";
-import Database from "../desktop/sql";
-import { probeLanBridge } from "../lan-client";
-import {
-  ensureDudukanKeringananTable,
-  markMigrationsApplied,
-  resetInitPromise,
-  setDbInstance,
-} from "./client";
+import Database from "./database";
+import { probeStaffApi } from "../staff-api";
+import { ensureDudukanKeringananTable, setDbInstance } from "./client";
 import { runMasterDataMigrations } from "./migrations";
-import { seedDatabase } from "./seed";
 
-let initPromise: Promise<void> | null = null;
-
-/** Skema terbaru + migrasi idempoten — juga dipakai setelah restore agar backup lama ikut diperbarui. */
+/**
+ * Perbarui berkas .db (mis. backup desktop lama) ke skema baseline sebelum restore.
+ * Migrasi bernomor server/migrations.ts dijalankan server setelah restore selesai.
+ */
 export async function applySchemaMigrations(db: Database): Promise<void> {
   const parts = schemaSql
     .replace(/--[^\n]*/g, "")
@@ -27,43 +22,17 @@ export async function applySchemaMigrations(db: Database): Promise<void> {
   await ensureDudukanKeringananTable(db);
 }
 
-async function initDatabaseInner(): Promise<void> {
-  const db = await Database.load("sqlite:kasukretan.db");
-  setDbInstance(db);
-  await applySchemaMigrations(db);
-  markMigrationsApplied();
-  await seedDatabase();
-}
-
-/** Satu kali init per proses — hindari race saat React Strict Mode dev. */
-export async function initDatabase(): Promise<void> {
-  if (!initPromise) {
-    initPromise = initDatabaseInner().catch((err) => {
-      initPromise = null;
-      throw err;
-    });
-  }
-  return initPromise;
-}
-
-/** Klien LAN: pakai SQLite PC server (tanpa migrasi lokal). */
-export async function initLanClientDatabase(): Promise<void> {
-  const ok = await probeLanBridge(true);
+/** Siapkan koneksi API setelah login (skema dan migrasi diurus server). */
+export async function initStaffDatabase(): Promise<void> {
+  const ok = await probeStaffApi(true);
   if (!ok) {
-    throw new Error("Server LAN tidak siap (bridge SQLite).");
+    throw new Error("Server tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.");
   }
-  const db = await Database.load("sqlite:kasukretan.db");
-  setDbInstance(db);
-  markMigrationsApplied();
+  setDbInstance(await Database.load());
   /* Prefetch master agar filter halaman pertama tidak menunggu round-trip baru. */
   void import("../services/master")
     .then((m) => m.prefetchMasterLists())
     .catch(() => {
       /* login belum / RBAC — halaman akan memuat ulang sendiri */
     });
-}
-
-export function resetDatabaseInit(): void {
-  initPromise = null;
-  resetInitPromise();
 }

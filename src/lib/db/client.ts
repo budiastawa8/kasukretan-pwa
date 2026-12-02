@@ -1,25 +1,24 @@
-import Database from "../desktop/sql";
-import { isDesktopApp } from "../runtime";
-import { isLanClientMode, probeLanBridge } from "../lan-client";
-import { runMasterDataMigrations } from "./migrations";
+import Database from "./database";
+import { isStaffApiReady, probeStaffApi } from "../staff-api";
 
-export class DesktopOnlyError extends Error {
+export class ServerUnreachableError extends Error {
   constructor() {
     super("Server tidak dapat dijangkau. Periksa koneksi internet lalu muat ulang aplikasi.");
-    this.name = "DesktopOnlyError";
+    this.name = "ServerUnreachableError";
   }
 }
 
 let dbInstance: Database | null = null;
-let migrationsDone = false;
-let dudukanTableEnsured = false;
-let pragmasApplied = false;
 
 export function setDbInstance(db: Database): void {
   dbInstance = db;
 }
 
-export async function ensureDudukanKeringananTable(db: Database): Promise<void> {
+/**
+ * Tabel keringanan Dudukan — dipakai saat memperbarui berkas .db lama sebelum
+ * restore (lihat db/init.ts applySchemaMigrations).
+ */
+export async function ensureDudukanKeringananTable(db: Pick<Database, "execute">): Promise<void> {
   await db.execute(`
     CREATE TABLE IF NOT EXISTS dudukan_keringanan (
       id TEXT PRIMARY KEY,
@@ -40,64 +39,12 @@ export async function ensureDudukanKeringananTable(db: Database): Promise<void> 
   `);
 }
 
-async function applySqlitePragmas(db: Database): Promise<void> {
-  if (pragmasApplied) return;
-  // Klien LAN: PRAGMA dijalankan di server saat desktop init — skip di sini.
-  if (isLanClientMode()) {
-    pragmasApplied = true;
-    return;
-  }
-  await db.execute(`PRAGMA foreign_keys = ON`);
-  await db.execute(`PRAGMA journal_mode = WAL`);
-  await db.execute(`PRAGMA busy_timeout = 10000`);
-  pragmasApplied = true;
-}
-
+/** Koneksi ke database desa lewat API. Skema & migrasi diurus server. */
 export async function getDb(): Promise<Database> {
-  if (!isDesktopApp() && !isLanClientMode()) {
-    const lan = await probeLanBridge(true);
-    if (!lan) throw new DesktopOnlyError();
+  if (!isStaffApiReady()) {
+    if (!(await probeStaffApi(true))) throw new ServerUnreachableError();
     dbInstance = null;
   }
-  if (!dbInstance) {
-    dbInstance = await Database.load("sqlite:kasukretan.db");
-  }
-  await applySqlitePragmas(dbInstance);
-  if (!dudukanTableEnsured) {
-    if (!isLanClientMode()) {
-      await ensureDudukanKeringananTable(dbInstance);
-    }
-    dudukanTableEnsured = true;
-  }
-  if (!migrationsDone) {
-    if (!isLanClientMode()) {
-      await runMasterDataMigrations(dbInstance);
-    }
-    migrationsDone = true;
-  }
+  if (!dbInstance) dbInstance = await Database.load();
   return dbInstance;
-}
-
-export function markMigrationsApplied(): void {
-  migrationsDone = true;
-}
-
-export function resetInitPromise(): void {
-  migrationsDone = false;
-  dudukanTableEnsured = false;
-  pragmasApplied = false;
-}
-
-/** Tutup koneksi SQLite (wajib sebelum restore/replace berkas database). */
-export async function closeDb(): Promise<void> {
-  if (!dbInstance) return;
-  await dbInstance.close("sqlite:kasukretan.db");
-  dbInstance = null;
-  migrationsDone = false;
-  dudukanTableEnsured = false;
-  pragmasApplied = false;
-  const { resetDatabaseInit } = await import("./init");
-  resetDatabaseInit();
-  const { invalidateDesaAdatCache } = await import("../services/desa");
-  invalidateDesaAdatCache();
 }

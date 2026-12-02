@@ -9,13 +9,10 @@ import {
   countKramaPortalConfigured,
   validatePortalPin,
 } from "../../lib/services/krama-portal";
-import { getCloudApiToken } from "../../lib/sync/cloud-config";
-import { tryAutoPushPortal } from "../../lib/sync/auto-push-portal";
-import { canUseStaffApp, isDesktopApp } from "../../lib/runtime";
+import { isStaffApiReady } from "../../lib/staff-api";
 
 export function PortalBulkPinPanel() {
-  const desktop = isDesktopApp();
-  const staffDb = canUseStaffApp();
+  const staffDb = isStaffApiReady();
   const [activeCount, setActiveCount] = useState(0);
   const [configuredCount, setConfiguredCount] = useState(0);
   const [pin, setPin] = useState("");
@@ -57,9 +54,7 @@ export function PortalBulkPinPanel() {
       return;
     }
     const ok = window.confirm(
-      desktop
-        ? `Terapkan PIN yang sama ke ${activeCount} krama aktif?\n\nPIN lama (jika ada) akan diganti di komputer ini.`
-        : `Terapkan PIN yang sama ke ${activeCount} krama aktif?\n\nPIN lama (jika ada) akan diganti. Krama masuk di portal dengan nomor kartu dan PIN ini.`
+      `Terapkan PIN yang sama ke ${activeCount} krama aktif?\n\nPIN lama (jika ada) akan diganti. Krama masuk di portal dengan nomor kartu dan PIN ini.`
     );
     if (!ok) return;
 
@@ -68,30 +63,8 @@ export function PortalBulkPinPanel() {
       const { updated } = await bulkSetPortalPinForActiveKrama(pin, { aktif: true });
       setPin("");
       setPin2("");
-      setMessage(
-        desktop
-          ? `PIN portal diterapkan ke ${updated} krama aktif.`
-          : `PIN portal diterapkan ke ${updated} krama aktif di database online.`
-      );
+      setMessage(`PIN portal diterapkan ke ${updated} krama aktif di database online.`);
       loadCounts();
-
-      if (desktop) {
-        if (!getCloudApiToken()) {
-          setWarning("PIN tersimpan di komputer ini.");
-        } else {
-          const push = await tryAutoPushPortal();
-          if (push.ok) {
-            setMessage(
-              `PIN diterapkan ke ${updated} krama & dikirim ke cloud (${push.upserted ?? 0} akun).`
-            );
-          } else if (push.upserted != null && (push.errors?.length ?? 0) > 0) {
-            setMessage(`PIN diterapkan. Cloud: ${push.upserted} akun, ${push.errors!.length} gagal.`);
-            setWarning(push.errors!.slice(0, 3).join(" · "));
-          } else {
-            setWarning(push.message ?? "PIN tersimpan di komputer ini.");
-          }
-        }
-      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -155,14 +128,10 @@ export function PortalBulkPinPanel() {
       {error && <p className="text-xs text-red-600">{error}</p>}
       <p className="text-[11px] text-muted flex items-center gap-1.5">
         <Globe size={14} className="shrink-0" aria-hidden />
-        {desktop ? (
-          <>PIN diterapkan di komputer ini.</>
-        ) : (
-          <>
-            PIN tersimpan di database online. Krama masuk di{" "}
-            <code className="text-[10px]">/portal/login</code> dengan nomor kartu dan PIN ini.
-          </>
-        )}
+        <span>
+          PIN tersimpan di database online. Krama masuk di{" "}
+          <code className="text-[10px]">/portal/login</code> dengan nomor kartu dan PIN ini.
+        </span>
       </p>
     </Card>
   );

@@ -1,4 +1,4 @@
-import type Database from "./desktop/sql";
+import type Database from "./db/database";
 import { pad3, pad4 } from "./utils";
 
 export function normalizeKodeDesaUntukPengenal(kode: string | null | undefined): string {

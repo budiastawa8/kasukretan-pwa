@@ -1,5 +1,3 @@
-import { isDesktopShell } from "./desktop/core";
-
 export type ReadFileFilter = { name: string; extensions: string[] };
 
 export type ReadBytesResult = {
@@ -7,25 +5,10 @@ export type ReadBytesResult = {
   filename: string;
 };
 
-/** Buka berkas: dialog native di Electron, input file di browser. */
+/** Buka berkas lewat input file browser. */
 export async function readBytes(
   filters: ReadFileFilter[] = [{ name: "Excel", extensions: ["xlsx", "xls"] }]
 ): Promise<ReadBytesResult | null> {
-  if (isDesktopShell()) {
-    const { open } = await import("./desktop/dialog");
-    const { readFile } = await import("./desktop/fs");
-
-    const path = await open({
-      multiple: false,
-      filters,
-    });
-    if (!path || Array.isArray(path)) return null;
-
-    const bytes = await readFile(path);
-    const filename = path.split(/[/\\]/).pop() ?? "import.xlsx";
-    return { bytes: new Uint8Array(bytes), filename };
-  }
-
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";

@@ -7,7 +7,7 @@
 import type { Database as SqlJsDatabase, SqlValue } from "sql.js";
 import { getDb } from "./db/client";
 import { applySchemaMigrations } from "./db/init";
-import { clearSelectCache, lanFetch } from "./lan-client";
+import { clearSelectCache, staffApiFetch } from "./staff-api";
 import { invalidateDesaAdatCache } from "./services/desa";
 
 type SchemaObject = { type: string; name: string; tbl_name: string; sql: string };
@@ -180,7 +180,7 @@ export async function runCloudRestore(
     const objects = schemaObjects(db);
     const tables = objects.filter((o) => o.type === "table");
     const post = <T>(path: string, body: unknown) =>
-      lanFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
+      staffApiFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
 
     const { restoreId } = await post<{ restoreId: string }>("/admin/restore/begin", {
       password,
@@ -237,5 +237,5 @@ export async function runCloudRestore(
 
 /** Lepas kunci restore yang gagal agar staf bisa kembali mengubah data. */
 export async function cancelCloudRestore(): Promise<void> {
-  await lanFetch("/admin/restore/end", { method: "POST", body: "{}" });
+  await staffApiFetch("/admin/restore/end", { method: "POST", body: "{}" });
 }

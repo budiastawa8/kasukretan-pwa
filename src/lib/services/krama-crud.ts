@@ -251,11 +251,6 @@ export async function createKrama(input: CreateKramaInput): Promise<CreateKramaR
     if (status === "aktif") await syncNyadaOtomatis({ kramaId });
   }
 
-  if (status === "aktif") {
-    const { tryAutoPushKrama } = await import("../sync/auto-push-krama");
-    void tryAutoPushKrama(kramaId);
-  }
-
   return { id: kramaId, nomorKartu };
 }
 
@@ -489,11 +484,5 @@ export async function updateKrama(input: UpdateKramaInput): Promise<void> {
   }
 
   const refreshed = await getKramaDetail(input.kramaId);
-  if (refreshed) {
-    await syncStatusIlikitaStored(refreshed);
-    if (refreshed.status_krama === "aktif") {
-      const { tryAutoPushKrama } = await import("../sync/auto-push-krama");
-      void tryAutoPushKrama(input.kramaId);
-    }
-  }
+  if (refreshed) await syncStatusIlikitaStored(refreshed);
 }

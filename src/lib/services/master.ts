@@ -37,7 +37,7 @@ function listFromCache<T>(entry: MasterListEntry<T[]> | null): T[] | null {
   return cloneList(entry.rows);
 }
 
-/** Prefetch setelah koneksi siap — digabung batch SELECT di klien LAN. */
+/** Prefetch setelah koneksi siap — digabung dalam satu batch SELECT ke API. */
 export async function prefetchMasterLists(): Promise<void> {
   await Promise.all([listBanjar(), listJenisMipil(), listJenisKramaTamiu(), listJenisTamiu()]);
 }

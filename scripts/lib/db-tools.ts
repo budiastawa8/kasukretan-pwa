@@ -5,7 +5,7 @@ import { createDbClient, databaseConfig, rowsToObjects } from "../../server/db.j
 import { runMigrations } from "../../server/migrations.js";
 import { SCHEMA_OBJECTS_SQL } from "../../server/restore.js";
 import { convertSql, isMultiStatement } from "../../server/sql-convert.js";
-import type Database from "../../src/lib/desktop/sql.js";
+import type Database from "../../src/lib/db/database.js";
 import { runMasterDataMigrations } from "../../src/lib/db/migrations.js";
 import { seedDatabaseAfterWipe } from "../../src/lib/db/seed.js";
 

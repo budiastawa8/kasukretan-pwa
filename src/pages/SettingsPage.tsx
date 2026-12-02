@@ -16,13 +16,11 @@ import { useAuth } from "../context/AuthContext";
 import { CloudBackupPanel } from "../components/settings/CloudBackupPanel";
 import { CloudRestorePanel } from "../components/settings/CloudRestorePanel";
 import { PortalBulkPinPanel } from "../components/settings/PortalBulkPinPanel";
-import { LanNetworkPanel } from "../components/settings/LanNetworkPanel";
 import { UsersPanel } from "../components/settings/UsersPanel";
 import { WhatsAppTemplatePanel } from "../components/settings/WhatsAppTemplatePanel";
 import { AppAboutPanel } from "../components/settings/AppAboutPanel";
 import { ChangePasswordPanel } from "../components/settings/ChangePasswordPanel";
 import { canEditKeuangan, isAdmin } from "../lib/auth-roles";
-import { isDesktopApp } from "../lib/runtime";
 import { parseSettingsTab, type SettingsTab } from "../lib/settings-routes";
 import { cn } from "../lib/utils";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
@@ -68,7 +66,6 @@ type TabDef = {
   id: SettingsTab;
   label: string;
   adminOnly?: boolean;
-  desktopOnly?: boolean;
 };
 
 const TAB_DEFS: TabDef[] = [
@@ -77,7 +74,6 @@ const TAB_DEFS: TabDef[] = [
   { id: "database", label: "Database", adminOnly: true },
   { id: "pengguna", label: "Pengguna", adminOnly: true },
   { id: "portal", label: "Portal Krama", adminOnly: true },
-  { id: "jaringan", label: "Jaringan", adminOnly: true, desktopOnly: true },
 ];
 
 export function SettingsPage() {
@@ -87,7 +83,6 @@ export function SettingsPage() {
   const admin = isAdmin(user?.peran);
   const canEdit = admin;
   const canEditWaTemplates = admin || canEditKeuangan(user?.peran);
-  const desktop = isDesktopApp();
   const tab = parseSettingsTab(searchParams.get("tab"));
 
   const [form, setForm] = useState<WilayahFormState>(emptyForm());
@@ -98,10 +93,9 @@ export function SettingsPage() {
     () =>
       TAB_DEFS.filter((t) => {
         if (t.adminOnly && !admin) return false;
-        if (t.desktopOnly && !desktop) return false;
         return true;
       }),
-    [admin, desktop]
+    [admin]
   );
 
   useEffect(() => {
@@ -111,10 +105,11 @@ export function SettingsPage() {
     }
     if ((tab === "database" || tab === "pengguna" || tab === "portal") && !admin) {
       setSearchParams({}, { replace: true });
-    } else if (tab === "jaringan" && (!admin || !desktop)) {
+    } else if (tab === "jaringan") {
+      // Tab Jaringan (mode LAN desktop) sudah tidak ada di PWA.
       setSearchParams({}, { replace: true });
     }
-  }, [tab, admin, desktop, searchParams, setSearchParams]);
+  }, [tab, admin, searchParams, setSearchParams]);
 
   useEffect(() => {
     getDesaAdatWithMedia().then((d) => {
@@ -332,7 +327,6 @@ export function SettingsPage() {
 
       {activeTab === "portal" && admin && <PortalBulkPinPanel />}
 
-      {activeTab === "jaringan" && admin && desktop && <LanNetworkPanel />}
     </div>
   );
 }

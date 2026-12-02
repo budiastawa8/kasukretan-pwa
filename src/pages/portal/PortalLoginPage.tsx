@@ -8,7 +8,6 @@ import { Input, Label } from "../../components/ui/Input";
 import { Card } from "../../components/ui/Card";
 import { AppLogo } from "../../components/ui/AppLogo";
 import { parseKartuQrPayload } from "../../lib/kartu-qr";
-import { isDesktopApp } from "../../lib/runtime";
 
 export function PortalLoginPage() {
   const { user, login } = usePortalAuth();
@@ -101,15 +100,9 @@ export function PortalLoginPage() {
             pengurus di aplikasi kantor.
           </p>
         </form>
-        {isDesktopApp() ? (
-          <Link to="/" className="block text-center text-xs text-copper-700 hover:underline">
-            ← Kembali ke admin
-          </Link>
-        ) : (
-          <Link to="/login" className="block text-center text-xs text-copper-700 hover:underline">
-            Login staf / petugas →
-          </Link>
-        )}
+        <Link to="/login" className="block text-center text-xs text-copper-700 hover:underline">
+          Login staf / petugas →
+        </Link>
       </Card>
       {scanOpen && (
         <KartuQrScanner

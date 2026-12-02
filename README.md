@@ -31,7 +31,7 @@ Aturan lengkapnya ada di `server/policy.ts`. Jika suatu aksi yang sah ditolak (m
 Butuh Node.js 20 atau lebih baru.
 
 ```powershell
-cd G:\BUDIAST\kasukretan-pwa
+cd <folder-proyek>          # mis. E:\CLAUDE-PROYEK\kasukretan
 npm install
 copy .env.example .env.local      # lalu isi JWT_SECRET (lihat di bawah)
 npm run jwt:secret                # salin hasilnya ke JWT_SECRET di .env.local
@@ -171,9 +171,10 @@ Lakukan backup rutin (mis. mingguan) dan simpan di tempat aman — file berisi d
 
 ```
 api/index.ts        Fungsi Vercel → server/handler.ts
-server/             Auth (JWT), RBAC SQL, koneksi Turso
-scripts/            db:init / db:import / db:export, server API lokal, uji smoke
-src/                Aplikasi React (SQL dikirim ke /api/sql/*, dijalankan di server)
+server/             Auth (JWT), RBAC SQL, migrasi bernomor, koneksi Turso
+scripts/            db:init / db:import / db:export, backup terenkripsi, server API lokal, uji smoke
+src/                Aplikasi React (SQL dikirim ke /api/sql/* lewat src/lib/staff-api.ts)
 mobile/petugas/     Shell Capacitor Android + plugin cetak thermal native
+.github/workflows/  CI (typecheck + test + build) dan backup harian
 vercel.json         Rewrite /api, header cache, region
 ```

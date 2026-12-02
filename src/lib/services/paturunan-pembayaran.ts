@@ -485,11 +485,6 @@ export async function createPembayaranDenganAlokasi(
     })),
   });
 
-  if (result.mode === "synced") {
-    const { tryAutoPushPayments } = await import("../sync/auto-push-payment");
-    void tryAutoPushPayments({ paturunanIds: result.paymentIds });
-  }
-
   return result;
 }
 
@@ -541,10 +536,6 @@ export async function deletePembayaranPaturunan(
   await catatHapusPembayaran("paturunan", id, alasan);
   const db = await getDb();
   await db.execute(`DELETE FROM paturunan_pembayaran WHERE id = $1`, [id]);
-  const { queuePaymentDeletion } = await import("../sync/payment-deletions");
-  const { tryAutoPushPaymentDeletions } = await import("../sync/auto-push-payment");
-  await queuePaymentDeletion("paturunan", id);
-  void tryAutoPushPaymentDeletions();
 }
 
 /** Satu baris pembayaran paturunan (jenis wajib/punia eksplisit) — untuk impor Excel. */

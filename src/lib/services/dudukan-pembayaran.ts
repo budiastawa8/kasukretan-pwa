@@ -738,11 +738,6 @@ export async function createPembayaranDudukanMulti(
     })),
   });
 
-  if (result.mode === "synced") {
-    const { tryAutoPushPayments } = await import("../sync/auto-push-payment");
-    void tryAutoPushPayments({ dudukanIds: result.paymentIds });
-  }
-
   return result;
 }
 
@@ -831,8 +826,4 @@ export async function deletePembayaranDudukan(
   await catatHapusPembayaran("dudukan", id, alasan);
   const db = await getDb();
   await db.execute(`DELETE FROM dudukan_pembayaran WHERE id = $1`, [id]);
-  const { queuePaymentDeletion } = await import("../sync/payment-deletions");
-  const { tryAutoPushPaymentDeletions } = await import("../sync/auto-push-payment");
-  await queuePaymentDeletion("dudukan", id);
-  void tryAutoPushPaymentDeletions();
 }

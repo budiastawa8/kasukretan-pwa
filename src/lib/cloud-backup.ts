@@ -4,7 +4,7 @@
  * bisa dibuka atau di-restore di aplikasi desktop Kasukretan.
  */
 
-import { lanFetch } from "./lan-client";
+import { staffApiFetch } from "./staff-api";
 import { today } from "./utils";
 
 type SchemaObject = { type: string; name: string; tbl_name: string; sql: string };
@@ -36,7 +36,7 @@ export async function buildCloudBackup(
     import("sql.js"),
     import("sql.js/dist/sql-wasm.wasm?url"),
   ]);
-  const schema = await lanFetch<{ userVersion: number; objects: SchemaObject[] }>("/admin/schema");
+  const schema = await staffApiFetch<{ userVersion: number; objects: SchemaObject[] }>("/admin/schema");
   const SQL = await initSqlJs({ locateFile: () => wasmUrl });
   const db = new SQL.Database();
 
@@ -49,7 +49,7 @@ export async function buildCloudBackup(
       let offset: number | null = 0;
       let tableRows = 0;
       while (offset !== null) {
-        const chunk: DumpChunk = await lanFetch<DumpChunk>("/admin/dump", {
+        const chunk: DumpChunk = await staffApiFetch<DumpChunk>("/admin/dump", {
           method: "POST",
           body: JSON.stringify({ table: t.name, offset }),
         });

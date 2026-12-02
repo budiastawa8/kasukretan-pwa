@@ -5,7 +5,7 @@ import { runBatchSyncStatusIlikitaBackground } from "../../lib/services/krama";
 import { runSyncNyadaOtomatisBackground } from "../../lib/services/nyada-otomatis";
 import { APP_MAIN_SCROLL_ID } from "../../lib/scroll-main";
 import { isPetugasLapangan, staffRoleLabel } from "../../lib/auth-roles";
-import { canUseStaffApp } from "../../lib/runtime";
+import { isStaffApiReady } from "../../lib/staff-api";
 import { settingsPath } from "../../lib/settings-routes";
 import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { GuardedNavLink } from "./GuardedNavLink";
@@ -19,8 +19,6 @@ import {
   SetoranTelatBendaharaAppBanner,
   SetoranTelatPetugasBanner,
 } from "../setoran/SetoranTelatBanner";
-import { CloudSyncBanner } from "../settings/CloudSyncBanner";
-import { TrialLicenseBanner } from "../settings/TrialLicenseBanner";
 import { InstallAppBanner } from "../pwa/InstallAppBanner";
 import { APP_CREDITS, appCopyrightLine } from "../../lib/app-credits";
 import { cn } from "../../lib/utils";
@@ -184,7 +182,7 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
-    if (!canUseStaffApp() || isPetugasLapangan(user?.peran)) return;
+    if (!isStaffApiReady() || isPetugasLapangan(user?.peran)) return;
     // Tunda sampai setelah first paint / daftar menu pertama sempat dimuat,
     // agar sync tulis tidak bersaing dan mengosongkan cache SELECT.
     const run = () => {
@@ -323,12 +321,10 @@ export function AppShell() {
               isPhone && "px-3 py-2.5"
             )}
           >
-            <TrialLicenseBanner />
             {/* Hanya di Dashboard — di setiap halaman banner ini mendorong isi ke bawah (terutama di HP). */}
             {pathname === "/" ? <AdminBackupReminderBanner /> : null}
             <SetoranTelatBendaharaAppBanner />
             <SetoranTelatPetugasBanner />
-            <CloudSyncBanner />
             <InstallAppBanner />
             <Outlet />
           </div>

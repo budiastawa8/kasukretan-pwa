@@ -1,4 +1,4 @@
-import { lanFetch } from "../lan-client";
+import { staffApiFetch } from "../staff-api";
 
 export type IngatPetugasSetorResult = {
   ok: true;
@@ -8,7 +8,7 @@ export type IngatPetugasSetorResult = {
 };
 
 export async function fetchSetoranIngatStatus(): Promise<{ configured: boolean }> {
-  const res = await lanFetch<{ ok: boolean; configured: boolean }>("/setoran/ingat-status");
+  const res = await staffApiFetch<{ ok: boolean; configured: boolean }>("/setoran/ingat-status");
   return { configured: Boolean(res.configured) };
 }
 
@@ -17,7 +17,7 @@ export async function ingatPetugasSetorViaFonnte(
   petugasId: string,
   message?: string
 ): Promise<IngatPetugasSetorResult> {
-  return lanFetch<IngatPetugasSetorResult>("/setoran/ingat-petugas", {
+  return staffApiFetch<IngatPetugasSetorResult>("/setoran/ingat-petugas", {
     method: "POST",
     body: JSON.stringify({ petugasId, message: message?.trim() || undefined }),
   });

@@ -265,11 +265,7 @@ export async function gantiPengarepMeninggal(input: GantiPengarepMeninggalInput)
   if (kodeDapukan) await syncNyadaOtomatis({ kramaId: input.kramaId });
 
   const refreshed = await getKramaDetail(input.kramaId);
-  if (refreshed) {
-    await syncStatusIlikitaStored(refreshed);
-    const { tryAutoPushKrama } = await import("../sync/auto-push-krama");
-    void tryAutoPushKrama(input.kramaId);
-  }
+  if (refreshed) await syncStatusIlikitaStored(refreshed);
 }
 
 export async function updateAnggota(input: UpdateAnggotaInput): Promise<void> {

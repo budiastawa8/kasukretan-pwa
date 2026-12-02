@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import App from "./App";
 import { AppSplash } from "./components/layout/AppSplash";
-import { initLanClientDatabase } from "./lib/db/init";
-import { probeLanBridge } from "./lib/lan-client";
+import { initStaffDatabase } from "./lib/db/init";
+import { probeStaffApi } from "./lib/staff-api";
 import { startPetugasCapacitorShell } from "./lib/petugas-capacitor-shell";
 import { startPetugasOutboxAutoFlush } from "./lib/petugas-payment-outbox";
 
@@ -25,7 +25,7 @@ export function BootstrapApp() {
     void (async () => {
       const started = Date.now();
       try {
-        if (await probeLanBridge(true)) await initLanClientDatabase();
+        if (await probeStaffApi(true)) await initStaffDatabase();
       } catch (e) {
         console.error("Koneksi server gagal:", e);
       }

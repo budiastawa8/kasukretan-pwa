@@ -22,19 +22,21 @@ HP / laptop staf & petugas ──HTTPS──> Vercel (SPA React + PWA + /api) �
 | `server/auth.ts`, `server/portal-auth.ts` | Login staf (JWT), login portal krama (nomor kartu + PIN) |
 | `server/policy.ts` | Aturan RBAC per peran; SQL dicek di server sebelum dijalankan |
 | `server/db.ts`, `server/sql-convert.ts` | Koneksi Turso dan konversi parameter SQL |
-| `server/ensure-migrations.ts` | Migrasi skema cloud (lihat [MIGRATIONS.md](./MIGRATIONS.md)) |
+| `server/migrations.ts`, `server/ensure-migrations.ts` | Daftar migrasi bernomor dan pemanggilnya saat runtime (lihat [MIGRATIONS.md](./MIGRATIONS.md)) |
 | `server/kk-scan.ts`, `server/ktp-scan.ts`, `server/openrouter-vision.ts` | Baca foto KK/KTP dengan model vision (OpenRouter) |
 | `server/setoran-ingat.ts`, `server/fonnte.ts` | Pengingat setoran ke petugas via WhatsApp (opsional) |
 | `server/publik-cek-tunggakan.ts`, `server/publik-cek-petugas.ts` | Endpoint halaman publik |
 | `src/pages/` | Halaman: dashboard, krama, paturunan, dudukan, keuangan, laporan, master, pengaturan, pengumpulan, portal |
 | `src/components/` | Komponen UI per modul |
+| `src/lib/staff-api.ts`, `src/lib/db/database.ts` | Klien API staf: login, `select` / `execute` / `batch` (transaksi atomik) ke `/api/sql/*` |
 | `src/lib/services/` | Logika domain (krama, paturunan, dudukan, keuangan, laporan) |
 | `src/lib/auth-roles.ts` | Hak akses peran di sisi klien (menu dan route guard) |
 | `src/lib/*-pdf.ts`, `src/lib/laporan-*.ts` | Pembuatan PDF (pdf-lib). Lihat [PDF.md](./PDF.md) |
 | `src/lib/petugas-payment-outbox.ts` | Antrean pembayaran petugas saat offline (IndexedDB) |
-| `src/lib/db/schema.sql` | Skema referensi tabel |
+| `src/lib/db/schema.sql` | Skema baseline beku untuk database baru |
 | `mobile/petugas/` | Shell Capacitor (APK petugas). Lihat [PETUGAS-APK.md](./PETUGAS-APK.md) |
-| `scripts/` | `db:init`, `db:import`, `db:export`, `check-turso`, smoke test API |
+| `scripts/` | `db:init`, `db:import`, `db:export`, `backup` / `backup:buka` ([BACKUP.md](./BACKUP.md)), `check-turso`, smoke test API |
+| `.github/workflows/` | CI (typecheck + test + build) dan backup harian terjadwal |
 
 ## Peran pengguna
 

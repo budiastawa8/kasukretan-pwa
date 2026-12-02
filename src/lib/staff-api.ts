@@ -12,7 +12,7 @@ const TOKEN_KEY = "kasukretan_token";
 /** Fungsi serverless bisa butuh beberapa detik saat "bangun". */
 const HEALTH_TIMEOUT_MS = 15000;
 
-export type LanHealth = {
+export type StaffApiHealth = {
   ok: boolean;
   service?: string;
   bridge?: string;
@@ -20,52 +20,52 @@ export type LanHealth = {
   dbError?: string;
 };
 
-export type LanProbeResult = {
+export type StaffApiProbeResult = {
   available: boolean;
   /** True jika HTTP /api/health merespons, meski DB belum siap. */
   reachable: boolean;
   dbError?: string;
 };
 
-let lanAvailable: boolean | null = null;
+let apiAvailable: boolean | null = null;
 let probePromise: Promise<boolean> | null = null;
-let lastProbe: LanProbeResult | null = null;
+let lastProbe: StaffApiProbeResult | null = null;
 
-export function getLastLanProbe(): LanProbeResult | null {
+export function getLastStaffApiProbe(): StaffApiProbeResult | null {
   return lastProbe;
 }
 
-export function getLanToken(): string | null {
+export function getStaffToken(): string | null {
   if (typeof localStorage === "undefined") return null;
   return localStorage.getItem(TOKEN_KEY);
 }
 
-export function setLanToken(token: string | null): void {
+export function setStaffToken(token: string | null): void {
   clearSelectCache();
   if (typeof localStorage === "undefined") return;
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
 }
 
-export function clearLanSession(): void {
-  setLanToken(null);
+export function clearStaffSession(): void {
+  setStaffToken(null);
 }
 
 /** True jika probe terakhir berhasil menjangkau API cloud. */
-export function isLanClientMode(): boolean {
-  return lanAvailable === true;
+export function isStaffApiReady(): boolean {
+  return apiAvailable === true;
 }
 
-export async function probeLanHealth(force = false): Promise<LanProbeResult> {
-  if (!force && lastProbe && lanAvailable != null) {
+export async function probeStaffApiHealth(force = false): Promise<StaffApiProbeResult> {
+  if (!force && lastProbe && apiAvailable != null) {
     return lastProbe;
   }
-  const available = await probeLanBridge(force);
+  const available = await probeStaffApi(force);
   return lastProbe ?? { available, reachable: false };
 }
 
-export async function probeLanBridge(force = false): Promise<boolean> {
-  if (!force && lanAvailable != null) return lanAvailable;
+export async function probeStaffApi(force = false): Promise<boolean> {
+  if (!force && apiAvailable != null) return apiAvailable;
   if (!force && probePromise) return probePromise;
 
   probePromise = (async () => {
@@ -79,17 +79,17 @@ export async function probeLanBridge(force = false): Promise<boolean> {
       });
       window.clearTimeout(t);
       if (!res.ok) {
-        lanAvailable = false;
+        apiAvailable = false;
         lastProbe = { available: false, reachable: false };
         return false;
       }
-      const data = (await res.json()) as LanHealth;
+      const data = (await res.json()) as StaffApiHealth;
       const dbError = typeof data.dbError === "string" && data.dbError.trim() ? data.dbError.trim() : undefined;
-      lanAvailable = Boolean(data.ok && data.bridge === "sqlite" && data.dbReady !== false);
-      lastProbe = { available: lanAvailable, reachable: true, dbError };
-      return lanAvailable;
+      apiAvailable = Boolean(data.ok && data.bridge === "sqlite" && data.dbReady !== false);
+      lastProbe = { available: apiAvailable, reachable: true, dbError };
+      return apiAvailable;
     } catch {
-      lanAvailable = false;
+      apiAvailable = false;
       lastProbe = { available: false, reachable: false };
       return false;
     } finally {
@@ -102,8 +102,8 @@ export async function probeLanBridge(force = false): Promise<boolean> {
 
 export const SESSION_EXPIRED_EVENT = "kasukretan:session-expired";
 
-export async function lanFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getLanToken();
+export async function staffApiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStaffToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init?.headers as Record<string, string> | undefined),
@@ -117,7 +117,7 @@ export async function lanFetch<T>(path: string, init?: RequestInit): Promise<T> 
     throw new Error("Tidak dapat terhubung ke server. Periksa koneksi internet.");
   }
   const refreshed = res.headers.get("X-Refresh-Token");
-  if (refreshed) setLanToken(refreshed);
+  if (refreshed) setStaffToken(refreshed);
 
   const text = await res.text();
   let data: unknown = null;
@@ -132,7 +132,7 @@ export async function lanFetch<T>(path: string, init?: RequestInit): Promise<T> 
         ? String((data as { error?: string }).error)
         : `Server error HTTP ${res.status}`;
     if (res.status === 401 && token) {
-      clearLanSession();
+      clearStaffSession();
       window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
     }
     throw new Error(err);
@@ -158,14 +158,14 @@ function toSessionUser(u: ApiUser): SessionUser {
   };
 }
 
-export async function lanLogin(username: string, password: string): Promise<SessionUser | null> {
+export async function staffLogin(username: string, password: string): Promise<SessionUser | null> {
   try {
-    const res = await lanFetch<{ ok: boolean; token: string; user: ApiUser }>("/auth/login", {
+    const res = await staffApiFetch<{ ok: boolean; token: string; user: ApiUser }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
     if (!res.ok || !res.token || !res.user) return null;
-    setLanToken(res.token);
+    setStaffToken(res.token);
     return toSessionUser(res.user);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -175,9 +175,9 @@ export async function lanLogin(username: string, password: string): Promise<Sess
 }
 
 /** Verifikasi password tanpa mengganti sesi yang sedang aktif. */
-export async function lanVerifyPassword(username: string, password: string): Promise<SessionUser | null> {
+export async function staffVerifyPassword(username: string, password: string): Promise<SessionUser | null> {
   try {
-    const res = await lanFetch<{ ok: boolean; user: ApiUser }>("/auth/login", {
+    const res = await staffApiFetch<{ ok: boolean; user: ApiUser }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
@@ -189,28 +189,28 @@ export async function lanVerifyPassword(username: string, password: string): Pro
   }
 }
 
-export async function lanChangePassword(oldPassword: string, newPassword: string): Promise<SessionUser> {
-  const res = await lanFetch<{ ok: boolean; token: string; user: ApiUser }>("/auth/change-password", {
+export async function staffChangePassword(oldPassword: string, newPassword: string): Promise<SessionUser> {
+  const res = await staffApiFetch<{ ok: boolean; token: string; user: ApiUser }>("/auth/change-password", {
     method: "POST",
     body: JSON.stringify({ oldPassword, newPassword }),
   });
-  setLanToken(res.token);
+  setStaffToken(res.token);
   return toSessionUser(res.user);
 }
 
-export async function lanLogout(): Promise<void> {
-  if (!getLanToken()) return;
+export async function staffLogout(): Promise<void> {
+  if (!getStaffToken()) return;
   try {
-    await lanFetch("/auth/logout", { method: "POST", body: "{}" });
+    await staffApiFetch("/auth/logout", { method: "POST", body: "{}" });
   } catch {
     /* ignore */
   } finally {
-    clearLanSession();
+    clearStaffSession();
   }
 }
 
-export async function lanSqlExecute(sql: string, bind: unknown[] = []): Promise<{ rowsAffected: number }> {
-  return lanFetch("/sql/execute", {
+export async function staffSqlExecute(sql: string, bind: unknown[] = []): Promise<{ rowsAffected: number }> {
+  return staffApiFetch("/sql/execute", {
     method: "POST",
     body: JSON.stringify({ sql, bind }),
   });
@@ -219,9 +219,9 @@ export async function lanSqlExecute(sql: string, bind: unknown[] = []): Promise<
 export type SqlStatement = { sql: string; bind?: unknown[] };
 
 /** Beberapa perintah tulis dalam satu transaksi di server (semua atau tidak sama sekali). */
-export async function lanSqlBatch(statements: SqlStatement[]): Promise<{ rowsAffected: number }[]> {
+export async function staffSqlBatch(statements: SqlStatement[]): Promise<{ rowsAffected: number }[]> {
   if (statements.length === 0) return [];
-  const res = await lanFetch<{ results: { rowsAffected: number }[] }>("/sql/batch", {
+  const res = await staffApiFetch<{ results: { rowsAffected: number }[] }>("/sql/batch", {
     method: "POST",
     body: JSON.stringify({
       statements: statements.map((s) => ({ sql: s.sql, bind: s.bind ?? [] })),
@@ -230,19 +230,19 @@ export async function lanSqlBatch(statements: SqlStatement[]): Promise<{ rowsAff
   return res.results;
 }
 
-export async function lanSqlSelect<T>(sql: string, bind: unknown[] = []): Promise<T> {
-  return lanFetch<T>("/sql/select", {
+export async function staffSqlSelect<T>(sql: string, bind: unknown[] = []): Promise<T> {
+  return staffApiFetch<T>("/sql/select", {
     method: "POST",
     body: JSON.stringify({ sql, bind }),
   });
 }
 
-export async function lanSqlSelectBatch(queries: { sql: string; bind: unknown[] }[]): Promise<unknown[]> {
+export async function staffSqlSelectBatch(queries: { sql: string; bind: unknown[] }[]): Promise<unknown[]> {
   if (queries.length === 0) return [];
   if (queries.length === 1) {
-    return [await lanSqlSelect(queries[0].sql, queries[0].bind)];
+    return [await staffSqlSelect(queries[0].sql, queries[0].bind)];
   }
-  const res = await lanFetch<{ results: unknown[] }>("/sql/select-batch", {
+  const res = await staffApiFetch<{ results: unknown[] }>("/sql/select-batch", {
     method: "POST",
     body: JSON.stringify({ queries }),
   });
@@ -316,7 +316,7 @@ async function flushSelectBatch(): Promise<void> {
   }
 
   try {
-    const results = await lanSqlSelectBatch(
+    const results = await staffSqlSelectBatch(
       uniqueOrder.map((q) => ({ sql: q.sql, bind: q.bind }))
     );
     await Promise.all(
@@ -381,19 +381,19 @@ function cachedSelect<T>(sql: string, bind: unknown[]): Promise<T> {
 }
 
 /** Database adapter HTTP — bentuk sama dengan desktop SQL IPC. */
-export class LanDatabase {
-  static async load(_dbPath?: string): Promise<LanDatabase> {
-    const ok = await probeLanBridge(true);
+export class StaffApiDatabase {
+  static async load(_dbPath?: string): Promise<StaffApiDatabase> {
+    const ok = await probeStaffApi(true);
     if (!ok) {
       throw new Error("Server tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.");
     }
-    return new LanDatabase();
+    return new StaffApiDatabase();
   }
 
   async execute(sql: string, bind?: unknown[]): Promise<{ rowsAffected: number }> {
     clearSelectCache();
     try {
-      return await lanSqlExecute(sql, bind ?? []);
+      return await staffSqlExecute(sql, bind ?? []);
     } finally {
       clearSelectCache();
     }
@@ -402,7 +402,7 @@ export class LanDatabase {
   async batch(statements: SqlStatement[]): Promise<{ rowsAffected: number }[]> {
     clearSelectCache();
     try {
-      return await lanSqlBatch(statements);
+      return await staffSqlBatch(statements);
     } finally {
       clearSelectCache();
     }

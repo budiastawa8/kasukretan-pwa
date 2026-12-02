@@ -8,9 +8,8 @@ import {
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { cn } from "../lib/utils";
-import { canUseStaffApp, isDesktopApp } from "../lib/runtime";
-import { getLastLanProbe, probeLanBridge } from "../lib/lan-client";
-import { initLanClientDatabase } from "../lib/db/init";
+import { getLastStaffApiProbe, isStaffApiReady, probeStaffApi } from "../lib/staff-api";
+import { initStaffDatabase } from "../lib/db/init";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 import { DashboardMetricCard } from "../components/dashboard/DashboardMetricCard";
 import { DashboardKomposisiBanjarChart } from "../components/dashboard/DashboardKomposisiBanjarChart";
@@ -70,10 +69,10 @@ export function DashboardPage() {
     setError("");
     setConnectError("");
     try {
-      if (!canUseStaffApp()) {
-        const ok = await probeLanBridge(true);
+      if (!isStaffApiReady()) {
+        const ok = await probeStaffApi(true);
         if (!ok) {
-          const probe = getLastLanProbe();
+          const probe = getLastStaffApiProbe();
           const detail = probe?.dbError?.trim();
           setConnectError(
             detail
@@ -83,7 +82,7 @@ export function DashboardPage() {
           setData(null);
           return;
         }
-        await initLanClientDatabase();
+        await initStaffDatabase();
       }
 
       const [demografi, desa] = await Promise.all([
@@ -119,12 +118,10 @@ export function DashboardPage() {
         <Card className="!p-5 space-y-3">
           <p className="text-sm text-copper-900 font-medium">Ringkasan belum dapat dimuat</p>
           <p className="text-sm text-muted leading-relaxed">{connectError}</p>
-          {!isDesktopApp() && (
-            <p className="text-[11px] text-muted leading-relaxed">
-              Buka aplikasi desktop, atau pastikan URL web/PWA mengarah ke server yang sama
-              (API <code className="text-[10px]">/api/health</code> harus merespons).
-            </p>
-          )}
+          <p className="text-[11px] text-muted leading-relaxed">
+            Pastikan alamat aplikasi benar dan server dapat dijangkau
+            (API <code className="text-[10px]">/api/health</code> harus merespons).
+          </p>
           <Button type="button" variant="secondary" onClick={() => void load()}>
             Coba lagi
           </Button>

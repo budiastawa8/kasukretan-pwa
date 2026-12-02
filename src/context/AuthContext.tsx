@@ -9,11 +9,11 @@ import {
 import type { SessionUser } from "../lib/services/auth";
 import { refreshSessionUser, SESSION_USER_KEY } from "../lib/services/auth";
 import {
-  clearLanSession,
-  getLanToken,
-  lanLogout,
+  clearStaffSession,
+  getStaffToken,
+  staffLogout,
   SESSION_EXPIRED_EVENT,
-} from "../lib/lan-client";
+} from "../lib/staff-api";
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -26,7 +26,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function readStoredUser(): SessionUser | null {
   const raw = localStorage.getItem(SESSION_USER_KEY);
-  if (!raw || !getLanToken()) return null;
+  if (!raw || !getStaffToken()) return null;
   try {
     return JSON.parse(raw) as SessionUser;
   } catch {
@@ -44,8 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    void lanLogout();
-    clearLanSession();
+    void staffLogout();
+    clearStaffSession();
     setUserPersist(null);
   }, [setUserPersist]);
 
@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setUserPersist(fresh);
     } catch {
-      if (!getLanToken()) logout();
+      if (!getStaffToken()) logout();
     }
   }, [user?.id, logout, setUserPersist]);
 
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         else setUserPersist(fresh);
       })
       .catch(() => {
-        if (!getLanToken()) logout();
+        if (!getStaffToken()) logout();
       });
   }, [logout, setUserPersist]);
 

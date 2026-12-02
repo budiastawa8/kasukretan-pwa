@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSelectCache, LanDatabase } from "./lan-client";
+import { clearSelectCache, StaffApiDatabase } from "./staff-api";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -8,7 +8,7 @@ function jsonResponse(data: unknown) {
   return new Response(JSON.stringify(data), { status: 200 });
 }
 
-describe("LanDatabase select cache", () => {
+describe("StaffApiDatabase select cache", () => {
   beforeEach(() => {
     clearSelectCache();
     fetchMock.mockReset();
@@ -23,7 +23,7 @@ describe("LanDatabase select cache", () => {
     });
   });
 
-  const db = () => Reflect.construct(LanDatabase, []) as LanDatabase;
+  const db = () => Reflect.construct(StaffApiDatabase, []) as StaffApiDatabase;
 
   it("query identik bersamaan cukup satu request, hasil tidak saling berbagi objek", async () => {
     const d = db();

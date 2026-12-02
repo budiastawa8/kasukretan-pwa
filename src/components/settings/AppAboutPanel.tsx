@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ExternalLink, Info } from "lucide-react";
 import {
   APP_CREDITS,
@@ -6,18 +6,7 @@ import {
   appCopyrightNoticeParagraphs,
   appVersionLabel,
 } from "../../lib/app-credits";
-import {
-  desktopTrialDaysRemaining,
-  formatCloudExpiry,
-  formatLicenseExpiry,
-  getLicenseStatus,
-  isDesktopTrial,
-  type LicenseStatus,
-} from "../../lib/license";
-import { refreshOnlineModuleLicense } from "../../lib/online-module";
-import { isDesktopApp } from "../../lib/runtime";
 import { CollapsibleSettingsSection } from "./CollapsibleSettingsSection";
-import { DesktopActivateForm } from "../license/DesktopActivateForm";
 import { AppLogo } from "../ui/AppLogo";
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
@@ -29,54 +18,7 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function LicenseSummary({ status }: { status: LicenseStatus }) {
-  if (!status.enforced) {
-    return <span className="text-muted">Mode pengembangan — lisensi tidak diterapkan.</span>;
-  }
-
-  if (!status.activated) {
-    return <span className="text-amber-900">Belum diaktivasi.</span>;
-  }
-
-  const parts: string[] = [];
-  if (isDesktopTrial(status)) {
-    const days = desktopTrialDaysRemaining(status);
-    const trialExpiry = formatLicenseExpiry(status.desktop_expires_at);
-    if (status.local_trial) {
-      parts.push(days != null && days > 0 ? `Trial gratis (${days} hari lagi)` : "Trial gratis");
-    } else if (days != null && days > 0) {
-      parts.push(`Trial (${days} hari lagi)`);
-    } else {
-      parts.push("Trial");
-    }
-    if (trialExpiry) parts.push(`hingga ${trialExpiry}`);
-  } else {
-    parts.push("Aktif");
-  }
-  if (status.desa_kode?.trim()) {
-    parts.push(`desa ${status.desa_kode.trim()}`);
-  }
-  if (!status.local_trial) {
-    parts.push(`mesin ${status.machine_count}/${status.max_machines}`);
-  }
-
-  const cloudExpiry = formatCloudExpiry(status.cloud_expires_at);
-  if (status.cloud_enabled) {
-    parts.push(cloudExpiry ? `cloud hingga ${cloudExpiry}` : "modul cloud aktif");
-  }
-
-  return <span>{parts.join(" · ")}</span>;
-}
-
 export function AppAboutPanel() {
-  const desktop = isDesktopApp();
-  const [license, setLicense] = useState<LicenseStatus | null>(null);
-
-  useEffect(() => {
-    if (!desktop) return;
-    void getLicenseStatus().then(setLicense).catch(() => setLicense(null));
-  }, [desktop]);
-
   return (
     <CollapsibleSettingsSection
       title="Tentang Aplikasi"
@@ -96,15 +38,10 @@ export function AppAboutPanel() {
             <InfoRow label="Versi" value={appVersionLabel()} />
             <InfoRow label="Pemilik" value={APP_CREDITS.legalName || APP_CREDITS.owner} />
             <InfoRow label="Hak cipta" value={appCopyrightLine()} />
-            {desktop && license && (
-              <InfoRow label="Lisensi" value={<LicenseSummary status={license} />} />
-            )}
-            {!desktop && (
-              <InfoRow
-                label="Lingkungan"
-                value="Pratinjau browser — aplikasi utama berjalan di desktop."
-              />
-            )}
+            <InfoRow
+              label="Lingkungan"
+              value="Aplikasi web (PWA) — data tersimpan di server cloud desa."
+            />
             <InfoRow
               label="Kontak"
               value={
@@ -130,22 +67,6 @@ export function AppAboutPanel() {
               }
             />
           </dl>
-
-          {desktop && license && isDesktopTrial(license) && (
-            <div className="rounded-md border border-copper-200 bg-white px-3 py-3 space-y-2">
-              <p className="text-xs text-muted leading-relaxed">
-                Tempel kode <code className="font-mono">KSK2...</code> dari vendor. Satu kode
-                berlaku untuk desa ini (maks. 2 mesin).
-              </p>
-              <DesktopActivateForm
-                submitLabel="Aktifkan lisensi"
-                onActivated={async (next) => {
-                  setLicense(next);
-                  await refreshOnlineModuleLicense();
-                }}
-              />
-            </div>
-          )}
 
           <div
             className="rounded-md border border-copper-200 bg-copper-50/60 px-3 py-2.5 space-y-2"

@@ -198,7 +198,7 @@ function FieldReadonly({
   );
 }
 
-/** Padat di desktop; target sentuh lebih besar di HP (klien LAN). */
+/** Padat di layar lebar; target sentuh lebih besar di HP. */
 const KRAMA_FORM_SHELL =
   "leading-snug [&_label]:mb-0.5 [&_label]:text-xs [&_label]:font-medium [&_input]:min-h-10 [&_input]:py-2 md:[&_input]:min-h-8 md:[&_input]:py-1.5 [&_select]:min-h-10 [&_select]:py-2 md:[&_select]:min-h-8 md:[&_select]:py-1.5 [&_.flatpickr-input]:min-h-10 [&_.flatpickr-input]:py-2 md:[&_.flatpickr-input]:min-h-8 md:[&_.flatpickr-input]:py-1.5";
 function FormSection({ title, first }: { title: string; first?: boolean }) {

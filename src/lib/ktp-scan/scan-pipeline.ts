@@ -1,5 +1,5 @@
 import { API_BASE } from "../api/client";
-import { getLanToken } from "../lan-client";
+import { getStaffToken } from "../staff-api";
 import { recognizeKkImage, type KkOcrProgress } from "../kk-scan/ocr";
 import { prepareKkImageForUpload } from "../kk-scan/prepare-image";
 import { normalizeStatusKawinKode } from "../status-kawin";
@@ -68,7 +68,7 @@ function mapApiPerson(p: ApiPerson): KtpOcrPerson | null {
 
 /** Status scan cepat memakai endpoint yang sama dengan KK (OPENROUTER_API_KEY). */
 export async function fetchKtpScanStatus(): Promise<KtpScanStatus> {
-  const token = getLanToken();
+  const token = getStaffToken();
   if (!token) {
     return {
       configured: false,
@@ -127,7 +127,7 @@ async function tryOpenRouterScan(
   imageDataUrl: string,
   onProgress?: (p: KtpScanPipelineProgress) => void
 ): Promise<KtpOcrPerson> {
-  const token = getLanToken();
+  const token = getStaffToken();
   if (!token) {
     throw new VisionScanError("Belum login ke API cloud.", "auth");
   }

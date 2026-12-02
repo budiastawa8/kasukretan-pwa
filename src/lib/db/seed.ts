@@ -1,11 +1,9 @@
 import bcrypt from "bcryptjs";
-import type Database from "../desktop/sql";
-import { getDb } from "./client";
+import type Database from "./database";
 import { uuid } from "../utils";
 
-/** Seed minimal setelah database dikosongkan (tanpa early return). */
-export async function seedDatabaseAfterWipe(db?: Database): Promise<void> {
-  const database = db ?? (await getDb());
+/** Seed minimal database baru/kosong (dipakai `npm run db:init`). */
+export async function seedDatabaseAfterWipe(database: Pick<Database, "execute">): Promise<void> {
 
   const mipilId = uuid();
   const kramaTamiuId = uuid();
@@ -37,15 +35,4 @@ export async function seedDatabaseAfterWipe(db?: Database): Promise<void> {
      VALUES (?, 'admin', ?, 'admin', 'Administrator', 1)`,
     [uuid(), hash]
   );
-}
-
-export async function seedDatabase(): Promise<void> {
-  const db = await getDb();
-
-  const klasifikasi = await db.select<{ c: number }[]>(
-    `SELECT COUNT(*) as c FROM klasifikasi_krama`
-  );
-  if (klasifikasi[0]?.c > 0) return;
-
-  await seedDatabaseAfterWipe(db);
 }

@@ -1,7 +1,5 @@
-import { openUrl } from "./desktop/opener";
 import { buildDudukanWhatsAppMessageFromTemplate } from "./whatsapp-template";
 import type { DudukanTunggakanBulan } from "./services/dudukan";
-import { isDesktopApp } from "./runtime";
 
 export {
   getDudukanTunggakanTemplate,
@@ -87,21 +85,16 @@ export async function openWhatsAppChat(phone: string, message: string): Promise<
   const url = buildWhatsAppUrl(phone, message);
   if (!url) return false;
 
-  if (isDesktopApp()) {
-    // Desktop membuka browser sistem — tab baru tidak bisa dihindari (batasan browser).
-    await openUrl(url);
-  } else {
-    waPopup = window.open(url, WA_WINDOW_NAME) ?? waPopup;
-    if (waPopup) {
-      try {
-        waPopup.location.href = url;
-        waPopup.focus();
-      } catch {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
-    } else {
+  waPopup = window.open(url, WA_WINDOW_NAME) ?? waPopup;
+  if (waPopup) {
+    try {
+      waPopup.location.href = url;
+      waPopup.focus();
+    } catch {
       window.open(url, "_blank", "noopener,noreferrer");
     }
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
   }
   return true;
 }

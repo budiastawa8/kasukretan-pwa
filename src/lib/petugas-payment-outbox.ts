@@ -4,7 +4,7 @@
  */
 
 import { getDb } from "./db/client";
-import { isLanClientMode } from "./lan-client";
+import { isStaffApiReady } from "./staff-api";
 
 const IDB_NAME = "kasukretan_petugas_outbox";
 const IDB_STORE = "payments";
@@ -225,7 +225,7 @@ export async function commitPaymentWrites(params: {
     return { mode: "queued", paymentIds };
   };
 
-  if (params.allowOfflineQueue && (!isBrowserOnline() || !isLanClientMode())) {
+  if (params.allowOfflineQueue && (!isBrowserOnline() || !isStaffApiReady())) {
     return tryQueue();
   }
 

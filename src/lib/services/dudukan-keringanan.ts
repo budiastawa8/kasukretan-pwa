@@ -454,10 +454,7 @@ export async function createKeringananDudukanMulti(params: {
     bindArgs
   );
 
-  const ids = rows.map((r) => r.id);
-  const { tryAutoPushKeringanan } = await import("../sync/auto-push-keringanan");
-  void tryAutoPushKeringanan(ids);
-  return ids;
+  return rows.map((r) => r.id);
 }
 
 export async function updateKeringananDudukan(
@@ -522,15 +519,9 @@ export async function updateKeringananDudukan(
      WHERE id = $5`,
     [jumlah, tanggal, params.petugasId, alasan, id]
   );
-  const { tryAutoPushKeringanan } = await import("../sync/auto-push-keringanan");
-  void tryAutoPushKeringanan([id]);
 }
 
 export async function deleteKeringananDudukan(id: string): Promise<void> {
   const db = await getDb();
   await db.execute(`DELETE FROM dudukan_keringanan WHERE id = $1`, [id]);
-  const { queueKeringananDeletion } = await import("../sync/keringanan-deletions");
-  await queueKeringananDeletion(id);
-  const { tryAutoPushKeringananDeletions } = await import("../sync/auto-push-keringanan");
-  void tryAutoPushKeringananDeletions();
 }

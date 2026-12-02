@@ -16,7 +16,7 @@ import { MIGRATIONS, runMigrations, type MigrationDb } from "./migrations";
  */
 const FROZEN: Record<string, string> = {
   "src/lib/db/schema.sql": "07a569bdfd4448f09f1f28edd03cbf0190a9f77c4b506fc51bff4d4fe164b0c1",
-  "src/lib/db/migrations.ts": "9e85afe96da1af642dca651c7a15b93235a23f457396b5dbfa998ea44910f5d2",
+  "src/lib/db/migrations.ts": "8e7dbb177f024cc187e49405d2a21d739dd0d95c755103b5f4c3b6bb30fa2e5a",
 };
 
 function sha256(path: string): string {

@@ -5,7 +5,7 @@ import type { StaffRole } from "../auth-roles";
 import { normalizeStaffRole } from "../auth-roles";
 import { uuid } from "../utils";
 import type { SessionUser } from "./auth";
-import { isLanClientMode, lanChangePassword } from "../lan-client";
+import { isStaffApiReady, staffChangePassword } from "../staff-api";
 
 export type UserRecord = {
   id: string;
@@ -177,8 +177,8 @@ export async function changeOwnPassword(
   oldPassword: string,
   newPassword: string
 ): Promise<SessionUser | null> {
-  if (isLanClientMode()) {
-    return lanChangePassword(oldPassword, newPassword);
+  if (isStaffApiReady()) {
+    return staffChangePassword(oldPassword, newPassword);
   }
   const db = await getDb();
   const rows = await db.select<{ password_hash: string }[]>(

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Globe, KeyRound, Monitor } from "lucide-react";
-import { canUseStaffApp, isDesktopApp } from "../../lib/runtime";
+import { isStaffApiReady } from "../../lib/staff-api";
 import {
   getKramaPortalStatus,
   setKramaPortalAktif,
   setKramaPortalPin,
   validatePortalPin,
 } from "../../lib/services/krama-portal";
-import { getCloudApiToken } from "../../lib/sync/cloud-config";
-import { tryAutoPushPortal } from "../../lib/sync/auto-push-portal";
 import { Link } from "react-router-dom";
 import { settingsPath } from "../../lib/settings-routes";
 import { Button } from "../ui/Button";
@@ -21,10 +19,9 @@ type Props = {
 };
 
 export function KramaPortalCard({ kramaId, nomorKartu, statusKrama }: Props) {
-  const desktop = isDesktopApp();
-  const staffDb = canUseStaffApp();
+  const staffDb = isStaffApiReady();
   const kramaAktif = statusKrama === "aktif";
-  /** Desktop SQLite atau browser staf yang terhubung API/DB. */
+  /** Browser staf yang terhubung ke API/database desa. */
   const canManage = staffDb && kramaAktif;
 
   const [aktif, setAktif] = useState(false);
@@ -68,25 +65,8 @@ export function KramaPortalCard({ kramaId, nomorKartu, statusKrama }: Props) {
       await setKramaPortalPin(kramaId, pin, true);
       setPin("");
       setPin2("");
-      setMessage(desktop ? "PIN portal disimpan di komputer ini." : "PIN portal disimpan di database online.");
+      setMessage("PIN portal disimpan di database online.");
       load();
-
-      // Desktop SQLite perlu push; browser staf sudah menulis ke DB cloud.
-      if (desktop) {
-        if (!getCloudApiToken()) {
-          setWarning("PIN tersimpan di komputer ini.");
-        } else {
-          const push = await tryAutoPushPortal();
-          if (push.ok) {
-            setMessage(`PIN disimpan & dikirim ke cloud (${push.upserted ?? 0} akun).`);
-          } else if (push.upserted != null && (push.errors?.length ?? 0) > 0) {
-            setMessage(`PIN disimpan. Cloud: ${push.upserted} akun, ${push.errors!.length} gagal.`);
-            setWarning(push.errors!.slice(0, 3).join(" · "));
-          } else {
-            setWarning(push.message ?? "Gagal kirim otomatis ke server.");
-          }
-        }
-      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -103,12 +83,6 @@ export function KramaPortalCard({ kramaId, nomorKartu, statusKrama }: Props) {
       await setKramaPortalAktif(kramaId, next);
       setMessage(next ? "Portal diaktifkan" : "Portal dinonaktifkan");
       load();
-      if (desktop && getCloudApiToken()) {
-        const push = await tryAutoPushPortal();
-        if (!push.ok && push.message) {
-          setWarning(push.message);
-        }
-      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -143,7 +117,7 @@ export function KramaPortalCard({ kramaId, nomorKartu, statusKrama }: Props) {
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 mb-3 flex gap-2">
           <Monitor size={16} className="shrink-0 mt-0.5" aria-hidden />
           <p>
-            Pengaturan PIN hanya di aplikasi kantor (desktop / browser staf yang terhubung database),
+            Pengaturan PIN hanya di aplikasi staf yang terhubung ke server desa,
             bukan di portal krama.
           </p>
         </div>
