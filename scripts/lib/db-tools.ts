@@ -50,6 +50,7 @@ export async function initSchema(client: Client, log = console.log): Promise<voi
   const db = asAppDatabase(client);
   const schemaSql = readFileSync(resolve("src/lib/db/schema.sql"), "utf8");
   const statements = schemaSql
+    .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/--[^\n]*/g, "")
     .split(";")
     .map((s) => s.trim())
