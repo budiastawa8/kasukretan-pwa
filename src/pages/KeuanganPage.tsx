@@ -45,27 +45,17 @@ function parseKeuanganTab(raw: string | null): Tab {
   return "buku-kas";
 }
 
+/** Semua tab satu gaya tembaga — warna per tab tidak membawa makna. */
+const TAB_STYLE = {
+  active: "bg-white text-copper-900 shadow-sm border border-copper-200",
+  inactive: "text-muted hover:text-copper-800 hover:bg-white/60",
+};
 const TAB_STYLES: Record<Tab, { active: string; inactive: string }> = {
-  "buku-kas": {
-    active: "bg-white text-copper-900 shadow-sm border border-copper-200",
-    inactive: "text-muted hover:text-copper-800 hover:bg-white/60",
-  },
-  setoran: {
-    active: "bg-amber-100 text-amber-950 shadow-sm border border-amber-300 ring-1 ring-amber-200/80",
-    inactive: "text-amber-800 hover:bg-amber-50/90",
-  },
-  transfer: {
-    active: "bg-sky-100 text-sky-950 shadow-sm border border-sky-300 ring-1 ring-sky-200/80",
-    inactive: "text-sky-800 hover:bg-sky-50/90",
-  },
-  pemasukan: {
-    active: "bg-emerald-100 text-emerald-950 shadow-sm border border-emerald-300 ring-1 ring-emerald-200/80",
-    inactive: "text-emerald-800 hover:bg-emerald-50/90",
-  },
-  pengeluaran: {
-    active: "bg-red-100 text-red-950 shadow-sm border border-red-300 ring-1 ring-red-200/80",
-    inactive: "text-red-800 hover:bg-red-50/90",
-  },
+  "buku-kas": TAB_STYLE,
+  setoran: TAB_STYLE,
+  transfer: TAB_STYLE,
+  pemasukan: TAB_STYLE,
+  pengeluaran: TAB_STYLE,
 };
 
 /**

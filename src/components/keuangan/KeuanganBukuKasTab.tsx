@@ -210,7 +210,7 @@ export function KeuanganBukuKasTab({
                 key={b.id}
                 className={cn(
                   PHONE_ROW_CARD,
-                  (b.jenis === "transfer_masuk" || b.jenis === "transfer_keluar") && "bg-sky-50/40"
+                  (b.jenis === "transfer_masuk" || b.jenis === "transfer_keluar") && "bg-copper-50/70"
                 )}
               >
                 <p className="text-[11px] text-muted">{formatTanggalLahir(b.tanggal)}</p>
@@ -268,7 +268,7 @@ export function KeuanganBukuKasTab({
                   key={b.id}
                   className={cn(
                     "border-b border-copper-100",
-                    (b.jenis === "transfer_masuk" || b.jenis === "transfer_keluar") && "bg-sky-50/40"
+                    (b.jenis === "transfer_masuk" || b.jenis === "transfer_keluar") && "bg-copper-50/70"
                   )}
                 >
                   <td className="pr-3 py-1 whitespace-nowrap">{formatTanggalLahir(b.tanggal)}</td>

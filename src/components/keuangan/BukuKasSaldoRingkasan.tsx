@@ -5,21 +5,12 @@ import type { RingkasanSaldoAkun } from "../../lib/services/buku-kas";
 import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { cn } from "../../lib/utils";
 
-function jenisBadgeClass(jenis: RingkasanSaldoAkun["akun_jenis"]): string {
-  switch (jenis) {
-    case "kas_dudukan":
-      return "bg-amber-100 text-amber-900";
-    case "kas_paturunan":
-      return "bg-violet-100 text-violet-900";
-    case "dana_tim_bantuan":
-      return "bg-teal-100 text-teal-900";
-    case "bank":
-      return "bg-sky-100 text-sky-900";
-    case "ewallet":
-      return "bg-emerald-100 text-emerald-900";
-    default:
-      return "bg-copper-100 text-copper-800";
-  }
+/**
+ * Badge jenis akun — satu gaya tembaga. Jenisnya sudah tertulis di badge, jadi
+ * warna berbeda per jenis hanya menambah "pelangi" tanpa makna.
+ */
+function jenisBadgeClass(_jenis: RingkasanSaldoAkun["akun_jenis"]): string {
+  return "bg-copper-100 text-copper-800";
 }
 
 type KelompokTheme = {
@@ -37,58 +28,18 @@ type KelompokTheme = {
   indukLabel: string;
 };
 
+/** Ikon pembeda kelompok dana (warna seragam tema tembaga). */
+function kelompokIcon(jenis: RingkasanSaldoAkun["akun_jenis"]): typeof HandCoins {
+  if (jenis === "kas_dudukan") return HandCoins;
+  if (jenis === "kas_paturunan") return Coins;
+  return Layers;
+}
+
+/**
+ * Semua kelompok dana memakai gaya tembaga yang sama; pembedanya ikon dan judul.
+ * Merah/hijau tetap dipakai untuk uang keluar/masuk karena warnanya bermakna.
+ */
 function kelompokTheme(jenis: RingkasanSaldoAkun["akun_jenis"]): KelompokTheme {
-  if (jenis === "kas_dudukan") {
-    return {
-      section: "border-amber-300/80 bg-amber-50/40",
-      parent:
-        "border-2 border-amber-400 bg-gradient-to-br from-amber-100/90 via-amber-50 to-white shadow-sm",
-      parentSelected: "ring-2 ring-amber-500 border-amber-500",
-      parentIconWrap: "bg-amber-500 text-white",
-      parentTitle: "text-amber-950",
-      parentSaldo: "text-amber-950",
-      badge: "bg-amber-600 text-white",
-      subGrid: "border-amber-200/80 bg-white/60",
-      subCard: "border-amber-200 bg-white hover:border-amber-300",
-      subSelected: "border-amber-500 bg-amber-50/80 ring-1 ring-amber-300",
-      Icon: HandCoins,
-      indukLabel: "Induk",
-    };
-  }
-  if (jenis === "kas_paturunan") {
-    return {
-      section: "border-violet-300/80 bg-violet-50/40",
-      parent:
-        "border-2 border-violet-400 bg-gradient-to-br from-violet-100/90 via-violet-50 to-white shadow-sm",
-      parentSelected: "ring-2 ring-violet-500 border-violet-500",
-      parentIconWrap: "bg-violet-500 text-white",
-      parentTitle: "text-violet-950",
-      parentSaldo: "text-violet-950",
-      badge: "bg-violet-600 text-white",
-      subGrid: "border-violet-200/80 bg-white/60",
-      subCard: "border-violet-200 bg-white hover:border-violet-300",
-      subSelected: "border-violet-500 bg-violet-50/80 ring-1 ring-violet-300",
-      Icon: Coins,
-      indukLabel: "Induk",
-    };
-  }
-  if (jenis === "dana_tim_bantuan") {
-    return {
-      section: "border-teal-300/80 bg-teal-50/40",
-      parent:
-        "border-2 border-teal-400 bg-gradient-to-br from-teal-100/90 via-teal-50 to-white shadow-sm",
-      parentSelected: "ring-2 ring-teal-500 border-teal-500",
-      parentIconWrap: "bg-teal-600 text-white",
-      parentTitle: "text-teal-950",
-      parentSaldo: "text-teal-950",
-      badge: "bg-teal-700 text-white",
-      subGrid: "border-teal-200/80 bg-white/60",
-      subCard: "border-teal-200 bg-white hover:border-teal-300",
-      subSelected: "border-teal-500 bg-teal-50/80 ring-1 ring-teal-300",
-      Icon: Layers,
-      indukLabel: "Induk",
-    };
-  }
   return {
     section: "border-copper-300 bg-copper-50/40",
     parent: "border-2 border-copper-400 bg-gradient-to-br from-copper-100/80 to-white shadow-sm",
@@ -100,7 +51,7 @@ function kelompokTheme(jenis: RingkasanSaldoAkun["akun_jenis"]): KelompokTheme {
     subGrid: "border-copper-200 bg-white/60",
     subCard: "border-copper-200 bg-white hover:border-copper-300",
     subSelected: "border-copper-500 bg-copper-50 ring-1 ring-copper-300",
-    Icon: Layers,
+    Icon: kelompokIcon(jenis),
     indukLabel: "Induk",
   };
 }
