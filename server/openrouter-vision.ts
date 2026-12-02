@@ -1,7 +1,7 @@
 import { HttpError } from "./auth.js";
 
 /** Model Vision default di OpenRouter — bisa diganti lewat OPENROUTER_MODEL. */
-const DEFAULT_MODEL = "google/gemini-2.5-flash";
+const DEFAULT_MODEL = "openai/gpt-4o-mini";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const REQUEST_TIMEOUT_MS = 55_000;
 
