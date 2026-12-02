@@ -10,6 +10,7 @@ Daftar pekerjaan perbaikan aplikasi PWA (Vercel + Turso) — dijalankan bertahap
 - [x] **CI GitHub Actions:** typecheck + unit test + build setiap push/PR ke `main`
 - [x] **Backup harian terenkripsi** semua desa ke Cloudflare R2 — [BACKUP.md](./BACKUP.md)
 - [x] **Bersih-bersih sisa desktop:** Electron, lisensi/aktivasi, mode LAN, sinkron desktop→cloud, menu klik-kanan kustom, dan ±45 berkas tak terpakai dihapus; `lan-client` diganti nama menjadi `staff-api`
+- [x] **Pecah berkas besar:** `KeuanganPage` (1.805 → 285 baris, satu berkas per tab), `DudukanPembayaranDialog` (1.643 → 110; hook + tab Bayar + tab Riwayat), `KramaWizardForm` (2.286 → 163; hook + bagian form + dialog)
 
 ## Sebelumnya
 
@@ -24,7 +25,7 @@ Daftar pekerjaan perbaikan aplikasi PWA (Vercel + Turso) — dijalankan bertahap
 
 - [ ] **Batasi data pribadi per peran** (NIK, alamat, nomor HP): saat ini semua peran yang login bisa membaca semua tabel krama. Arah jangka panjang: endpoint khusus di server untuk operasi sensitif, bukan SQL mentah dari klien.
 - [ ] **CI sebagai penjaga deploy:** proteksi cabang `main` (wajib CI hijau) atau deploy Vercel hanya setelah CI lulus.
-- [ ] **Pecah berkas besar** secara bertahap saat disentuh: `KramaWizardForm.tsx`, `KeuanganPage.tsx`, `DudukanPembayaranDialog.tsx`.
+- [ ] **Pecah logika `useKramaWizard.tsx`** (±1.700 baris) per urusan — data master/wilayah, anggota keluarga, nonaktif/meninggal, nyada, simpan — saat form Krama berikutnya diubah. Logikanya saling terkait erat, jadi dikerjakan bersama perubahan fitur yang mengujinya.
 - [ ] **Skala banyak desa:** tinjau pola satu proyek Vercel + satu database Turso per desa, dan batas paket Hobby (non-komersial).
 - [ ] Upgrade `vitest` 3 → versi terbaru (celah di `tinypool`, hanya alat pengembangan).
 
