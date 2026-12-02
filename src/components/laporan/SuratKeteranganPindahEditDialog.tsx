@@ -2,6 +2,7 @@
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Input, Label } from "../ui/Input";
+import { DateInput } from "../ui/DateInput";
 import { getDesaAdatWithMedia } from "../../lib/services/desa";
 import {
   parseSkpSnapshot,
@@ -89,13 +90,7 @@ export function SuratKeteranganPindahEditDialog({ open, row, onClose, onSaved }:
 
         <div>
           <Label>Tanggal terbit</Label>
-          <Input
-            type="date"
-            value={tanggalTerbit}
-            onChange={(e) => setTanggalTerbit(e.target.value)}
-            disabled={busy}
-            required
-          />
+          <DateInput value={tanggalTerbit} onChange={setTanggalTerbit} disabled={busy} required />
         </div>
         <div>
           <Label>Alamat tujuan</Label>

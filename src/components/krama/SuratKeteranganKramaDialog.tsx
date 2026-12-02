@@ -9,6 +9,7 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 
 import { Input, Label, Select } from "../ui/Input";
+import { DateInput } from "../ui/DateInput";
 
 import { getDesaAdatWithMedia } from "../../lib/services/desa";
 
@@ -188,19 +189,7 @@ export function SuratKeteranganKramaDialog({ open, onClose, krama }: Props) {
 
           <Label>Tanggal terbit</Label>
 
-          <Input
-
-            type="date"
-
-            value={tanggalTerbit}
-
-            onChange={(e) => setTanggalTerbit(e.target.value)}
-
-            disabled={busy}
-
-            required
-
-          />
+          <DateInput value={tanggalTerbit} onChange={setTanggalTerbit} disabled={busy} required />
 
         </div>
 

@@ -19,6 +19,7 @@ import { cn } from "../../lib/utils";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Input, Label, Select } from "../../components/ui/Input";
+import { DateInput } from "../../components/ui/DateInput";
 import { IconLink } from "../../components/ui/IconLink";
 import { ListPagination } from "../../components/ui/ListPagination";
 import {
@@ -210,15 +211,11 @@ export function SuratKeteranganPindahPage() {
           </div>
           <div className="min-w-[120px]">
             <Label>Tanggal dari</Label>
-            <Input type="date" value={tanggalDari} onChange={(e) => setTanggalDari(e.target.value)} />
+            <DateInput value={tanggalDari} onChange={setTanggalDari} />
           </div>
           <div className="min-w-[120px]">
             <Label>Tanggal sampai</Label>
-            <Input
-              type="date"
-              value={tanggalSampai}
-              onChange={(e) => setTanggalSampai(e.target.value)}
-            />
+            <DateInput value={tanggalSampai} onChange={setTanggalSampai} />
           </div>
           <div className="flex items-end gap-1">
             <Button type="button" variant="secondary" icon={RotateCcw} onClick={resetFilters}>

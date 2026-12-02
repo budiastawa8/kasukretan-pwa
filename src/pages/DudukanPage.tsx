@@ -46,6 +46,7 @@ import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Input, Label, Select } from "../components/ui/Input";
+import { DateInput } from "../components/ui/DateInput";
 import { IconLink } from "../components/ui/IconLink";
 import { ListPagination } from "../components/ui/ListPagination";
 import { DUDUKAN_CARD, DUDUKAN_CARD_PHONE, DUDUKAN_FILTER_GRID, DUDUKAN_FILTER_ROW, DUDUKAN_PAGE, DUDUKAN_TABLE } from "../components/dudukan/dudukan-compact";
@@ -643,20 +644,11 @@ export function DudukanPage() {
             </div>
             <div className="min-w-0">
               <Label>Terdaftar dari</Label>
-              <Input
-                type="date"
-                value={tanggalTerdaftarDari}
-                onChange={(e) => setTanggalTerdaftarDari(e.target.value)}
-              />
+              <DateInput value={tanggalTerdaftarDari} onChange={setTanggalTerdaftarDari} />
             </div>
             <div className="min-w-0">
               <Label>Terdaftar sampai</Label>
-              <Input
-                type="date"
-                value={tanggalTerdaftarSampai}
-                min={tanggalTerdaftarDari || undefined}
-                onChange={(e) => setTanggalTerdaftarSampai(e.target.value)}
-              />
+              <DateInput value={tanggalTerdaftarSampai} min={tanggalTerdaftarDari || undefined} onChange={setTanggalTerdaftarSampai} />
             </div>
           </div>
           <span className="inline-flex items-center gap-1 rounded-md border border-copper-200 bg-copper-50/80 px-2 py-0.5 text-xs text-copper-900 shrink-0 self-end">

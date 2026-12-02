@@ -6,6 +6,7 @@ import { Modal } from "../ui/Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Button } from "../ui/Button";
 import { Input, Label } from "../ui/Input";
+import { DateInput } from "../ui/DateInput";
 import { getDesaAdatWithMedia } from "../../lib/services/desa";
 import { deleteAnggota, nonaktifkanKramaPindah } from "../../lib/services/krama";
 import {
@@ -180,12 +181,7 @@ export function SuratKeteranganPindahDialog({
               </p>
               <div>
                 <Label>Tanggal tidak aktif</Label>
-                <Input
-                  type="date"
-                  value={tanggalNonaktif}
-                  onChange={(e) => setTanggalNonaktif(e.target.value)}
-                  disabled={busy}
-                />
+                <DateInput value={tanggalNonaktif} onChange={setTanggalNonaktif} disabled={busy} />
               </div>
             </>
           ) : (
@@ -251,13 +247,7 @@ export function SuratKeteranganPindahDialog({
 
         <div>
           <Label>Tanggal terbit</Label>
-          <Input
-            type="date"
-            value={tanggalTerbit}
-            onChange={(e) => setTanggalTerbit(e.target.value)}
-            disabled={busy}
-            required
-          />
+          <DateInput value={tanggalTerbit} onChange={setTanggalTerbit} disabled={busy} required />
         </div>
 
         <div>

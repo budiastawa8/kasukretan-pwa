@@ -21,6 +21,7 @@ import { canDeleteArsipIpma } from "../../lib/auth-roles";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Input, Label } from "../../components/ui/Input";
+import { DateInput } from "../../components/ui/DateInput";
 import { IconLink } from "../../components/ui/IconLink";
 import { ListPagination } from "../../components/ui/ListPagination";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
@@ -156,11 +157,11 @@ export function SuratMautsahaAdatPage() {
           </div>
           <div>
             <Label>Dari</Label>
-            <Input type="date" value={tanggalDari} onChange={(e) => setTanggalDari(e.target.value)} />
+            <DateInput value={tanggalDari} onChange={setTanggalDari} />
           </div>
           <div>
             <Label>Sampai</Label>
-            <Input type="date" value={tanggalSampai} onChange={(e) => setTanggalSampai(e.target.value)} />
+            <DateInput value={tanggalSampai} onChange={setTanggalSampai} />
           </div>
         </div>
 

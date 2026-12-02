@@ -6,6 +6,7 @@ import { Modal } from "../ui/Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Button } from "../ui/Button";
 import { Input, Label, Select } from "../ui/Input";
+import { DateInput } from "../ui/DateInput";
 import { getDesaAdatWithMedia } from "../../lib/services/desa";
 import { deleteAnggota, getKramaDetail, listKrama } from "../../lib/services/krama";
 import {
@@ -522,13 +523,7 @@ export function KeluarPipilIntraDesaDialog({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label>Tanggal pencatatan Pipil</Label>
-                <Input
-                  type="date"
-                  value={tanggalTerdaftar}
-                  onChange={(e) => setTanggalTerdaftar(e.target.value)}
-                  disabled={busy}
-                  required
-                />
+                <DateInput value={tanggalTerdaftar} onChange={setTanggalTerdaftar} disabled={busy} required />
               </div>
               <div>
                 <Label>No. kontak</Label>
@@ -546,13 +541,7 @@ export function KeluarPipilIntraDesaDialog({
           <p className="text-xs font-medium text-copper-900">Surat Keterangan Pindah</p>
           <div>
             <Label>Tanggal terbit</Label>
-            <Input
-              type="date"
-              value={tanggalTerbit}
-              onChange={(e) => setTanggalTerbit(e.target.value)}
-              disabled={busy}
-              required
-            />
+            <DateInput value={tanggalTerbit} onChange={setTanggalTerbit} disabled={busy} required />
           </div>
           <div>
             <Label>Alamat tujuan (SKP)</Label>

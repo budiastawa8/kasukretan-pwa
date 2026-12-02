@@ -16,6 +16,7 @@ export function DateInput({
   required,
   placeholder = "dd/mm/yyyy",
   id,
+  min,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -24,6 +25,8 @@ export function DateInput({
   required?: boolean;
   placeholder?: string;
   id?: string;
+  /** Tanggal paling awal yang boleh dipilih (YYYY-MM-DD). */
+  min?: string;
 }) {
   const hostRef = useRef<HTMLInputElement>(null);
   const fpRef = useRef<FlatpickrInstance | null>(null);
@@ -55,6 +58,7 @@ export function DateInput({
       allowInput: true,
       disableMobile: true,
       defaultDate: defaultIso ?? undefined,
+      minDate: parseIsoDateString(min ?? "") ?? undefined,
       locale: {
         firstDayOfWeek: 1,
       },
@@ -82,6 +86,10 @@ export function DateInput({
     }
     syncingRef.current = false;
   }, [value]);
+
+  useEffect(() => {
+    fpRef.current?.set("minDate", parseIsoDateString(min ?? "") ?? undefined);
+  }, [min]);
 
   useEffect(() => {
     const fp = fpRef.current;

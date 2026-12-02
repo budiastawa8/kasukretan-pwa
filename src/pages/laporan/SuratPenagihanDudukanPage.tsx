@@ -24,6 +24,7 @@ import { cn } from "../../lib/utils";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Input, Label, Select } from "../../components/ui/Input";
+import { DateInput } from "../../components/ui/DateInput";
 import { IconLink } from "../../components/ui/IconLink";
 import { ListPagination } from "../../components/ui/ListPagination";
 import {
@@ -616,19 +617,11 @@ export function SuratPenagihanDudukanPage() {
               </div>
               <div>
                 <Label>Dari</Label>
-                <Input
-                  type="date"
-                  value={arsipTanggalDari}
-                  onChange={(e) => setArsipTanggalDari(e.target.value)}
-                />
+                <DateInput value={arsipTanggalDari} onChange={setArsipTanggalDari} />
               </div>
               <div>
                 <Label>Sampai</Label>
-                <Input
-                  type="date"
-                  value={arsipTanggalSampai}
-                  onChange={(e) => setArsipTanggalSampai(e.target.value)}
-                />
+                <DateInput value={arsipTanggalSampai} onChange={setArsipTanggalSampai} />
               </div>
               <div className="flex items-end">
                 <Button type="button" variant="secondary" icon={RotateCcw} onClick={resetArsipFilters}>

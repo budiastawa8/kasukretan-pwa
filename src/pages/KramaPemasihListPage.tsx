@@ -46,6 +46,7 @@ import { Card } from "../components/ui/Card";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { IconLink } from "../components/ui/IconLink";
 import { Input, Label, Select } from "../components/ui/Input";
+import { DateInput } from "../components/ui/DateInput";
 import { ListPagination } from "../components/ui/ListPagination";
 import {
   LIST_BODY_ROW,
@@ -476,20 +477,11 @@ export function KramaPemasihListPage() {
               </div>
               <div className="min-w-0">
                 <Label>Terdaftar dari</Label>
-                <Input
-                  type="date"
-                  value={tanggalTerdaftarDari}
-                  onChange={(e) => setTanggalTerdaftarDari(e.target.value)}
-                />
+                <DateInput value={tanggalTerdaftarDari} onChange={setTanggalTerdaftarDari} />
               </div>
               <div className="min-w-0">
                 <Label>Terdaftar sampai</Label>
-                <Input
-                  type="date"
-                  value={tanggalTerdaftarSampai}
-                  min={tanggalTerdaftarDari || undefined}
-                  onChange={(e) => setTanggalTerdaftarSampai(e.target.value)}
-                />
+                <DateInput value={tanggalTerdaftarSampai} min={tanggalTerdaftarDari || undefined} onChange={setTanggalTerdaftarSampai} />
               </div>
               </>
               )}
