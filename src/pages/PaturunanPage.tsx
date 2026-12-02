@@ -45,6 +45,7 @@ import { cn, formatTanggalLahir } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import { canDeleteFinancialTransaction, canEditKeuangan } from "../lib/auth-roles";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
+import { PhoneFilterToggle } from "../components/ui/PhoneFilterToggle";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Input, Label, Select } from "../components/ui/Input";
@@ -100,6 +101,7 @@ const PAGE_ID = "paturunan/daftar";
 export function PaturunanPage() {
   const { user } = useAuth();
   const isPhone = useIsPhoneClient();
+  const [phoneFilterOpen, setPhoneFilterOpen] = useState(false);
   const canEdit = canEditKeuangan(user?.peran);
   const canDeleteFinancial = canDeleteFinancialTransaction(user?.peran);
 
@@ -677,6 +679,14 @@ export function PaturunanPage() {
               </Button>
             </div>
           </div>
+          {isPhone ? (
+            <PhoneFilterToggle
+              open={phoneFilterOpen}
+              activeCount={[jenisMipilId, banjarId, tempekId].filter(Boolean).length}
+              onToggle={() => setPhoneFilterOpen((v) => !v)}
+            />
+          ) : null}
+          {(!isPhone || phoneFilterOpen) && (
           <div className={cn(PATURUNAN_FILTER_GRID, "sm:grid-cols-2 lg:grid-cols-4")}>
             <div className="min-w-0">
               <Label>Iuran</Label>
@@ -736,6 +746,7 @@ export function PaturunanPage() {
               </Select>
             </div>
           </div>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2 mb-2">

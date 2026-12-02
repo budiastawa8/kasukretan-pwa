@@ -64,6 +64,7 @@ import { DUDUKAN_CARD } from "./dudukan-compact";
 
 import { HapusPembayaranDialog } from "../pembayaran/HapusPembayaranDialog";
 import { useAuth } from "../../context/AuthContext";
+import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 
 import { DudukanPembayaranDialog } from "./DudukanPembayaranDialog";
 
@@ -80,6 +81,7 @@ import {
 } from "../ui/list-compact";
 
 import { FileSpreadsheet, FileText, Filter, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { appAlert } from "../ui/AppDialogHost";
 
 
 
@@ -173,6 +175,7 @@ export function DudukanRiwayatPanel({
 
 }: Props) {
   const { user } = useAuth();
+  const isPhone = useIsPhoneClient();
 
   const openPdf = useLaporanPdfNavigate();
 
@@ -462,7 +465,7 @@ export function DudukanRiwayatPanel({
 
     if (!tanggal) {
 
-      window.alert("Isi Dari tanggal untuk bukti setoran (satu hari).");
+      void appAlert("Isi Dari tanggal untuk bukti setoran (satu hari).");
 
       return;
 
@@ -470,7 +473,7 @@ export function DudukanRiwayatPanel({
 
     if (buktiSetoranRows.length === 0) {
 
-      window.alert("Tidak ada pembayaran pada tanggal yang dipilih.");
+      void appAlert("Tidak ada pembayaran pada tanggal yang dipilih.");
 
       return;
 
@@ -488,7 +491,7 @@ export function DudukanRiwayatPanel({
 
     } catch (e) {
 
-      window.alert(e instanceof Error ? e.message : String(e));
+      void appAlert(e instanceof Error ? e.message : String(e));
 
     }
 
@@ -512,7 +515,7 @@ export function DudukanRiwayatPanel({
 
     } catch (e) {
 
-      window.alert(e instanceof Error ? e.message : String(e));
+      void appAlert(e instanceof Error ? e.message : String(e));
 
     }
 
@@ -967,7 +970,44 @@ export function DudukanRiwayatPanel({
 
           <>
 
-            <div className="overflow-x-auto">
+            {isPhone ? (
+<ul className="space-y-2">
+            {pagedRows.map((r) => (
+              <li key={r.id} className="rounded-lg border border-copper-200/90 bg-card px-3 py-2.5 shadow-sm shadow-copper-950/5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-copper-950">{r.kepala_nama}</p>
+                    <p className="font-mono text-[11px] text-copper-700">{r.nomor_kartu}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums text-copper-950">{formatRupiah(r.jumlah)}</p>
+                </div>
+                <p className="mt-1 text-xs text-copper-800">
+                  {formatTanggalLahir(r.tanggal)} · Periode {formatPeriodeDudukanMmYyyy(r.bulan, r.tahun)}
+                  {r.jenis_nama ? ` · ${r.jenis_nama}` : ""}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {r.alamat || "—"}
+                  {" · Petugas: "}{r.petugas_nama ?? "—"}
+                </p>
+                {(canEdit || canDeleteFinancial) && (
+                <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-copper-100 pt-2">
+                  {canEdit && (
+                    <Button type="button" variant="secondary" icon={Pencil} className="h-10 justify-center text-xs"  onClick={() => handleEdit(r)}>
+                      Edit
+                    </Button>
+                  )}
+                  {canDeleteFinancial && (
+                    <Button type="button" variant="secondary" icon={Trash2} className="h-10 justify-center text-xs text-red-800" onClick={() => requestHapus(r)}>
+                      Hapus
+                    </Button>
+                  )}
+                </div>
+                )}
+              </li>
+            ))}
+          </ul>
+) : (
+<div className="overflow-x-auto">
 
               <table className={LIST_TABLE_ELEMENT}>
 
@@ -1104,6 +1144,7 @@ export function DudukanRiwayatPanel({
               </table>
 
             </div>
+)}
 
             <ListPagination
 

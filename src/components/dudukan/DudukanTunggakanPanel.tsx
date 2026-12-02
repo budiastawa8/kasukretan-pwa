@@ -25,6 +25,7 @@ import {
 import { listRtBtnPemasih } from "../../lib/services/krama";
 import { listJenisKramaTamiu, listJenisTamiu } from "../../lib/services/master";
 import type { JenisKramaTamiuRow, JenisTamiuRow, KlasifikasiKode } from "../../lib/types";
+import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { cn } from "../../lib/utils";
 import { LaporanExportButtons } from "../laporan/LaporanExportButtons";
 import { Card } from "../ui/Card";
@@ -35,6 +36,7 @@ import { DudukanWhatsAppButton } from "./DudukanWhatsAppButton";
 import { DUDUKAN_CARD } from "./dudukan-compact";
 import { LIST_FILTER_ROW, LIST_HEAD_ROW, LIST_TABLE_ELEMENT } from "../ui/list-compact";
 import { AlertTriangle, Filter, Printer, RotateCcw } from "lucide-react";
+import { appAlert } from "../ui/AppDialogHost";
 
 const TUNGGKAN_TABLE_COLS =
   "[&_colgroup_col:nth-child(1)]:w-[9%] [&_colgroup_col:nth-child(2)]:w-[calc(11%+50pt)] [&_colgroup_col:nth-child(3)]:w-[calc(17%+50pt)] [&_colgroup_col:nth-child(4)]:w-[10%] [&_colgroup_col:nth-child(5)]:w-[9%] [&_colgroup_col:nth-child(6)]:w-[10%] [&_colgroup_col:nth-child(7)]:w-[7%] [&_colgroup_col:nth-child(8)]:w-[15%] [&_colgroup_col:nth-child(9)]:w-[6.5rem]";
@@ -92,6 +94,7 @@ function mapExportRow(r: DudukanTunggakanLaporanRow): (string | number)[] {
 const PAGE_ID = "dudukan/tunggakan";
 
 export function DudukanTunggakanPanel() {
+  const isPhone = useIsPhoneClient();
   const openPdf = useLaporanPdfNavigate();
   const [banjar, setBanjar] = useState<Awaited<ReturnType<typeof listBanjar>>>([]);
   const [jenisKt, setJenisKt] = useState<JenisKramaTamiuRow[]>([]);
@@ -245,7 +248,7 @@ export function DudukanTunggakanPanel() {
         stashTunggakanDudukanPreview(buildTunggakanDudukanPdfPayload(rows), backTo, "Kembali ke Dudukan")
       );
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : String(e));
+      void appAlert(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -264,7 +267,7 @@ export function DudukanTunggakanPanel() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
-      window.alert(msg);
+      void appAlert(msg);
     } finally {
       setPrintingId(null);
     }
@@ -417,7 +420,64 @@ export function DudukanTunggakanPanel() {
         <StatChip label="Total sisa" value={formatRupiah(totalSisa)} />
       </div>
 
-      <div className="overflow-x-auto -mx-0.5">
+      {isPhone ? (
+<ul className="space-y-2">
+          {loading ? (
+            <li className="py-4 text-center text-xs text-muted">Memuat…</li>
+          ) : pagedRows.length === 0 ? (
+            <li className="py-4 text-center text-xs text-muted">Tidak ada tunggakan.</li>
+          ) : (
+            pagedRows.map((r) => {
+              const adaTelat = r.bulan_tunggakan.some((b) => b.telat);
+              const eligibleSp = r.tunggakan_bulan >= MIN_BULAN_SURAT_PENAGIHAN;
+              const busy = printingId === r.id;
+              return (
+                <li key={r.id} className={cn("rounded-lg border border-copper-200/90 bg-card px-3 py-2.5 shadow-sm shadow-copper-950/5", adaTelat && "border-amber-300 bg-amber-50/60")}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-copper-950">{r.kepala_nama}</p>
+                      <p className="font-mono text-[11px] text-copper-700">{r.nomor_kartu}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-semibold tabular-nums text-copper-950">{formatRupiah(r.total_sisa)}</p>
+                      <p className="text-[11px] text-muted">{r.tunggakan_bulan} bulan</p>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    {[r.jenis_nama, r.banjar_nama, r.alamat].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                  <p className={cn("mt-0.5 text-xs", adaTelat ? "text-amber-900" : "text-copper-800")} title={periodeTooltip(r.bulan_tunggakan)}>
+                    {adaTelat && <AlertTriangle size={11} className="mr-0.5 inline" />}
+                    {rowPeriodeLabel(r.bulan_tunggakan)}
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-1.5 border-t border-copper-100 pt-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      icon={Printer}
+                      className="h-10 flex-1 justify-center text-xs"
+                      disabled={!eligibleSp || busy || printingId !== null}
+                      title={eligibleSp ? undefined : `Syarat surat penagihan: tunggakan minimal ${MIN_BULAN_SURAT_PENAGIHAN} bulan`}
+                      onClick={() => void printSuratPenagihan(r.id)}
+                    >
+                      Surat penagihan
+                    </Button>
+                    <DudukanWhatsAppButton
+                      nomorKontak={r.nomor_kontak}
+                      kepalaNama={r.kepala_nama}
+                      tunggakanBulan={r.tunggakan_bulan}
+                      totalSisa={r.total_sisa}
+                      bulanTunggakan={r.bulan_tunggakan}
+                      kramaId={r.id}
+                    />
+                  </div>
+                </li>
+              );
+            })
+          )}
+        </ul>
+) : (
+<div className="overflow-x-auto -mx-0.5">
         <table className={cn(LIST_TABLE_ELEMENT, "table-fixed w-full", TUNGGKAN_TABLE_COLS)}>
           <colgroup>
             <col />
@@ -533,6 +593,7 @@ export function DudukanTunggakanPanel() {
           </tbody>
         </table>
       </div>
+)}
 
       {!loading && rows.length > 0 && (
         <ListPagination

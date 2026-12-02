@@ -43,6 +43,7 @@ import { cn } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import { canDeleteFinancialTransaction, canEditKeuangan } from "../lib/auth-roles";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
+import { PhoneFilterToggle } from "../components/ui/PhoneFilterToggle";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Input, Label, Select } from "../components/ui/Input";
@@ -66,6 +67,7 @@ import {
   History,
   Printer,
 } from "lucide-react";
+import { appAlert, appConfirm } from "../components/ui/AppDialogHost";
 
 type PageTab = "daftar" | "tunggakan" | "riwayat" | "impor";
 
@@ -86,6 +88,7 @@ const PAGE_ID = "dudukan/daftar";
 export function DudukanPage() {
   const { user } = useAuth();
   const isPhone = useIsPhoneClient();
+  const [phoneFilterOpen, setPhoneFilterOpen] = useState(false);
   const openPdf = useLaporanPdfNavigate();
   const canEdit = canEditKeuangan(user?.peran);
   const canDeleteFinancial = canDeleteFinancialTransaction(user?.peran);
@@ -328,14 +331,15 @@ export function DudukanPage() {
       const count = allRows.length;
       if (!count) return;
       if (count > KARTU_DUDUKAN_BATCH_MAX) {
-        window.alert(
+        void appAlert(
           `Maksimal ${KARTU_DUDUKAN_BATCH_MAX} kartu sekaligus. Persempit filter (saat ini ${count} pemasih).`
         );
         return;
       }
       if (count > 50) {
-        const ok = window.confirm(
-          `Cetak ${count} Kartu Dudukan sesuai filter aktif?\n\nProses bisa memakan waktu beberapa menit.`
+        const ok = await appConfirm(
+          `Cetak ${count} Kartu Dudukan sesuai filter aktif?\n\nProses bisa memakan waktu beberapa menit.`,
+          { title: "Cetak Kartu Dudukan", confirmLabel: "Cetak" }
         );
         if (!ok) return;
       }
@@ -349,7 +353,7 @@ export function DudukanPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
-      window.alert(msg);
+      void appAlert(msg);
     } finally {
       setPrintingKartu(false);
     }
@@ -567,7 +571,19 @@ export function DudukanPage() {
           </div>
         </div>
 
+        {isPhone ? (
+          <div className="mb-1.5">
+            <PhoneFilterToggle
+              open={phoneFilterOpen}
+              activeCount={
+                [klasifikasi, jenisFilter, banjarId, rtBtn, punyaTunggakan, tanggalTerdaftarDari, tanggalTerdaftarSampai].filter(Boolean).length
+              }
+              onToggle={() => setPhoneFilterOpen((v) => !v)}
+            />
+          </div>
+        ) : null}
         <div className={DUDUKAN_FILTER_ROW}>
+          {(!isPhone || phoneFilterOpen) && (
           <div className={cn(DUDUKAN_FILTER_GRID, "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7")}>
             <div className="min-w-0">
               <Label>Klasifikasi</Label>
@@ -651,6 +667,7 @@ export function DudukanPage() {
               <DateInput value={tanggalTerdaftarSampai} min={tanggalTerdaftarDari || undefined} onChange={setTanggalTerdaftarSampai} />
             </div>
           </div>
+          )}
           <span className="inline-flex items-center gap-1 rounded-md border border-copper-200 bg-copper-50/80 px-2 py-0.5 text-xs text-copper-900 shrink-0 self-end">
             <span className="text-muted">Pemasih:</span>
             <span className="font-semibold tabular-nums">{totalItems}</span>

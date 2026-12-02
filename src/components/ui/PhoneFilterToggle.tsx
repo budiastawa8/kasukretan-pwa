@@ -29,7 +29,7 @@ export function PhoneFilterToggle({
     >
       <SlidersHorizontal size={18} strokeWidth={2} aria-hidden />
       <span className="flex-1 text-left">
-        {open ? "Sembunyikan filter" : "Filter"}
+        {open ? "Sembunyikan filter" : "Atur filter"}
         {activeCount > 0 ? ` (${activeCount} aktif)` : ""}
       </span>
       <ChevronDown
