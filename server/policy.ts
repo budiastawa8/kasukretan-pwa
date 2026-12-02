@@ -235,6 +235,79 @@ function petugasPaymentGuard(stripped: string): PetugasGuard | null {
   return null;
 }
 
+/**
+ * Tabel yang menyimpan hash password/PIN (kolom `password_hash`). Menyebut nama
+ * kolomnya sudah ditolak untuk non-admin, tetapi `SELECT *` (atau `alias.*`)
+ * tetap mengembalikan kolom itu — termasuk lewat subquery atau CTE dengan daftar
+ * kolom baru. Jadi untuk tabel ini non-admin wajib menyebut kolom satu per satu.
+ */
+const SECRET_TABLES = new Set(["user", "petugas_akun", "krama_portal"]);
+
+const IDENT = String.raw`(?:"[^"]+"|\x60[^\x60]+\x60|\[[^\]]+\]|\w+)`;
+const SECRET_NAME = String.raw`(?:user|petugas_akun|krama_portal)`;
+const SECRET_REF_RE = new RegExp(
+  String.raw`(?:^|[^\w$])("${SECRET_NAME}"|\x60${SECRET_NAME}\x60|\[${SECRET_NAME}\]|${SECRET_NAME})(?![\w$])(?:\s+(?:AS\s+)?(${IDENT}))?`,
+  "gi"
+);
+/** Kata kunci yang bisa muncul setelah nama tabel — bukan alias. */
+const NOT_ALIAS = new Set([
+  "on", "using", "where", "join", "left", "right", "inner", "outer", "cross", "natural", "full",
+  "group", "order", "limit", "having", "union", "except", "intersect", "window", "set", "values",
+  "indexed", "not", "and", "or", "as", "select", "from", "default", "returning",
+]);
+
+function unquoteIdent(raw: string): string {
+  return raw.replace(/^["`[]|["`\]]$/g, "").toLowerCase();
+}
+
+export function selectsAllFromSecretTable(stripped: string): boolean {
+  const names = new Set<string>();
+  for (const m of stripped.matchAll(SECRET_REF_RE)) {
+    const table = unquoteIdent(m[1]);
+    if (!SECRET_TABLES.has(table)) continue;
+    names.add(table);
+    const alias = m[2] ? unquoteIdent(m[2]) : "";
+    if (alias && !NOT_ALIAS.has(alias)) names.add(alias);
+  }
+  if (names.size === 0) return false;
+
+  const sql = stripped.replace(/\bcount\s*\(\s*\*\s*\)/gi, "count()");
+  for (let i = sql.indexOf("*"); i !== -1; i = sql.indexOf("*", i + 1)) {
+    let j = skipSpaceBack(sql, i - 1);
+    if (sql[j] === ".") {
+      // alias.* — tolak bila alias/nama itu menunjuk tabel rahasia
+      const end = skipSpaceBack(sql, j - 1);
+      const qual = identBefore(sql, end);
+      if (qual && names.has(unquoteIdent(qual))) return true;
+      continue;
+    }
+    // * telanjang: setelah SELECT / DISTINCT / ALL / koma. Selain itu perkalian.
+    if (sql[j] === ",") return true;
+    const word = identBefore(sql, j).toUpperCase();
+    if (word === "SELECT" || word === "DISTINCT" || word === "ALL") return true;
+  }
+  return false;
+}
+
+function skipSpaceBack(s: string, i: number): number {
+  while (i >= 0 && /\s/.test(s[i])) i--;
+  return i;
+}
+
+/** Identifier (boleh berkutip) yang berakhir tepat di indeks `end`. */
+function identBefore(s: string, end: number): string {
+  if (end < 0) return "";
+  const close = s[end];
+  const open = close === '"' ? '"' : close === "`" ? "`" : close === "]" ? "[" : "";
+  if (open) {
+    const start = s.lastIndexOf(open, end - 1);
+    return start === -1 ? "" : s.slice(start, end + 1);
+  }
+  let start = end;
+  while (start >= 0 && /[\w$]/.test(s[start])) start--;
+  return s.slice(start + 1, end + 1);
+}
+
 function deny(role: Role, what: string): PolicyDecision {
   return { allow: false, reason: `Peran ${ROLE_LABEL[role]} tidak berhak ${what}.` };
 }
@@ -253,6 +326,10 @@ export function authorizeSql(role: Role, sql: string): PolicyDecision {
   }
 
   if (/\bpassword_hash\b/i.test(trimmed) && role !== "admin") {
+    return deny(role, "mengakses data password");
+  }
+
+  if (role !== "admin" && selectsAllFromSecretTable(trimmed)) {
     return deny(role, "mengakses data password");
   }
 

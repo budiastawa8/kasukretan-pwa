@@ -114,3 +114,55 @@ describe("authorizeSql — teks di dalam string tidak dibaca sebagai SQL", () =>
     expect(stripSql("SELECT /* DELETE */ 1")).not.toContain("DELETE");
   });
 });
+
+describe("authorizeSql — tabel berisi hash password/PIN", () => {
+  const nonAdmin: Role[] = ["operator", "keuangan", "prajuru", "petugas"];
+
+  it("non-admin tidak boleh SELECT * pada user, petugas_akun, krama_portal", () => {
+    const bocor = [
+      "SELECT * FROM user",
+      "select * from USER where id = ?",
+      'SELECT * FROM "user"',
+      "SELECT * FROM main.user",
+      "SELECT * FROM petugas_akun",
+      "SELECT * FROM krama_portal",
+      "SELECT u.* FROM user u",
+      "SELECT x.id, u.* FROM krama x JOIN user AS u ON u.id = x.created_by",
+      "SELECT * FROM krama k LEFT JOIN krama_portal kp ON kp.krama_id = k.id",
+      "SELECT DISTINCT * FROM user",
+      "SELECT * FROM (SELECT * FROM user)",
+      "WITH x(a, b, c) AS (SELECT * FROM user) SELECT hex(c) FROM x",
+      "SELECT id, * FROM petugas_akun",
+      "SELECT user.* FROM user",
+    ];
+    for (const role of nonAdmin) {
+      for (const sql of bocor) expect(allowed(role, sql), `${role}: ${sql}`).toBe(false);
+    }
+  });
+
+  it("non-admin juga tidak boleh menyalin isi tabel itu lewat INSERT ... SELECT *", () => {
+    expect(allowed("keuangan", "INSERT INTO pos_biaya SELECT * FROM user")).toBe(false);
+  });
+
+  it("admin tetap boleh", () => {
+    expect(allowed("admin", "SELECT * FROM user")).toBe(true);
+    expect(allowed("admin", "SELECT * FROM krama_portal")).toBe(true);
+  });
+
+  it("query aplikasi yang menyebut kolom satu per satu tetap boleh", () => {
+    const aman = [
+      "SELECT id, username, peran, nama, must_change_password FROM user WHERE id = ? AND aktif = 1",
+      "SELECT COUNT(*) FROM user",
+      "SELECT COUNT(*) as c FROM krama_portal WHERE krama_id = ?",
+      "SELECT aktif, updated_at FROM krama_portal WHERE krama_id = ?",
+      "SELECT t.*, a.nama as akun_keuangan_nama, u.nama as created_by_nama FROM transaksi_pemasukan t JOIN akun_keuangan a ON a.id = t.akun_keuangan_id LEFT JOIN user u ON u.id = t.created_by",
+      "SELECT t.id, t.nama FROM user u JOIN tim_kasukretan t ON t.id = u.tim_kasukretan_id",
+      "SELECT jumlah * 2 AS dobel FROM paturunan_pembayaran p JOIN user u ON u.id = p.created_by",
+      "SELECT * FROM krama",
+      "SELECT * FROM krama WHERE catatan = 'SELECT * FROM user'",
+    ];
+    for (const role of nonAdmin) {
+      for (const sql of aman) expect(allowed(role, sql), `${role}: ${sql}`).toBe(true);
+    }
+  });
+});
