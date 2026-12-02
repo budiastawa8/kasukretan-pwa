@@ -146,9 +146,10 @@ export async function updateAlokasiPlafon(
 
   const db = await getDb();
   const table = alokasiTable(pool);
-  for (const u of updates) {
-    await db.execute(`UPDATE ${table} SET persen = ? WHERE id = ?`, [u.persen, u.id]);
-  }
+  // Semua persen berubah bersamaan agar total tetap 100% walau koneksi putus.
+  await db.batch(
+    updates.map((u) => ({ sql: `UPDATE ${table} SET persen = ? WHERE id = ?`, bind: [u.persen, u.id] }))
+  );
 }
 
 async function listAkunIdsKelompokJenis(jenis: AkunKeuanganKelompok): Promise<string[]> {

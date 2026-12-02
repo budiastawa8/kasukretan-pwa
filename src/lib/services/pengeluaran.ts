@@ -108,28 +108,35 @@ export async function createTransaksiPengeluaran(params: {
 
   const db = await getDb();
   const transaksiId = uuid();
-  await db.execute(
-    `INSERT INTO transaksi_pengeluaran (id, akun_keuangan_id, tanggal, keterangan, plafon_pool, created_by, created_at)
+  // Header + rincian pos dalam satu transaksi: tidak ada transaksi tanpa rincian.
+  await db.batch([
+    {
+      sql: `INSERT INTO transaksi_pengeluaran (id, akun_keuangan_id, tanggal, keterangan, plafon_pool, created_by, created_at)
      VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`,
-    [
-      transaksiId,
-      params.akunKeuanganId,
-      tanggal,
-      params.keterangan?.trim() || null,
-      plafonPool,
-      params.createdBy,
-    ]
-  );
-
-  for (const line of lines) {
-    await db.execute(
-      `INSERT INTO transaksi_pengeluaran_pos (id, transaksi_id, pos_biaya_id, jumlah, keterangan)
-       VALUES (?, ?, ?, ?, ?)`,
-      [uuid(), transaksiId, line.posBiayaId, line.jumlah, line.keterangan]
-    );
-  }
+      bind: [
+        transaksiId,
+        params.akunKeuanganId,
+        tanggal,
+        params.keterangan?.trim() || null,
+        plafonPool,
+        params.createdBy,
+      ],
+    },
+    ...posInserts(transaksiId, lines),
+  ]);
 
   return transaksiId;
+}
+
+function posInserts(
+  transaksiId: string,
+  lines: { posBiayaId: string; jumlah: number; keterangan: string | null }[]
+) {
+  return lines.map((line) => ({
+    sql: `INSERT INTO transaksi_pengeluaran_pos (id, transaksi_id, pos_biaya_id, jumlah, keterangan)
+       VALUES (?, ?, ?, ?, ?)`,
+    bind: [uuid(), transaksiId, line.posBiayaId, line.jumlah, line.keterangan],
+  }));
 }
 
 function validatePengeluaranInput(params: {
@@ -189,26 +196,22 @@ export async function updateTransaksiPengeluaran(
     );
   }
 
-  await db.execute(
-    `UPDATE transaksi_pengeluaran
+  await db.batch([
+    {
+      sql: `UPDATE transaksi_pengeluaran
      SET akun_keuangan_id = ?, tanggal = ?, keterangan = ?, plafon_pool = ?
      WHERE id = ?`,
-    [params.akunKeuanganId, tanggal, params.keterangan?.trim() || null, plafonPool, id]
-  );
-
-  await db.execute(`DELETE FROM transaksi_pengeluaran_pos WHERE transaksi_id = ?`, [id]);
-
-  for (const line of lines) {
-    await db.execute(
-      `INSERT INTO transaksi_pengeluaran_pos (id, transaksi_id, pos_biaya_id, jumlah, keterangan)
-       VALUES (?, ?, ?, ?, ?)`,
-      [uuid(), id, line.posBiayaId, line.jumlah, line.keterangan]
-    );
-  }
+      bind: [params.akunKeuanganId, tanggal, params.keterangan?.trim() || null, plafonPool, id],
+    },
+    { sql: `DELETE FROM transaksi_pengeluaran_pos WHERE transaksi_id = ?`, bind: [id] },
+    ...posInserts(id, lines),
+  ]);
 }
 
 export async function deleteTransaksiPengeluaran(id: string): Promise<void> {
   const db = await getDb();
-  await db.execute(`DELETE FROM transaksi_pengeluaran_pos WHERE transaksi_id = ?`, [id]);
-  await db.execute(`DELETE FROM transaksi_pengeluaran WHERE id = ?`, [id]);
+  await db.batch([
+    { sql: `DELETE FROM transaksi_pengeluaran_pos WHERE transaksi_id = ?`, bind: [id] },
+    { sql: `DELETE FROM transaksi_pengeluaran WHERE id = ?`, bind: [id] },
+  ]);
 }

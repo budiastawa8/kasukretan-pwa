@@ -100,6 +100,26 @@ export async function dbSelect(
   }
 }
 
+/**
+ * Jalankan beberapa perintah tulis dalam SATU transaksi: semua tersimpan, atau
+ * tidak ada sama sekali bila salah satunya gagal (koneksi putus, constraint, dll.).
+ */
+export async function dbBatchWrite(
+  statements: { sql: string; bind?: unknown[] }[]
+): Promise<{ rowsAffected: number }[]> {
+  if (statements.length === 0) return [];
+  const client = await getClient();
+  const converted = statements.map(({ sql, bind }) => {
+    const { sql: s, args } = convertSql(sql, bind);
+    if (!s.trim() || isMultiStatement(s, args.length)) {
+      throw new Error("Setiap perintah dalam batch harus satu statement SQL.");
+    }
+    return { sql: s, args };
+  });
+  const results = await client.batch(converted, "write");
+  return results.map((rs) => ({ rowsAffected: rs.rowsAffected }));
+}
+
 export async function dbExecute(sql: string, bind?: unknown[]): Promise<{ rowsAffected: number }> {
   const client = await getClient();
   const { sql: converted, args } = convertSql(sql, bind);

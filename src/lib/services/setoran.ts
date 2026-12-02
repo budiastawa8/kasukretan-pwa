@@ -339,33 +339,36 @@ export async function terimaSetoran(params: {
   }
 
   const id = uuid();
-  await db.execute(
-    `INSERT INTO setoran (id, petugas_id, tanggal, total, keterangan, diterima_oleh, created_at)
+  // Setoran + penandaan pembayarannya dalam satu transaksi: tidak ada setoran
+  // yang tercatat tanpa pembayaran (atau pembayaran yang setengah tertandai).
+  await db.batch([
+    {
+      sql: `INSERT INTO setoran (id, petugas_id, tanggal, total, keterangan, diterima_oleh, created_at)
      VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`,
-    [id, params.petugasId, tanggal, total, params.keterangan?.trim() || null, params.diterimaOleh]
-  );
-  for (const sumber of SEMUA_SUMBER) {
-    const ids = idsBySumber[sumber];
-    if (ids.length === 0) continue;
-    await db.execute(
-      `UPDATE ${TABEL_PEMBAYARAN[sumber]} SET setoran_id = ?, tanggal_setor = ?
+      bind: [id, params.petugasId, tanggal, total, params.keterangan?.trim() || null, params.diterimaOleh],
+    },
+    ...SEMUA_SUMBER.filter((sumber) => idsBySumber[sumber].length > 0).map((sumber) => {
+      const ids = idsBySumber[sumber];
+      return {
+        sql: `UPDATE ${TABEL_PEMBAYARAN[sumber]} SET setoran_id = ?, tanggal_setor = ?
        WHERE id IN (${inPlaceholders(ids.length)}) AND tanggal_setor IS NULL`,
-      [id, tanggal, ...ids]
-    );
-  }
+        bind: [id, tanggal, ...ids],
+      };
+    }),
+  ]);
   return { id, total, jumlahTransaksi };
 }
 
 /** Pembayaran dalam setoran kembali berstatus belum disetor dan keluar dari buku kas. */
 export async function batalkanSetoran(setoranId: string): Promise<void> {
   const db = await getDb();
-  for (const table of Object.values(TABEL_PEMBAYARAN)) {
-    await db.execute(
-      `UPDATE ${table} SET setoran_id = NULL, tanggal_setor = NULL WHERE setoran_id = ?`,
-      [setoranId]
-    );
-  }
-  await db.execute(`DELETE FROM setoran WHERE id = ?`, [setoranId]);
+  await db.batch([
+    ...Object.values(TABEL_PEMBAYARAN).map((table) => ({
+      sql: `UPDATE ${table} SET setoran_id = NULL, tanggal_setor = NULL WHERE setoran_id = ?`,
+      bind: [setoranId],
+    })),
+    { sql: `DELETE FROM setoran WHERE id = ?`, bind: [setoranId] },
+  ]);
 }
 
 /** Pembayaran yang sudah masuk setoran dikunci agar buku kas tidak berubah diam-diam. */

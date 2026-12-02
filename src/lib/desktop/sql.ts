@@ -4,7 +4,7 @@
  */
 
 import { getElectronApi } from "../electron-bridge";
-import { isLanClientMode, LanDatabase, probeLanBridge } from "../lan-client";
+import { isLanClientMode, LanDatabase, probeLanBridge, type SqlStatement } from "../lan-client";
 import { invalidateQueryCache } from "../query-cache";
 
 function requireSql() {
@@ -45,6 +45,23 @@ export default class Database {
     try {
       if (this.lan) return await this.lan.execute(sql, bind);
       return await requireSql().execute(this.dbKey, sql, bind ?? []);
+    } finally {
+      invalidateQueryCache();
+    }
+  }
+
+  /**
+   * Beberapa perintah tulis dalam satu transaksi: semua tersimpan, atau tidak sama
+   * sekali. Lakukan semua validasi/SELECT dulu, lalu kirim tulisannya lewat sini.
+   */
+  async batch(statements: SqlStatement[]): Promise<{ rowsAffected: number }[]> {
+    try {
+      if (this.lan) return await this.lan.batch(statements);
+      const out: { rowsAffected: number }[] = [];
+      for (const s of statements) {
+        out.push(await requireSql().execute(this.dbKey, s.sql, s.bind ?? []));
+      }
+      return out;
     } finally {
       invalidateQueryCache();
     }

@@ -216,6 +216,20 @@ export async function lanSqlExecute(sql: string, bind: unknown[] = []): Promise<
   });
 }
 
+export type SqlStatement = { sql: string; bind?: unknown[] };
+
+/** Beberapa perintah tulis dalam satu transaksi di server (semua atau tidak sama sekali). */
+export async function lanSqlBatch(statements: SqlStatement[]): Promise<{ rowsAffected: number }[]> {
+  if (statements.length === 0) return [];
+  const res = await lanFetch<{ results: { rowsAffected: number }[] }>("/sql/batch", {
+    method: "POST",
+    body: JSON.stringify({
+      statements: statements.map((s) => ({ sql: s.sql, bind: s.bind ?? [] })),
+    }),
+  });
+  return res.results;
+}
+
 export async function lanSqlSelect<T>(sql: string, bind: unknown[] = []): Promise<T> {
   return lanFetch<T>("/sql/select", {
     method: "POST",
@@ -380,6 +394,15 @@ export class LanDatabase {
     clearSelectCache();
     try {
       return await lanSqlExecute(sql, bind ?? []);
+    } finally {
+      clearSelectCache();
+    }
+  }
+
+  async batch(statements: SqlStatement[]): Promise<{ rowsAffected: number }[]> {
+    clearSelectCache();
+    try {
+      return await lanSqlBatch(statements);
     } finally {
       clearSelectCache();
     }

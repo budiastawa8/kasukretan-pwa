@@ -7,7 +7,7 @@ import {
   signToken,
   type PublicUser,
 } from "./auth.js";
-import { dbExecute, dbSelect, getClient, type DbTiming } from "./db.js";
+import { dbBatchWrite, dbExecute, dbSelect, getClient, type DbTiming } from "./db.js";
 import { ensureServerMigrations, resetServerMigrations } from "./ensure-migrations.js";
 import { executePetugasPaymentWrite } from "./petugas-guard.js";
 import { authorizeSql, type PetugasGuard } from "./policy.js";
@@ -21,7 +21,7 @@ import {
   restoreRows,
   restoreStatus,
 } from "./restore.js";
-import { toJsonValue } from "./sql-convert.js";
+import { convertSql, isMultiStatement, toJsonValue } from "./sql-convert.js";
 import { isKkScanConfigured, kkScanModel, scanKkWithOpenRouter } from "./kk-scan.js";
 import { isKtpScanConfigured, ktpScanModel, scanKtpWithOpenRouter } from "./ktp-scan.js";
 import {
@@ -46,6 +46,8 @@ type ApiRequest = IncomingMessage & { body?: unknown };
 /** Batas aman di bawah limit respons fungsi Vercel (4,5 MB). */
 const DUMP_MAX_BYTES = 3 * 1024 * 1024;
 const DUMP_PAGE_ROWS = 200;
+/** Batas perintah dalam satu transaksi sql/batch. */
+const MAX_BATCH_WRITES = 500;
 
 function send(res: ServerResponse, status: number, data: unknown): void {
   const body = JSON.stringify(data);
@@ -368,6 +370,42 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
       return;
     }
     send(res, 200, await dbExecute(sql, bind));
+    return;
+  }
+
+  /** Beberapa perintah tulis dalam satu transaksi (semua tersimpan, atau tidak sama sekali). */
+  if (path === "sql/batch" && method === "POST") {
+    const body = await readBody(req);
+    const raw = Array.isArray(body.statements) ? body.statements : null;
+    if (!raw || raw.length === 0) throw new HttpError(400, "statements kosong");
+    if (raw.length > MAX_BATCH_WRITES) {
+      throw new HttpError(400, `Maksimal ${MAX_BATCH_WRITES} perintah per transaksi`);
+    }
+
+    // Periksa SEMUA perintah dulu: satu ditolak → tidak ada yang dijalankan.
+    const runIndex: number[] = [];
+    const toRun: { sql: string; bind: unknown[] }[] = [];
+    for (const [i, item] of raw.entries()) {
+      if (!item || typeof item !== "object") throw new HttpError(400, "Perintah batch tidak valid");
+      const { sql, bind } = sqlFromBody(item as Record<string, unknown>);
+      const converted = convertSql(sql, bind);
+      if (isMultiStatement(converted.sql, converted.args.length)) {
+        throw new HttpError(400, "Setiap perintah dalam batch harus satu statement SQL.");
+      }
+      const auth = await authorizeOrThrow(user, sql);
+      if (auth === "noop") continue;
+      if (auth !== "run") {
+        throw new HttpError(403, "Pembayaran petugas lapangan dicatat satu per satu, bukan lewat batch.");
+      }
+      runIndex.push(i);
+      toRun.push({ sql, bind });
+    }
+    await assertNotLocked(user);
+
+    const results = raw.map(() => ({ rowsAffected: 0 }));
+    const ran = await dbBatchWrite(toRun);
+    ran.forEach((r, k) => (results[runIndex[k]] = r));
+    send(res, 200, { results });
     return;
   }
 

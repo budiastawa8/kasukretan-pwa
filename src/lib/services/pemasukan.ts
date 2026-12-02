@@ -113,25 +113,21 @@ export async function createTransaksiPemasukan(params: {
 
   const db = await getDb();
   const transaksiId = uuid();
-  await db.execute(
-    `INSERT INTO transaksi_pemasukan (id, akun_keuangan_id, tanggal, keterangan, created_by, created_at)
+  // Header + rincian pos dalam satu transaksi: tidak ada transaksi tanpa rincian.
+  await db.batch([
+    {
+      sql: `INSERT INTO transaksi_pemasukan (id, akun_keuangan_id, tanggal, keterangan, created_by, created_at)
      VALUES (?, ?, ?, ?, ?, datetime('now'))`,
-    [
-      transaksiId,
-      params.akunKeuanganId,
-      tanggal,
-      params.keterangan?.trim() || null,
-      params.createdBy ?? null,
-    ]
-  );
-
-  for (const line of lines) {
-    await db.execute(
-      `INSERT INTO transaksi_pemasukan_pos (id, transaksi_id, pos_pemasukan_id, jumlah, keterangan)
-       VALUES (?, ?, ?, ?, ?)`,
-      [uuid(), transaksiId, line.posPemasukanId, line.jumlah, line.keterangan]
-    );
-  }
+      bind: [
+        transaksiId,
+        params.akunKeuanganId,
+        tanggal,
+        params.keterangan?.trim() || null,
+        params.createdBy ?? null,
+      ],
+    },
+    ...posInserts(transaksiId, lines),
+  ]);
 
   return transaksiId;
 }
@@ -156,37 +152,44 @@ export async function updateTransaksiPemasukan(
 
   const { tanggal, lines } = validatePemasukanInput(params);
 
-  await db.execute(
-    `UPDATE transaksi_pemasukan
+  await db.batch([
+    {
+      sql: `UPDATE transaksi_pemasukan
      SET akun_keuangan_id = ?, tanggal = ?, keterangan = ?
      WHERE id = ?`,
-    [params.akunKeuanganId, tanggal, params.keterangan?.trim() || null, id]
-  );
+      bind: [params.akunKeuanganId, tanggal, params.keterangan?.trim() || null, id],
+    },
+    { sql: `DELETE FROM transaksi_pemasukan_pos WHERE transaksi_id = ?`, bind: [id] },
+    ...posInserts(id, lines),
+  ]);
+}
 
-  await db.execute(`DELETE FROM transaksi_pemasukan_pos WHERE transaksi_id = ?`, [id]);
-
-  for (const line of lines) {
-    await db.execute(
-      `INSERT INTO transaksi_pemasukan_pos (id, transaksi_id, pos_pemasukan_id, jumlah, keterangan)
+function posInserts(
+  transaksiId: string,
+  lines: { posPemasukanId: string; jumlah: number; keterangan: string | null }[]
+) {
+  return lines.map((line) => ({
+    sql: `INSERT INTO transaksi_pemasukan_pos (id, transaksi_id, pos_pemasukan_id, jumlah, keterangan)
        VALUES (?, ?, ?, ?, ?)`,
-      [uuid(), id, line.posPemasukanId, line.jumlah, line.keterangan]
-    );
-  }
+    bind: [uuid(), transaksiId, line.posPemasukanId, line.jumlah, line.keterangan],
+  }));
 }
 
 export async function deleteTransaksiPemasukan(id: string): Promise<void> {
   const db = await getDb();
   // Arsip IPMA / riwayat Pemasih menyimpan transaksi_pemasukan_id — lepas dulu agar FK tidak blokir hapus.
-  await db.execute(
-    `UPDATE surat_keterangan_mautsaha_adat
+  await db.batch([
+    {
+      sql: `UPDATE surat_keterangan_mautsaha_adat
      SET transaksi_pemasukan_id = NULL, akun_keuangan_id = NULL
      WHERE transaksi_pemasukan_id = ?`,
-    [id]
-  );
-  await db.execute(
-    `UPDATE pemasih_perpanjangan_riwayat SET transaksi_pemasukan_id = NULL WHERE transaksi_pemasukan_id = ?`,
-    [id]
-  );
-  await db.execute(`DELETE FROM transaksi_pemasukan_pos WHERE transaksi_id = ?`, [id]);
-  await db.execute(`DELETE FROM transaksi_pemasukan WHERE id = ?`, [id]);
+      bind: [id],
+    },
+    {
+      sql: `UPDATE pemasih_perpanjangan_riwayat SET transaksi_pemasukan_id = NULL WHERE transaksi_pemasukan_id = ?`,
+      bind: [id],
+    },
+    { sql: `DELETE FROM transaksi_pemasukan_pos WHERE transaksi_id = ?`, bind: [id] },
+    { sql: `DELETE FROM transaksi_pemasukan WHERE id = ?`, bind: [id] },
+  ]);
 }
