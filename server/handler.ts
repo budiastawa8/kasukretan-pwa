@@ -33,6 +33,13 @@ import { handlePublikCekTunggakanRoute } from "./publik-cek-tunggakan.js";
 import { handlePublikCekPetugasRoute } from "./publik-cek-petugas.js";
 import { ingatPetugasSetor, setoranIngatStatus } from "./setoran-ingat.js";
 import { isFonnteConfigured } from "./fonnte.js";
+import {
+  catatLoginBerhasil,
+  catatLoginGagal,
+  cekBolehLogin,
+  clientIp,
+  kunciLoginStaf,
+} from "./login-throttle.js";
 
 type ApiRequest = IncomingMessage & { body?: unknown };
 
@@ -146,8 +153,14 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
     const username = String(body.username ?? "").trim();
     const password = String(body.password ?? "");
     if (!username || !password) throw new HttpError(400, "Username dan password wajib.");
+    const kunci = kunciLoginStaf(username, clientIp(req.headers, req.socket?.remoteAddress));
+    await cekBolehLogin(kunci);
     const user = await loginWithPassword(username, password);
-    if (!user) throw new HttpError(401, "Username atau password salah");
+    if (!user) {
+      await catatLoginGagal(kunci);
+      throw new HttpError(401, "Username atau password salah");
+    }
+    await catatLoginBerhasil(kunci);
     send(res, 200, { ok: true, token: signToken(user), user });
     return;
   }
@@ -178,7 +191,15 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
     return;
   }
 
-  if (await handlePortalLoginRoute(path, method, () => readBody(req), (status, data) => send(res, status, data))) {
+  if (
+    await handlePortalLoginRoute(
+      path,
+      method,
+      () => readBody(req),
+      (status, data) => send(res, status, data),
+      clientIp(req.headers, req.socket?.remoteAddress)
+    )
+  ) {
     return;
   }
 

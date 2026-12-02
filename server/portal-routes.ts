@@ -1,6 +1,12 @@
 import { dbExecute, dbSelect } from "./db.js";
 import { HttpError } from "./auth.js";
 import {
+  catatLoginBerhasil,
+  catatLoginGagal,
+  cekBolehLogin,
+  kunciLoginPortal,
+} from "./login-throttle.js";
+import {
   portalLoginWithPin,
   requirePortalAuth,
   signPortalToken,
@@ -399,15 +405,23 @@ export async function handlePortalLoginRoute(
   path: string,
   method: string,
   readBody: () => Promise<Record<string, unknown>>,
-  send: Send
+  send: Send,
+  ip = "unknown"
 ): Promise<boolean> {
   if (path !== "portal/login" || method !== "POST") return false;
   const body = await readBody();
   const nomor = String(body.nomor_kartu ?? "").trim();
   const pin = String(body.pin ?? "").trim();
   if (!nomor || !pin) throw new HttpError(400, "Nomor kartu dan PIN wajib.");
+  // PIN hanya 4–8 digit: tanpa batas percobaan, PIN bisa ditebak dengan mudah.
+  const kunci = kunciLoginPortal(nomor, ip);
+  await cekBolehLogin(kunci);
   const user = await portalLoginWithPin(nomor, pin);
-  if (!user) throw new HttpError(401, "Nomor kartu atau PIN salah");
+  if (!user) {
+    await catatLoginGagal(kunci);
+    throw new HttpError(401, "Nomor kartu atau PIN salah");
+  }
+  await catatLoginBerhasil(kunci);
   send(200, { ok: true, token: signPortalToken(user), user });
   return true;
 }
