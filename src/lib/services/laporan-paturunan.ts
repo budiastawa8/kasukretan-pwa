@@ -74,7 +74,7 @@ function hitungRingkasanDariRows(
     total_dibayar_wajib: rows.reduce((s, r) => s + (r.dibayar ?? 0), 0),
     total_punia: rows.reduce((s, r) => s + (r.punia ?? 0), 0),
     total_sisa: rows.reduce((s, r) => s + (r.sisa ?? 0), 0),
-    jumlah_belum_lunas_telat: rows.filter((r) => r.peringatan_telat).length,
+    // Tetap dari base (seluruh krama iuran), agar tidak hilang saat filter status/banjar aktif.
     jumlah_lunas,
     jumlah_belum,
     jumlah_cicil,

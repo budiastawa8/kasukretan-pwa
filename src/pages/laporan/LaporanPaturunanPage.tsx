@@ -56,6 +56,14 @@ function StatChip({ label, value }: { label: string; value: string }) {
   );
 }
 
+function TelatTag() {
+  return (
+    <span className="ml-1 inline-block rounded px-1.5 py-0.5 text-[11px] leading-tight font-semibold bg-amber-200 text-amber-900">
+      Telat
+    </span>
+  );
+}
+
 const PAGE_ID = "laporan/paturunan";
 
 const STATUS_FILTER_OPTIONS: { value: LaporanPaturunanStatusFilter; label: string }[] = [
@@ -242,6 +250,7 @@ export function LaporanPaturunanPage() {
       "Punia",
       "Sisa",
       "Status",
+      "Telat",
     ];
     const data = rows.map((r) => [
       r.nomor_kartu,
@@ -255,6 +264,7 @@ export function LaporanPaturunanPage() {
       r.tagihan != null
         ? formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0)
         : "—",
+      r.peringatan_telat ? "Ya" : "",
     ]);
     const slug = selectedIuran.nama.replace(/[^\w-]+/g, "_").slice(0, 40);
     void downloadExcel(`laporan-paturunan-${slug}`, {
@@ -523,7 +533,10 @@ export function LaporanPaturunanPage() {
                 pagedRows.map((r) => (
                   <li
                     key={r.id}
-                    className="rounded-lg border border-copper-200/90 bg-card px-3 py-2.5 shadow-sm shadow-copper-950/5"
+                    className={cn(
+                      "rounded-lg border border-copper-200/90 bg-card px-3 py-2.5 shadow-sm shadow-copper-950/5",
+                      r.peringatan_telat && "border-amber-300 bg-amber-50/90"
+                    )}
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-copper-950">{r.kepala_nama}</p>
@@ -557,6 +570,7 @@ export function LaporanPaturunanPage() {
                           dibayarWajib={r.dibayar ?? 0}
                           punia={r.punia ?? 0}
                         />
+                        {r.peringatan_telat && <TelatTag />}
                       </div>
                     )}
                   </li>
@@ -594,7 +608,10 @@ export function LaporanPaturunanPage() {
                     </tr>
                   ) : (
                     pagedRows.map((r) => (
-                      <tr key={r.id} className="border-b border-copper-50">
+                      <tr
+                        key={r.id}
+                        className={cn("border-b border-copper-50", r.peringatan_telat && "bg-amber-50/90")}
+                      >
                         <td className="font-mono text-xs">{r.nomor_kartu}</td>
                         <td>{r.kepala_nama}</td>
                         <td className="text-xs">{r.jenis_nama}</td>
@@ -613,11 +630,14 @@ export function LaporanPaturunanPage() {
                         </td>
                         <td>
                           {r.tagihan != null ? (
-                            <PaturunanStatusBadge
-                              tagihan={r.tagihan}
-                              dibayarWajib={r.dibayar ?? 0}
-                              punia={r.punia ?? 0}
-                            />
+                            <>
+                              <PaturunanStatusBadge
+                                tagihan={r.tagihan}
+                                dibayarWajib={r.dibayar ?? 0}
+                                punia={r.punia ?? 0}
+                              />
+                              {r.peringatan_telat && <TelatTag />}
+                            </>
                           ) : (
                             "—"
                           )}

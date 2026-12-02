@@ -49,6 +49,13 @@ function resolveTempekNama(rows: PaturunanKramaRow[]): string {
   return "SEMUA TEMPEK";
 }
 
+/** Teks kolom Status di PDF; baris yang sudah lewat tanggal target diberi tanda "Telat". */
+function statusCellText(r: PaturunanKramaRow): string {
+  if (r.tagihan == null) return "—";
+  const label = formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0);
+  return r.peringatan_telat ? `${label} Telat` : label;
+}
+
 function rowStatusKey(r: PaturunanKramaRow): LaporanPaturunanStatusKey {
   if (r.tagihan == null) return "tidak_wajib";
   return statusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0);
@@ -298,9 +305,7 @@ function buildGroupedTableRows(
           r.dibayar != null ? formatRupiah(r.dibayar) : "—",
           r.punia != null ? formatRupiah(r.punia) : "—",
           r.sisa != null ? formatRupiah(r.sisa) : "—",
-          r.tagihan != null
-            ? formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0)
-            : "—",
+          statusCellText(r),
         ]);
       }
     }
@@ -387,7 +392,7 @@ export function buildLaporanPaturunanPdfInput(opts: {
     fixedColumnWidthsPt: { 3: 65, 4: 65, 5: 65, 6: 65, 7: 45 },
     columnFractions: [0, 0, 1, 0, 0, 0, 0, 0],
     alignRight: [0, 3, 4, 5, 6],
-    wrapColumns: [2],
+    wrapColumns: [2, 7],
     rowFontSize,
     headerFontSize: 8.5,
     statusColumnIndex: 7,
