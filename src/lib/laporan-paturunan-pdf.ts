@@ -49,11 +49,14 @@ function resolveTempekNama(rows: PaturunanKramaRow[]): string {
   return "SEMUA TEMPEK";
 }
 
-/** Teks kolom Status di PDF; baris yang sudah lewat tanggal target diberi tanda "Telat". */
+/**
+ * Teks kolom Status di PDF. Baris yang sudah lewat tanggal target dan belum lunas
+ * diberi penanda "Lewat target" (bukan "Telat", agar tidak terbaca "belum telat").
+ */
 function statusCellText(r: PaturunanKramaRow): string {
   if (r.tagihan == null) return "—";
   const label = formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0);
-  return r.peringatan_telat ? `${label} Telat` : label;
+  return r.peringatan_telat ? `${label} · Lewat target` : label;
 }
 
 function rowStatusKey(r: PaturunanKramaRow): LaporanPaturunanStatusKey {

@@ -181,7 +181,7 @@ describe("buildLaporanPaturunanPdfInput", () => {
     expect(input.thickBorderBeforeRows).toContain(Number(secondBanjar?.[0]));
   });
 
-  it("menambahkan tanda Telat pada status baris yang lewat tanggal target", () => {
+  it("menambahkan tanda Lewat target pada status baris yang lewat tanggal target", () => {
     const a = { banjar_id: "a", banjar_nama: "Adat A", banjar_kode: "1" };
     const input = pdf([
       krama({ ...a, nomor_kartu: "1", peringatan_telat: true }),
@@ -190,7 +190,7 @@ describe("buildLaporanPaturunanPdfInput", () => {
     const statusOf = (nomor: string) =>
       (input.rows ?? []).find((row) => row[1] === nomor)?.[7];
 
-    expect(statusOf("1")).toBe("Belum Telat");
+    expect(statusOf("1")).toBe("Belum · Lewat target");
     expect(statusOf("2")).toBe("Belum");
   });
 

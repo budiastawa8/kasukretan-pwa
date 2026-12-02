@@ -56,10 +56,11 @@ function StatChip({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TelatTag() {
+/** Tanda: tanggal target sudah lewat dan tagihan wajib belum lunas. */
+function LewatTargetTag() {
   return (
     <span className="ml-1 inline-block rounded px-1.5 py-0.5 text-[11px] leading-tight font-semibold bg-amber-200 text-amber-900">
-      Telat
+      Lewat target
     </span>
   );
 }
@@ -73,7 +74,7 @@ const STATUS_FILTER_OPTIONS: { value: LaporanPaturunanStatusFilter; label: strin
   { value: "cicil_punia", label: "Cicil+Punia" },
   { value: "lunas_punia", label: "Lunas +" },
   { value: "punia", label: "Punia saja" },
-  { value: "telat", label: "Telat" },
+  { value: "telat", label: "Lewat target" },
 ];
 
 function normalizePersistedStatusList(raw: unknown): LaporanPaturunanStatusFilter[] {
@@ -250,7 +251,7 @@ export function LaporanPaturunanPage() {
       "Punia",
       "Sisa",
       "Status",
-      "Telat",
+      "Lewat target",
     ];
     const data = rows.map((r) => [
       r.nomor_kartu,
@@ -354,7 +355,7 @@ export function LaporanPaturunanPage() {
             <StatChip label="Belum" value={String(ringkasan.jumlah_belum)} />
             {ringkasan.jumlah_belum_lunas_telat > 0 && (
               <StatChip
-                label="Telat"
+                label="Lewat target"
                 value={String(ringkasan.jumlah_belum_lunas_telat)}
               />
             )}
@@ -570,7 +571,7 @@ export function LaporanPaturunanPage() {
                           dibayarWajib={r.dibayar ?? 0}
                           punia={r.punia ?? 0}
                         />
-                        {r.peringatan_telat && <TelatTag />}
+                        {r.peringatan_telat && <LewatTargetTag />}
                       </div>
                     )}
                   </li>
@@ -636,7 +637,7 @@ export function LaporanPaturunanPage() {
                                 dibayarWajib={r.dibayar ?? 0}
                                 punia={r.punia ?? 0}
                               />
-                              {r.peringatan_telat && <TelatTag />}
+                              {r.peringatan_telat && <LewatTargetTag />}
                             </>
                           ) : (
                             "—"
