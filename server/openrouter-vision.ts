@@ -1,7 +1,10 @@
 import { HttpError } from "./auth.js";
 
-/** Model Vision default di OpenRouter — bisa diganti lewat OPENROUTER_MODEL. */
-const DEFAULT_MODEL = "openai/gpt-4o-mini";
+/**
+ * Model Vision default di OpenRouter — bisa diganti lewat OPENROUTER_MODEL.
+ * Qwen Flash dipilih sebagai model vision termurah yang kuat membaca teks (termasuk NIK) pada dokumen.
+ */
+const DEFAULT_MODEL = "qwen/qwen3.7-flash";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const REQUEST_TIMEOUT_MS = 55_000;
 

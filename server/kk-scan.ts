@@ -37,6 +37,7 @@ status_kawin: teks dari KK (Kawin, Belum Kawin, Cerai Hidup, Cerai Mati, …).
 status_hubungan_kk: Kepala Keluarga, Istri, Anak, dll.
 selected: false hanya untuk Pembantu / Famili Lain yang tidak relevan; selain itu true.
 Jangan buat anggota dari nomor KK di header.
+NIK: ambil dari kolom NIK pada baris anggota, BUKAN dari No. KK di header. NIK terdiri dari tepat 16 digit; baca setiap digit satu per satu dengan teliti (perhatikan 0/8, 1/7, 3/8, 5/6). Tulis 16 digit tanpa spasi atau tanda hubung. Jika ada digit yang benar-benar tidak terbaca, kosongkan nik daripada menebak.
 Balas HANYA JSON valid tanpa markdown:
 {"members":[{"nama_lengkap":"","nik":"","jenis_kelamin":"L","tempat_lahir":"","tanggal_lahir":"","agama":"","status_kawin":"","pekerjaan":"","status_hubungan_kk":"","nama_ayah":"","nama_ibu":"","selected":true}]}`;
 

@@ -12,9 +12,12 @@ type CompressOpts = {
   quality: number;
 };
 
-/** Preset hemat: cukup untuk baca tabel KK / field KTP tanpa kirim foto penuh kamera HP. */
+/**
+ * Preset kompresi. KK butuh resolusi cukup tinggi agar digit NIK (16 digit, font kecil di tabel)
+ * masih terbaca jelas; KTP cukup lebih kecil.
+ */
 const PRESETS: Record<VisionImagePreset, CompressOpts> = {
-  kk: { maxEdge: 1280, quality: 0.74 },
+  kk: { maxEdge: 2048, quality: 0.85 },
   ktp: { maxEdge: 1024, quality: 0.72 },
 };
 

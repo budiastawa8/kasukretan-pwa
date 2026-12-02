@@ -86,7 +86,7 @@ npm run db:init -- --env=.env.turso
    - `TURSO_AUTH_TOKEN` — token dari langkah 2
    - `JWT_SECRET` — hasil `npm run jwt:secret` (buat baru, jangan sama dengan lokal)
    - `OPENROUTER_API_KEY` — (opsional) kunci [OpenRouter](https://openrouter.ai/keys) untuk **scan KK/KTP cepat** di HP; tanpa ini aplikasi memakai OCR Tesseract di perangkat
-   - `OPENROUTER_MODEL` — (opsional, default `openai/gpt-4o-mini`; model di OpenRouter bisa dihentikan sewaktu-waktu, lihat https://openrouter.ai/models) model Vision di OpenRouter
+   - `OPENROUTER_MODEL` — (opsional, default `qwen/qwen3.7-flash`; model di OpenRouter bisa dihentikan sewaktu-waktu, lihat https://openrouter.ai/models) model Vision di OpenRouter
 4. **Deploy**. Setelah selesai, buka alamat `https://nama-proyek.vercel.app`.
 
 Setiap `git push` ke GitHub akan otomatis men-deploy versi baru. Pengguna yang sedang membuka
