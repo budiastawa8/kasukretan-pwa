@@ -14,6 +14,8 @@ import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 import { DashboardMetricCard } from "../components/dashboard/DashboardMetricCard";
 import { DashboardKomposisiBanjarChart } from "../components/dashboard/DashboardKomposisiBanjarChart";
 import { DashboardMenuGrid } from "../components/dashboard/DashboardMenuGrid";
+import { DashboardSetupChecklist } from "../components/dashboard/DashboardSetupChecklist";
+import { isAdmin } from "../lib/auth-roles";
 import { JenisKramaBreakdownTable } from "../components/laporan/JenisKramaBreakdownTable";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -190,6 +192,8 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {isAdmin(user?.peran) ? <DashboardSetupChecklist /> : null}
 
       {isPhone ? <DashboardMenuGrid peran={user?.peran} /> : null}
 
