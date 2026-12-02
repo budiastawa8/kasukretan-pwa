@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { Client, InStatement } from "@libsql/client";
 import { createDbClient, databaseConfig, rowsToObjects } from "../../server/db.js";
+import { runMigrations } from "../../server/migrations.js";
 import { SCHEMA_OBJECTS_SQL } from "../../server/restore.js";
 import { convertSql, isMultiStatement } from "../../server/sql-convert.js";
 import type Database from "../../src/lib/desktop/sql.js";
@@ -45,7 +46,10 @@ export function asAppDatabase(client: Client): Database {
   return adapter as unknown as Database;
 }
 
-/** Skema terbaru + migrasi idempoten (sama dengan desktop) + seed bila kosong. */
+/**
+ * Baseline beku (schema.sql + migrasi desktop lama) + seed bila kosong, lalu
+ * migrasi bernomor server/migrations.ts — sumber tunggal perubahan skema.
+ */
 export async function initSchema(client: Client, log = console.log): Promise<void> {
   const db = asAppDatabase(client);
   const schemaSql = readFileSync(resolve("src/lib/db/schema.sql"), "utf8");
@@ -66,6 +70,15 @@ export async function initSchema(client: Client, log = console.log): Promise<voi
     await seedDatabaseAfterWipe(db);
     log("[db] seed awal: user admin / admin123 (wajib ganti saat login pertama)");
   }
+
+  // Migrasi bernomor yang sama dengan runtime API (server/migrations.ts).
+  const ran = await runMigrations({
+    async execute(sql, args) {
+      await db.execute(sql, args);
+    },
+    select: (sql, args) => db.select<Record<string, unknown>[]>(sql, args),
+  });
+  log(`[db] migrasi server: ${ran.length ? ran.join(", ") : "sudah mutakhir"}`);
 }
 
 type SchemaObject = { type: string; name: string; tbl_name: string; sql: string };

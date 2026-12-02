@@ -1,4 +1,7 @@
--- Kasukretan Krama schema
+-- Kasukretan Krama schema — BASELINE BEKU (Desember 2026).
+-- Dipakai db:init untuk database baru. JANGAN diubah: perubahan skema masuk sebagai
+-- migrasi baru di server/migrations.ts agar database desa yang sudah berjalan ikut
+-- mendapatkannya. Dijaga test server/migrations.test.ts.
 
 CREATE TABLE IF NOT EXISTS desa_adat (
   id TEXT PRIMARY KEY,
@@ -42,6 +45,8 @@ CREATE TABLE IF NOT EXISTS desa_adat (
   auto_perpanjang_pemasih_tamiu INTEGER NOT NULL DEFAULT 0,
   enforce_masa_berlaku_pipil INTEGER NOT NULL DEFAULT 1,
   tim_bantuan_aktif INTEGER NOT NULL DEFAULT 0,
+  charge_biaya_admin_pemasih INTEGER NOT NULL DEFAULT 0,
+  cek_tunggakan_paturunan_publik INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -131,6 +136,8 @@ CREATE TABLE IF NOT EXISTS pos_biaya (
   keterangan TEXT,
   aktif INTEGER NOT NULL DEFAULT 1,
   urutan INTEGER NOT NULL DEFAULT 0,
+  kelompok_akun TEXT,
+  is_system INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -140,6 +147,8 @@ CREATE TABLE IF NOT EXISTS pos_pemasukan (
   keterangan TEXT,
   aktif INTEGER NOT NULL DEFAULT 1,
   urutan INTEGER NOT NULL DEFAULT 0,
+  kelompok_akun TEXT,
+  is_system INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -358,6 +367,7 @@ CREATE TABLE IF NOT EXISTS krama (
   alasan_tidak_aktif TEXT,
   tanggal_tidak_aktif TEXT,
   keterangan_tidak_aktif TEXT,
+  biaya_terbit_transaksi_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -481,6 +491,8 @@ CREATE TABLE IF NOT EXISTS pemasih_perpanjangan_riwayat (
   tanggal_perpanjangan TEXT NOT NULL,
   tanggal_berlaku_akhir_sebelum TEXT,
   jenis TEXT NOT NULL CHECK (jenis IN ('manual', 'otomatis')),
+  tarif_nominal REAL,
+  transaksi_pemasukan_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -656,3 +668,31 @@ CREATE TABLE IF NOT EXISTS tarif_administrasi_ilikita (
   nominal REAL NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Penanda internal aplikasi (status migrasi data / sinkron)
+CREATE TABLE IF NOT EXISTS app_sync_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+-- Cache ringkasan dashboard/daftar
+CREATE TABLE IF NOT EXISTS ringkasan_cache (
+  kunci TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+-- Indeks pencarian dan laporan
+CREATE INDEX IF NOT EXISTS idx_paturunan_pembayaran_setoran ON paturunan_pembayaran (setoran_id);
+CREATE INDEX IF NOT EXISTS idx_paturunan_pembayaran_tanggal_setor ON paturunan_pembayaran (tanggal_setor);
+CREATE INDEX IF NOT EXISTS idx_dudukan_pembayaran_setoran ON dudukan_pembayaran (setoran_id);
+CREATE INDEX IF NOT EXISTS idx_dudukan_pembayaran_tanggal_setor ON dudukan_pembayaran (tanggal_setor);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tim_kasukretan_nomor_pengenal ON tim_kasukretan (nomor_pengenal);
+CREATE INDEX IF NOT EXISTS idx_krama_nomor_kartu_norm ON krama (nomor_kartu_norm);
+CREATE INDEX IF NOT EXISTS idx_krama_status_banjar ON krama (status_krama, banjar_id);
+CREATE INDEX IF NOT EXISTS idx_krama_kepala ON krama (kepala_penduduk_id);
+CREATE INDEX IF NOT EXISTS idx_krama_klasifikasi_status ON krama (klasifikasi_krama_id, status_krama);
+CREATE INDEX IF NOT EXISTS idx_anggota_keluarga_krama_status ON anggota_keluarga (krama_id, status);
+CREATE INDEX IF NOT EXISTS idx_paturunan_pembayaran_iuran_krama ON paturunan_pembayaran (iuran_id, krama_id);
+CREATE INDEX IF NOT EXISTS idx_paturunan_pembayaran_tanggal ON paturunan_pembayaran (tanggal);
+CREATE INDEX IF NOT EXISTS idx_dudukan_pembayaran_krama_periode ON dudukan_pembayaran (krama_id, tahun, bulan);

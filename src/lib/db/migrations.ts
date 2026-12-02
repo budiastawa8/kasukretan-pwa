@@ -1,3 +1,9 @@
+/**
+ * BEKU — migrasi warisan aplikasi desktop, hanya dijalankan `db:init` / `db:import`
+ * sebagai baseline. JANGAN menambah migrasi di sini: database desa yang sudah berjalan
+ * tidak pernah menjalankan file ini lagi. Perubahan skema baru masuk sebagai entri baru
+ * di `server/migrations.ts` (dijaga test `server/migrations.test.ts`).
+ */
 import type Database from "../desktop/sql";
 import type { KlasifikasiKode } from "../types";
 import { uuid } from "../utils";

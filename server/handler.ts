@@ -8,7 +8,7 @@ import {
   type PublicUser,
 } from "./auth.js";
 import { dbExecute, dbSelect, getClient, type DbTiming } from "./db.js";
-import { ensureServerMigrations } from "./ensure-migrations.js";
+import { ensureServerMigrations, resetServerMigrations } from "./ensure-migrations.js";
 import { executePetugasPaymentWrite } from "./petugas-guard.js";
 import { authorizeSql, type PetugasGuard } from "./policy.js";
 import {
@@ -402,6 +402,8 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
   if (path === "admin/restore/finish" && method === "POST") {
     requireAdmin(user);
     await finishRestore(user, await readBody(req));
+    // Berkas hasil restore bisa lebih lama dari skema terkini → cek ulang migrasi.
+    resetServerMigrations();
     send(res, 200, { ok: true });
     return;
   }

@@ -12,5 +12,7 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["api", "server"]
+  "include": ["api", "server"],
+  // Test ini memakai skrip db:init yang menarik kode klien (DOM) — tetap dijalankan vitest.
+  "exclude": ["server/migrations.test.ts"]
 }
