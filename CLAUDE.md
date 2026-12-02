@@ -52,7 +52,7 @@ Roles: `admin`, `operator`, `keuangan`, `prajuru` (read-only), `petugas`; legacy
 
 - React 19 + react-router 7 + Tailwind 4 (theme tokens in `src/styles/globals.css`, copper palette). Routes in `src/App.tsx`, nav in `src/components/layout/nav-config.ts`, shell in `AppShell.tsx`.
 - Phone vs desktop layout is decided by `useIsPhoneClient()` (JS detection), not Tailwind `md:` breakpoints, so Chrome "desktop site" mode on phones still gets the phone layout. Phone gets a drawer + bottom dock (per-role items in `nav-config.ts`).
-- Shared UI in `src/components/ui/` — use `DateInput` (flatpickr, dd/mm/yyyy) rather than `<input type="date">`, `ConfirmDialog` rather than `window.confirm`, and the `LIST_*` class constants in `list-compact.ts` for dense list pages.
+- Shared UI in `src/components/ui/` — use `DateInput` (flatpickr, dd/mm/yyyy) rather than `<input type="date">`; `appAlert()` / `await appConfirm()` from `AppDialogHost.tsx` (mounted once in `App.tsx`) rather than `window.alert/confirm`, or `ConfirmDialog` for stateful delete confirmations; `PhoneFilterToggle` to collapse secondary filters on phones; and the `LIST_*` class constants in `list-compact.ts` for dense list pages.
 - PDFs are generated client-side with pdf-lib (`src/lib/*-pdf.ts`, shared helpers `pdf-*.ts`); see `docs/PDF.md`.
 - Field collectors (`petugas`) can record payments offline: `src/lib/petugas-payment-outbox.ts` queues them in IndexedDB.
 - `mobile/petugas/` is a Capacitor Android shell with a native Bluetooth thermal-printer plugin (`docs/PETUGAS-APK.md`).
