@@ -4,18 +4,12 @@ import { DESA_ADAT_UPDATED_EVENT, getDesaAdat } from "../../lib/services/desa";
 import { runBatchSyncStatusIlikitaBackground } from "../../lib/services/krama";
 import { runSyncNyadaOtomatisBackground } from "../../lib/services/nyada-otomatis";
 import { APP_MAIN_SCROLL_ID } from "../../lib/scroll-main";
-import { canAccessPath, isPetugasLapangan, staffRoleLabel } from "../../lib/auth-roles";
+import { isPetugasLapangan, staffRoleLabel } from "../../lib/auth-roles";
 import { canUseStaffApp } from "../../lib/runtime";
 import { settingsPath } from "../../lib/settings-routes";
 import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { GuardedNavLink } from "./GuardedNavLink";
-import {
-  findNavLabel,
-  NAV_GROUPS,
-  navGroupsForPeran,
-  PHONE_DOCK_PATHS,
-  type NavItem,
-} from "./nav-config";
+import { findNavLabel, navGroupsForPeran, phoneDockItems } from "./nav-config";
 import { LogOut, KeyRound, Menu, X, MoreHorizontal } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/Button";
@@ -138,12 +132,7 @@ function PhoneBottomDock({
   peran: string | undefined;
   onOpenMenu: () => void;
 }) {
-  const dockItems = useMemo(() => {
-    const flat = NAV_GROUPS.flatMap((g) => g.items);
-    return PHONE_DOCK_PATHS.map((path) => flat.find((i) => i.to === path)).filter(
-      (i): i is NavItem => Boolean(i && canAccessPath(peran, i.to))
-    );
-  }, [peran]);
+  const dockItems = useMemo(() => phoneDockItems(peran), [peran]);
 
   return (
     <nav
@@ -335,7 +324,8 @@ export function AppShell() {
             )}
           >
             <TrialLicenseBanner />
-            <AdminBackupReminderBanner />
+            {/* Hanya di Dashboard — di setiap halaman banner ini mendorong isi ke bawah (terutama di HP). */}
+            {pathname === "/" ? <AdminBackupReminderBanner /> : null}
             <SetoranTelatBendaharaAppBanner />
             <SetoranTelatPetugasBanner />
             <CloudSyncBanner />

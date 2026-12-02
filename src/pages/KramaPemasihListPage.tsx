@@ -37,6 +37,7 @@ import type {
 import { cn, formatTanggalLahir } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
+import { PhoneFilterToggle } from "../components/ui/PhoneFilterToggle";
 import { canDeleteKrama, canEditKrama } from "../lib/auth-roles";
 import { PemasihAnggotaImportExportPanel } from "../components/krama/PemasihAnggotaImportExportPanel";
 import { PemasihImportExportPanel } from "../components/krama/PemasihImportExportPanel";
@@ -107,6 +108,15 @@ export function KramaPemasihListPage() {
   const [pageTab, setPageTab] = usePersistedScalar<PageTab>(PAGE_ID, "pageTab", "daftar");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(LIST_PAGE_SIZE);
+  const [phoneFilterOpen, setPhoneFilterOpen] = useState(false);
+  const activeFilterCount = [
+    jenisFilter,
+    banjarId,
+    rtBtn,
+    tempekId,
+    tanggalTerdaftarDari,
+    tanggalTerdaftarSampai,
+  ].filter(Boolean).length;
   const [exportBusy, setExportBusy] = useState(false);
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KramaListItem | null>(null);
@@ -391,6 +401,15 @@ export function KramaPemasihListPage() {
                   onChange={(e) => setQ(e.target.value)}
                 />
               </div>
+              {isPhone ? (
+                <PhoneFilterToggle
+                  open={phoneFilterOpen}
+                  activeCount={activeFilterCount}
+                  onToggle={() => setPhoneFilterOpen((v) => !v)}
+                />
+              ) : null}
+              {(!isPhone || phoneFilterOpen) && (
+              <>
               <div className="min-w-0">
                 <Label>Jenis Krama</Label>
                 <Select value={jenisFilter} onChange={(e) => setJenisFilter(e.target.value)}>
@@ -472,16 +491,20 @@ export function KramaPemasihListPage() {
                   onChange={(e) => setTanggalTerdaftarSampai(e.target.value)}
                 />
               </div>
+              </>
+              )}
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              icon={RotateCcw}
-              className="h-8 text-xs shrink-0 self-end"
-              onClick={resetFilters}
-            >
-              Reset
-            </Button>
+            {(!isPhone || phoneFilterOpen) && (
+              <Button
+                type="button"
+                variant="secondary"
+                icon={RotateCcw}
+                className="h-8 text-xs shrink-0 self-end"
+                onClick={resetFilters}
+              >
+                Reset
+              </Button>
+            )}
           </div>
 
           <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5">

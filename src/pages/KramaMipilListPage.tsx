@@ -33,6 +33,7 @@ import { cn, formatTanggalLahir, hitungUmur } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import { canDeleteKrama, canEditKrama } from "../lib/auth-roles";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
+import { PhoneFilterToggle } from "../components/ui/PhoneFilterToggle";
 import { AnggotaImportExportPanel } from "../components/krama/AnggotaImportExportPanel";
 import { KramaImportExportPanel } from "../components/krama/KramaImportExportPanel";
 import { KramaMipilWhatsAppButton } from "../components/krama/KramaMipilWhatsAppButton";
@@ -110,6 +111,15 @@ export function KramaMipilListPage() {
   const [importFlash, setImportFlash] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const isNonaktifTab = listTab === "nonaktif";
+  const [phoneFilterOpen, setPhoneFilterOpen] = useState(false);
+  const activeFilterCount = [
+    jenisKramaMipilId,
+    banjarId,
+    tempekId,
+    arahanId,
+    tanggalTerdaftarDari,
+    tanggalTerdaftarSampai,
+  ].filter(Boolean).length;
 
   const { sortKey, sortDir, toggleSort } = useTableSort();
   const safePage = useMemo(
@@ -378,6 +388,15 @@ export function KramaMipilListPage() {
                   onChange={(e) => setQ(e.target.value)}
                 />
               </div>
+              {isPhone ? (
+                <PhoneFilterToggle
+                  open={phoneFilterOpen}
+                  activeCount={activeFilterCount}
+                  onToggle={() => setPhoneFilterOpen((v) => !v)}
+                />
+              ) : null}
+              {(!isPhone || phoneFilterOpen) && (
+              <>
               <div className="min-w-0">
                 <Label>Jenis Krama</Label>
                 <Select
@@ -460,16 +479,20 @@ export function KramaMipilListPage() {
                   onChange={(e) => setTanggalTerdaftarSampai(e.target.value)}
                 />
               </div>
+              </>
+              )}
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              icon={RotateCcw}
-              className="h-8 text-xs shrink-0 self-end"
-              onClick={resetFilters}
-            >
-              Reset
-            </Button>
+            {(!isPhone || phoneFilterOpen) && (
+              <Button
+                type="button"
+                variant="secondary"
+                icon={RotateCcw}
+                className="h-8 text-xs shrink-0 self-end"
+                onClick={resetFilters}
+              >
+                Reset
+              </Button>
+            )}
           </div>
 
           <div className="mb-2 mt-1 flex flex-wrap items-center gap-1.5">

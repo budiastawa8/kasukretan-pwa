@@ -13,7 +13,7 @@ import {
   ScanLine,
   ClipboardList,
 } from "lucide-react";
-import { canAccessPath } from "../../lib/auth-roles";
+import { canAccessPath, normalizeStaffRole, type StaffRole } from "../../lib/auth-roles";
 
 export type NavItem = {
   to: string;
@@ -70,8 +70,34 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-/** Shortcut bawah HP — sisanya lewat grid dashboard / tombol Menu. */
-export const PHONE_DOCK_PATHS = ["/", "/pengumpulan"] as const;
+/**
+ * Shortcut bawah HP per peran (maks. 4 + tombol Menu) — menu yang paling sering
+ * dipakai peran itu; sisanya lewat tombol Menu. Path yang tidak boleh dibuka
+ * peran tersebut tetap disaring `canAccessPath`.
+ */
+const PHONE_DOCK_BY_ROLE: Record<StaffRole, string[]> = {
+  admin: ["/", "/krama-mipil", "/paturunan", "/keuangan"],
+  operator: ["/", "/krama-mipil", "/krama-pemasih", "/laporan"],
+  keuangan: ["/", "/paturunan", "/dudukan", "/keuangan"],
+  prajuru: ["/laporan"],
+  petugas: ["/pengumpulan", "/pengumpulan/rekap"],
+};
+
+/** Label pendek untuk dock (lebar tiap tombol ±75px di HP). */
+const PHONE_DOCK_LABEL: Record<string, string> = {
+  "/pengumpulan/rekap": "Rekap",
+};
+
+export function phoneDockItems(peran: string | undefined): NavItem[] {
+  const role = normalizeStaffRole(peran);
+  if (!role) return [];
+  const flat = NAV_GROUPS.flatMap((g) => g.items);
+  return PHONE_DOCK_BY_ROLE[role]
+    .filter((path) => canAccessPath(peran, path))
+    .map((path) => flat.find((i) => i.to === path))
+    .filter((i): i is NavItem => Boolean(i))
+    .map((i) => (PHONE_DOCK_LABEL[i.to] ? { ...i, label: PHONE_DOCK_LABEL[i.to] } : i));
+}
 
 export function navGroupsForPeran(peran: string | undefined): NavGroup[] {
   return NAV_GROUPS.map((g) => ({
