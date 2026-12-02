@@ -70,12 +70,12 @@ export function slugDesa(nama: string): string {
  * mingguan; tanggal 1 juga bulanan. Penghapusan salinan lama diatur aturan
  * lifecycle bucket (lihat docs/BACKUP.md).
  */
-export function backupKeys(desa: string, date: Date): string[] {
+export function backupKeys(desa: string, date: Date, ext = ".db.gz.enc"): string[] {
   const slug = slugDesa(desa);
   // Tanggal & hari menurut WITA (UTC+8), zona waktu desa.
   const wita = new Date(date.getTime() + 8 * 60 * 60 * 1000);
   const tgl = wita.toISOString().slice(0, 10);
-  const file = `${slug}-${tgl}.db.gz.enc`;
+  const file = `${slug}-${tgl}${ext}`;
   const keys = [`harian/${slug}/${file}`];
   if (wita.getUTCDay() === 0) keys.push(`mingguan/${slug}/${file}`);
   if (wita.getUTCDate() === 1) keys.push(`bulanan/${slug}/${file}`);

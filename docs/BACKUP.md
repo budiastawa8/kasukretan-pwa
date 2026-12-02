@@ -1,6 +1,54 @@
 # Backup otomatis database desa
 
-Setiap hari pukul **00:00 WITA**, GitHub Actions (`.github/workflows/backup.yml`) menyalin database Turso setiap desa, mengompresnya, mengenkripsinya dengan **kata sandi khusus desa itu** (AES-256-GCM), lalu menyimpannya di **Cloudflare R2**.
+## Yang aktif sekarang: backup di komputer kantor
+
+Setiap hari pukul **00:30**, Windows Task Scheduler (tugas **"Kasukretan Backup Harian"**) menyalin database setiap desa ke folder:
+
+```
+E:\Backup Kasukretan\
+  harian\<desa>\<desa>-2026-12-03.db     disimpan 7 hari
+  mingguan\<desa>\…                      tiap Minggu, disimpan 5 minggu
+  bulanan\<desa>\…                       tiap tanggal 1, disimpan 1 tahun
+  backup.log                             catatan setiap kali backup jalan
+```
+
+- Kalau komputer mati pukul 00:30, backup jalan **otomatis begitu komputer dinyalakan**.
+- Berkas `.db` adalah database biasa: bisa langsung dipakai di **Pengaturan → Database → Restore database**.
+- Berkas berisi data pribadi krama — simpan folder ini seperti dokumen penting. Agar aman bila komputer rusak, arahkan `folder` ke folder Google Drive / OneDrive di komputer ini.
+
+### Cek apakah backup berjalan
+
+Buka `E:\Backup Kasukretan\backup.log`. Baris terakhir harus `SELESAI tanpa kesalahan` dengan tanggal hari ini atau kemarin. `GAGAL <desa>` berarti desa itu tidak ter-backup (biasanya token database kedaluwarsa atau internet putus).
+
+### Menambah desa
+
+Buka `scripts\backup-lokal.local.json` (tidak ikut GitHub) dan tambah satu baris per desa:
+
+```json
+{
+  "folder": "E:\\Backup Kasukretan",
+  "desa": [
+    { "desa": "kasukretan-budiastawa", "env": ".env.turso" },
+    { "desa": "baluk", "url": "libsql://nama-database-baluk.turso.io", "token": "eyJ..." }
+  ]
+}
+```
+
+- `env`: nama berkas `.env` di folder proyek yang berisi `TURSO_DATABASE_URL` dan `TURSO_AUTH_TOKEN` desa itu, **atau**
+- `url` + `token`: salin dari Turso (app.turso.tech → database desa → *Create Token*, pilih **Read only**).
+
+Uji langsung: `npm run backup:lokal`.
+
+### Menjalankan manual / mematikan
+
+- Jalankan sekarang: Task Scheduler → *Kasukretan Backup Harian* → **Run**, atau `npm run backup:lokal`.
+- Matikan: Task Scheduler → *Kasukretan Backup Harian* → **Disable**.
+
+---
+
+## Alternatif (belum dipakai): backup ke Cloudflare R2 lewat GitHub Actions
+
+Workflow `.github/workflows/backup.yml` saat ini **dimatikan** di GitHub. Bila kelak ingin backup di luar komputer kantor: setiap hari pukul **00:00 WITA**, GitHub Actions (`.github/workflows/backup.yml`) menyalin database Turso setiap desa, mengompresnya, mengenkripsinya dengan **kata sandi khusus desa itu** (AES-256-GCM), lalu menyimpannya di **Cloudflare R2**.
 
 ```
 GitHub Actions (terjadwal) ──baca──> Turso desa A, B, C, …

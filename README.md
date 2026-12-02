@@ -105,8 +105,8 @@ diperlukan karena data ada di cloud.
 
 ## 5. Backup
 
-- **Otomatis setiap hari** (semua desa, terenkripsi, ke Cloudflare R2): lihat
-  [`docs/BACKUP.md`](docs/BACKUP.md) untuk setup dan cara memulihkan.
+- **Otomatis setiap hari** ke `E:\Backup Kasukretan` di komputer kantor (Task Scheduler,
+  `npm run backup:lokal`): lihat [`docs/BACKUP.md`](docs/BACKUP.md) untuk menambah desa dan memulihkan.
 - **Dari aplikasi** (admin): *Pengaturan → Database → Unduh backup (.db)*. File
   `kasukretan-backup-TANGGAL.db` bisa dibuka atau di-restore di aplikasi desktop lama.
 - **Dari komputer**:

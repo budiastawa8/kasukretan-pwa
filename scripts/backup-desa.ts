@@ -18,10 +18,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { createDbClient } from "../server/db.js";
 import { backupKeys, encryptBackup, slugDesa } from "./lib/backup-crypto.js";
-import { createClient } from "@libsql/client";
-import { copyDatabase } from "./lib/db-tools.js";
+import { hapusBerkas, pesanAman, salinDatabaseKeBerkas } from "./lib/backup-salin.js";
 
 const run = promisify(execFile);
 const KONKURENSI = 4;
@@ -73,31 +71,12 @@ async function r2(argv: string[]): Promise<void> {
   });
 }
 
-/**
- * Salinan .db polos (belum terenkripsi) harus terhapus. Salinan dibuat di memori lalu
- * ditulis dengan VACUUM INTO, yang langsung menutup berkasnya — jadi bisa dihapus
- * juga di Windows (koneksi libsql ke berkas baru melepas kuncinya saat proses selesai).
- */
-function hapusSalinanPolos(path: string): void {
-  rmSync(path, { force: true, recursive: true, maxRetries: 10, retryDelay: 200 });
-}
+/** Salinan .db polos (belum terenkripsi) selalu dihapus setelah dibaca. */
+const hapusSalinanPolos = hapusBerkas;
 
 async function backupSatuDesa(d: DesaConfig, now: Date, workDir: string): Promise<string> {
   const plainPath = join(workDir, `${d.desa}.db`);
-  const source = await createDbClient({ url: d.url, authToken: d.token || undefined });
-  const memory = createClient({ url: ":memory:" });
-  try {
-    await copyDatabase(source, memory, () => {});
-    // Pastikan salinan utuh sebelum disimpan sebagai backup.
-    const check = await memory.execute(`PRAGMA integrity_check`);
-    if (String(check.rows[0]?.[0]) !== "ok") throw new Error("salinan database gagal integrity_check");
-    const tables = await memory.execute(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'`);
-    if (Number(tables.rows[0]?.[0] ?? 0) === 0) throw new Error("database kosong (tidak ada tabel)");
-    await memory.execute({ sql: `VACUUM INTO ?`, args: [plainPath] });
-  } finally {
-    source.close();
-    memory.close();
-  }
+  await salinDatabaseKeBerkas(d.url, d.token, plainPath);
 
   let plain: Buffer;
   try {
@@ -140,7 +119,7 @@ async function worker(): Promise<void> {
     } catch (err) {
       gagal.push(d.desa);
       // Jangan cetak objek error mentah: bisa memuat URL/token.
-      console.error(`[backup] ✗ ${d.desa}: ${String((err as Error)?.message ?? err).replace(/\?authToken=[^\s&]+/g, "")}`);
+      console.error(`[backup] ✗ ${d.desa}: ${pesanAman(err)}`);
     }
   }
 }

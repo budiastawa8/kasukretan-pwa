@@ -28,3 +28,4 @@ scripts/vercel-projects.local.json
 
 # Daftar desa + token untuk backup lokal (rahasia)
 scripts/backup-desa.local.json
+scripts/backup-lokal.local.json
