@@ -25,3 +25,6 @@ docs/PANDUAN-PROYEK-DESA-BARU.*
 .vercel
 .env*
 scripts/vercel-projects.local.json
+
+# Daftar desa + token untuk backup lokal (rahasia)
+scripts/backup-desa.local.json

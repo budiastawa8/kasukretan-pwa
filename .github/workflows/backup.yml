@@ -1,0 +1,42 @@
+# Backup harian semua database desa → Cloudflare R2 (terenkripsi per desa).
+# Setup & cara memulihkan: docs/BACKUP.md
+name: Backup database desa
+
+on:
+  schedule:
+    # 16:00 UTC = 00:00 WITA
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup-desa
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Backup terenkripsi ke R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Backup semua desa
+        env:
+          BACKUP_DESA_JSON: ${{ secrets.BACKUP_DESA_JSON }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: npm run backup -- --upload
