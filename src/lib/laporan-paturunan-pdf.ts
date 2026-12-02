@@ -1,5 +1,5 @@
 import type { Banjar } from "./types";
-import { compareArahanRow, compareKramaWilayah } from "./wilayah-order";
+import { compareKramaWilayah } from "./wilayah-order";
 import type { LaporanPdfInput } from "./laporan-pdf";
 import {
   formatRupiah,
@@ -68,6 +68,29 @@ function formatArahanGroupLabel(arahanNama: string): string {
   return `Arahan : ${arahanNama.trim() || "—"}`;
 }
 
+function labeledBanjarNama(banjarNama: string): string {
+  const t = banjarNama.trim();
+  if (!t) return "Banjar —";
+  if (/^banjar\s/i.test(t)) return t;
+  return `Banjar ${t}`;
+}
+
+function formatBanjarBandLabel(banjarNama: string): string {
+  return labeledBanjarNama(banjarNama).toLocaleUpperCase("id-ID");
+}
+
+function formatTempekBandLabel(tempekNama: string | null | undefined): string {
+  const name = tempekNama?.trim() || "—";
+  return name === "—" ? "Tempek —" : `Tempek ${name}`;
+}
+
+function wilayahSectionKey(row: PaturunanKramaRow): string {
+  const banjar = row.banjar_id?.trim() || row.banjar_nama?.trim() || "—";
+  const tempek = row.tempek_nama?.trim() || "—";
+  const arahan = row.arahan_nama?.trim() || "—";
+  return `${banjar}\0${tempek}\0${arahan}`;
+}
+
 function formatJenisGroupLabel(jenisNama: string): string {
   const n = jenisNama.trim() || "—";
   if (/^krama\s/i.test(n)) return `${n} :`;
@@ -106,25 +129,6 @@ function groupRowsByJenis(rows: PaturunanKramaRow[]): PaturunanKramaRow[][] {
   );
 }
 
-function isEmptyArahanKey(arahanKey: string): boolean {
-  const n = arahanKey.trim();
-  return !n || n === "—";
-}
-
-function compareArahanGroupEntries(
-  [, aRows]: [string, PaturunanKramaRow[]],
-  [, bRows]: [string, PaturunanKramaRow[]]
-): number {
-  const a = aRows[0]!;
-  const b = bRows[0]!;
-  const aKey = a.arahan_nama?.trim() || "—";
-  const bKey = b.arahan_nama?.trim() || "—";
-  const aEmpty = isEmptyArahanKey(aKey);
-  const bEmpty = isEmptyArahanKey(bKey);
-  if (aEmpty !== bEmpty) return aEmpty ? 1 : -1;
-  return compareArahanRow(a, b);
-}
-
 function fmtRp(n: number): string {
   return n > 0 ? formatRupiah(n) : "—";
 }
@@ -148,9 +152,13 @@ function sumArahanMoney(rows: PaturunanKramaRow[]) {
   };
 }
 
-function buildGroupedTableRows(rows: PaturunanKramaRow[]): {
+function buildGroupedTableRows(
+  rows: PaturunanKramaRow[],
+  rowFontSize: number
+): {
   tableRows: (string | number)[][];
   groupBandRows: Record<number, string>;
+  groupBandFontSize: Record<number, number>;
   statusKeys: (LaporanPaturunanStatusKey | undefined)[];
   boldRows: number[];
   highlightRows: number[];
@@ -158,16 +166,55 @@ function buildGroupedTableRows(rows: PaturunanKramaRow[]): {
 } {
   const tableRows: (string | number)[][] = [];
   const groupBandRows: Record<number, string> = {};
+  const groupBandFontSize: Record<number, number> = {};
   const statusKeys: (LaporanPaturunanStatusKey | undefined)[] = [];
   const boldRows: number[] = [];
   const highlightRows: number[] = [];
   const thickBorderBeforeRows: number[] = [];
   const sortedRows = [...rows].sort(compareKramaWilayah);
-  const arahanGroups = [
-    ...groupByKey(sortedRows, (r) => r.arahan_nama?.trim() || "—").entries(),
-  ].sort(compareArahanGroupEntries);
+  const separateBanjar = new Set(sortedRows.map((r) => r.banjar_id?.trim() || r.banjar_nama?.trim() || "—")).size > 1;
+  const separateTempek =
+    new Set(sortedRows.map((r) => `${r.banjar_id?.trim() || r.banjar_nama?.trim() || "—"}|${r.tempek_nama?.trim() || "—"}`)).size > 1;
+  const nested = separateBanjar || separateTempek;
+
+  type WilayahSection = {
+    banjarNama: string;
+    tempekNama: string | null | undefined;
+    arahanNama: string;
+    rows: PaturunanKramaRow[];
+  };
+  const sections: WilayahSection[] = [];
+  for (const row of sortedRows) {
+    const key = wilayahSectionKey(row);
+    const last = sections[sections.length - 1];
+    if (!last || wilayahSectionKey(last.rows[0]!) !== key) {
+      sections.push({
+        banjarNama: row.banjar_nama,
+        tempekNama: row.tempek_nama,
+        arahanNama: row.arahan_nama?.trim() || "—",
+        rows: [row],
+      });
+    } else {
+      last.rows.push(row);
+    }
+  }
+
   let no = 0;
+  let lastBanjarKey = "";
+  let lastBanjarNama = "";
   let lastTempekKey = "";
+  let lastTempekNama: string | null | undefined = "";
+  let banjarRows: PaturunanKramaRow[] = [];
+  let tempekRows: PaturunanKramaRow[] = [];
+
+  const pushBand = (label: string, fontDelta?: number, opts?: { separatorBefore?: boolean }) => {
+    const idx = tableRows.length;
+    groupBandRows[idx] = label;
+    if (nested && fontDelta != null) groupBandFontSize[idx] = rowFontSize + fontDelta;
+    tableRows.push([]);
+    statusKeys.push(undefined);
+    if (opts?.separatorBefore) thickBorderBeforeRows.push(idx);
+  };
 
   const pushSubtotal = (
     cells: (string | number)[],
@@ -181,26 +228,66 @@ function buildGroupedTableRows(rows: PaturunanKramaRow[]): {
     if (opts?.separatorBefore) thickBorderBeforeRows.push(idx);
   };
 
-  for (const [arahanNama, arahanRows] of arahanGroups) {
-    groupBandRows[tableRows.length] = formatArahanGroupLabel(arahanNama);
-    tableRows.push([]);
-    statusKeys.push(undefined);
+  const pushMoneySubtotal = (label: string, source: PaturunanKramaRow[], separatorBefore = false) => {
+    const sums = sumArahanMoney(source);
+    pushSubtotal(
+      ["", "", label, fmtRp(sums.tagihan), fmtRp(sums.dibayar), fmtRp(sums.punia), fmtRp(sums.sisa), ""],
+      { separatorBefore }
+    );
+  };
 
-    for (const groupRows of groupRowsByJenis(arahanRows)) {
-      const sorted = [...groupRows].sort((a, b) =>
-        compareNomorKartu(a.nomor_kartu, b.nomor_kartu)
-      );
+  const flushTempekSubtotal = () => {
+    if (!separateTempek || tempekRows.length === 0) return;
+    pushMoneySubtotal(`Jumlah Tempek : ${lastTempekNama?.trim() || "—"}`, tempekRows);
+    tempekRows = [];
+  };
+
+  const flushBanjarSubtotal = () => {
+    if (!separateBanjar || banjarRows.length === 0) return;
+    pushMoneySubtotal(`Jumlah Banjar : ${labeledBanjarNama(lastBanjarNama)}`, banjarRows);
+    banjarRows = [];
+  };
+
+  for (const section of sections) {
+    const sample = section.rows[0]!;
+    const banjarKey = sample.banjar_id?.trim() || sample.banjar_nama?.trim() || "—";
+    const tempekKey = `${banjarKey}|${sample.tempek_nama?.trim() || "—"}`;
+
+    if (banjarKey !== lastBanjarKey) {
+      if (lastBanjarKey) {
+        flushTempekSubtotal();
+        flushBanjarSubtotal();
+      }
+      if (separateBanjar) {
+        pushBand(formatBanjarBandLabel(section.banjarNama), 2, {
+          separatorBefore: tableRows.length > 0,
+        });
+      }
+      lastBanjarKey = banjarKey;
+      lastBanjarNama = section.banjarNama;
+      lastTempekKey = "";
+    }
+
+    if (tempekKey !== lastTempekKey) {
+      if (lastTempekKey) flushTempekSubtotal();
+      if (separateTempek) {
+        pushBand(formatTempekBandLabel(section.tempekNama), 1.5, {
+          separatorBefore: !separateBanjar && tableRows.length > 0,
+        });
+        no = 0;
+      }
+      lastTempekKey = tempekKey;
+      lastTempekNama = section.tempekNama;
+    }
+
+    pushBand(formatArahanGroupLabel(section.arahanNama), 1);
+
+    for (const groupRows of groupRowsByJenis(section.rows)) {
+      const sorted = [...groupRows].sort((a, b) => compareNomorKartu(a.nomor_kartu, b.nomor_kartu));
       const jenisNama = sorted[0]?.jenis_nama?.trim() || "—";
-      groupBandRows[tableRows.length] = formatJenisGroupLabel(jenisNama);
-      tableRows.push([]);
-      statusKeys.push(undefined);
+      pushBand(formatJenisGroupLabel(jenisNama), 0.5);
 
       for (const r of sorted) {
-        const tempekKey = r.tempek_nama?.trim() || "—";
-        if (tempekKey !== lastTempekKey) {
-          no = 0;
-          lastTempekKey = tempekKey;
-        }
         no += 1;
         statusKeys.push(rowStatusKey(r));
         tableRows.push([
@@ -218,33 +305,16 @@ function buildGroupedTableRows(rows: PaturunanKramaRow[]): {
       }
     }
 
-    const sums = sumArahanMoney(arahanRows);
-    pushSubtotal([
-      "",
-      "",
-      `Jumlah Arahan : ${arahanNama}`,
-      fmtRp(sums.tagihan),
-      fmtRp(sums.dibayar),
-      fmtRp(sums.punia),
-      fmtRp(sums.sisa),
-      "",
-    ]);
+    pushMoneySubtotal(`Jumlah Arahan : ${section.arahanNama}`, section.rows);
+    tempekRows.push(...section.rows);
+    banjarRows.push(...section.rows);
   }
 
+  flushTempekSubtotal();
+  flushBanjarSubtotal();
+
   const total = sumArahanMoney(sortedRows);
-  pushSubtotal(
-    [
-      "",
-      "",
-      "JUMLAH KESELURUHAN",
-      fmtRp(total.tagihan),
-      fmtRp(total.dibayar),
-      fmtRp(total.punia),
-      fmtRp(total.sisa),
-      "",
-    ],
-    { separatorBefore: true }
-  );
+  pushMoneySubtotal("JUMLAH KESELURUHAN", sortedRows, true);
   pushSubtotal([
     "",
     "",
@@ -269,6 +339,7 @@ function buildGroupedTableRows(rows: PaturunanKramaRow[]): {
   return {
     tableRows,
     groupBandRows,
+    groupBandFontSize,
     statusKeys,
     boldRows,
     highlightRows,
@@ -286,8 +357,16 @@ export function buildLaporanPaturunanPdfInput(opts: {
   const { rows, iuranNama, banjarId, banjar, filenameSlug } = opts;
   const banjarNama = resolveBanjarNama(rows, banjarId, banjar);
   const tempekNama = resolveTempekNama(rows);
-  const { tableRows, groupBandRows, statusKeys, boldRows, highlightRows, thickBorderBeforeRows } =
-    buildGroupedTableRows(rows);
+  const rowFontSize = 8;
+  const {
+    tableRows,
+    groupBandRows,
+    groupBandFontSize,
+    statusKeys,
+    boldRows,
+    highlightRows,
+    thickBorderBeforeRows,
+  } = buildGroupedTableRows(rows, rowFontSize);
 
   return {
     filename: `laporan-paturunan-${filenameSlug}`,
@@ -299,6 +378,7 @@ export function buildLaporanPaturunanPdfInput(opts: {
     headers: [...LAPORAN_PATURUNAN_HEADERS],
     rows: tableRows,
     groupBandRows,
+    groupBandFontSize,
     boldRows,
     highlightRows,
     thickBorderBeforeRows,
@@ -308,7 +388,7 @@ export function buildLaporanPaturunanPdfInput(opts: {
     columnFractions: [0, 0, 1, 0, 0, 0, 0, 0],
     alignRight: [0, 3, 4, 5, 6],
     wrapColumns: [2],
-    rowFontSize: 8,
+    rowFontSize,
     headerFontSize: 8.5,
     statusColumnIndex: 7,
     rowStatusKeys: statusKeys,
