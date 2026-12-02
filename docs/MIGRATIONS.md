@@ -1,54 +1,30 @@
-# Migrasi database: Desktop vs API Cloud
+# Migrasi database (Turso)
 
-Aplikasi Kasukretan punya **dua runtime database** dengan skema yang saling **mirroring sebagian**, bukan identik penuh.
+Aplikasi PWA hanya memakai **satu database**, yaitu Turso (libSQL/SQLite di cloud). Klien browser tidak menyimpan database lokal, jadi migrasi dijalankan di sisi server.
 
-| | Desktop (Tauri) | API Cloud (Node) |
-|---|-----------------|------------------|
-| Engine | SQLite | PostgreSQL |
-| Entry point | `src/lib/db/migrations.ts` → `runMasterDataMigrations` | `api/src/migrations.ts` → `runStartupMigrations` |
-| Cakupan | Full (~44 tabel, keuangan, surat, ILIKITA, master) | Subset: petugas, portal krama, sync, akun dasar |
+| | Nilai |
+|---|-------|
+| Engine | libSQL (Turso) |
+| Penanggung jawab migrasi | `server/ensure-migrations.ts` |
+| Dipanggil dari | `server/handler.ts`, sebelum request yang membutuhkan skema terbaru diproses |
+| Skema referensi | `src/lib/db/schema.sql` |
+| Inisialisasi database baru | `npm run db:init -- --env=<file-env-desa>` |
 
 ## Prinsip
 
-1. **Migrasi idempoten** — aman dijalankan ulang; desktop memakai `app_sync_meta` untuk penanda versi, API memakai `IF NOT EXISTS` / cek kolom.
-2. **API tidak mengejar semua migrasi desktop** — cloud hanya butuh tabel yang dipakai portal/sync.
-3. **Label tampilan** (mis. Kas → Dana) di-update di **kedua** side bila mempengaruhi seed akun keuangan.
-
-## Migrasi yang ada di kedua side (setara)
-
-| Topik | Desktop | API |
-|-------|---------|-----|
-| Akun keuangan + FK pembayaran | `migratePemasukanLain`, seed akun | `migrateAkunKeuangan` |
-| Portal krama | `migrateKramaPortal` | `migrateKramaPortal` |
-| Snapshot jenis dudukan | `migrateDudukanPembayaranJenisSnapshot` | `migrateDudukanJenisSnapshot` |
-| Kelompok/sub akun | `migrateAkunKelompokSub`, `migrateSubAkunNamaPrefix`, `migrateKelompokUrutanTampilan` | sama |
-| Wajib ganti password | `migrateUserMustChangePassword` | sama |
-| Label Dana Paturunan/Dudukan | `migrateDanaPaturunanDudukanLabels` | sama |
-| Strip dash penomoran | `migrateStripPenomoranDash` | inline di `runStartupMigrations` |
-
-## Hanya desktop
-
-Contoh (tidak exhaustive):
-
-- Legacy status keluarga / gelar kepala
-- Buku kas, transfer antar akun, alokasi dana dudukan
-- Surat penagihan, surat keterangan krama/pindah, IPMA / lembaga badan
-- Kebijakan ILIKITA, tarif administrasi, batch sync status
-- Petugas akun, rekap laporan internal
-
-Menambah fitur **desktop-only** tidak perlu migrasi API kecuali nanti data tersebut disync ke cloud.
-
-## Hanya API
-
-- `migrateDesaAdatKetentuanMipil` — kolom kebijakan mipil di `desa_adat` untuk portal (desktop punya setara lewat `migrateIlikitaKebijakan` dengan cakupan lebih luas).
+1. **Migrasi idempoten.** Aman dijalankan berulang. Cek keberadaan tabel atau kolom dulu (`PRAGMA table_info(...)`) sebelum `ALTER TABLE` atau `CREATE TABLE`.
+2. **Dijalankan sekali per proses.** `ensureServerMigrations()` menyimpan promise-nya, sehingga tidak dijalankan ulang untuk setiap request.
+3. **Klien tidak ikut migrasi.** Kolom atau tabel baru harus ditambahkan di sisi server. Tidak ada migrasi di browser.
+4. **Seed dan data awal aman diulang.** Klasifikasi krama (Mipil, Krama Tamiu, Tamiu) dan akun admin awal hanya dibuat jika belum ada.
 
 ## Menambah migrasi baru
 
-1. **Desktop**: tambah fungsi `migrateXxx(db)` di `src/lib/db/migrations.ts`, daftarkan di `runMasterDataMigrations`, gunakan kunci `app_sync_meta` jika one-shot data migration.
-2. **API** (jika kolom/tabel dipakai cloud): tambah fungsi paralel di `api/src/migrations.ts`, daftarkan di `runStartupMigrations`.
-3. **Dokumentasikan** baris tabel ini bila hanya satu side.
-4. Jangan mengasumsikan urutan migrasi API = desktop — cukup pastikan idempoten dan seed tidak bentrok.
+1. Tambahkan fungsi migrasi di `server/ensure-migrations.ts`. Gunakan `tableHasColumn(...)` atau pengecekan serupa agar idempoten.
+2. Panggil fungsi tersebut dari `ensureServerMigrations()`.
+3. Perbarui `src/lib/db/schema.sql` agar skema referensi tetap sesuai.
+4. Tambahkan test di `server/ensure-migrations.test.ts`.
+5. Untuk database yang sudah berisi data, uji dulu di salinan database (`npm run db:export` lalu `db:import` ke database uji) sebelum deploy ke desa.
 
-## Prisma
+## Impor data dari aplikasi desktop
 
-Folder `prisma/` adalah legacy schema reference; **bukan** sumber migrasi runtime. Lihat `docs/ARCHITECTURE.md`.
+Berkas `kasukretan.db` dari aplikasi desktop lama dapat diimpor dengan `npm run db:import -- "<berkas>.db" --env=<file-env-desa>`. Impor ini menyalin data ke Turso. Skrip impor menolak menimpa database yang sudah berisi data kecuali dengan `--force`. Lihat [PANDUAN-PROYEK-DESA-BARU.md](./PANDUAN-PROYEK-DESA-BARU.md) bagian 6b.

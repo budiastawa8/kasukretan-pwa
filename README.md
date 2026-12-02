@@ -86,7 +86,7 @@ npm run db:init -- --env=.env.turso
    - `TURSO_AUTH_TOKEN` — token dari langkah 2
    - `JWT_SECRET` — hasil `npm run jwt:secret` (buat baru, jangan sama dengan lokal)
    - `OPENROUTER_API_KEY` — (opsional) kunci [OpenRouter](https://openrouter.ai/keys) untuk **scan KK/KTP cepat** di HP; tanpa ini aplikasi memakai OCR Tesseract di perangkat
-   - `OPENROUTER_MODEL` — (opsional, default `google/gemini-2.5-flash`) model Vision di OpenRouter
+   - `OPENROUTER_MODEL` — (opsional, default `openai/gpt-4o-mini`; model di OpenRouter bisa dihentikan sewaktu-waktu, lihat https://openrouter.ai/models) model Vision di OpenRouter
 4. **Deploy**. Setelah selesai, buka alamat `https://nama-proyek.vercel.app`.
 
 Setiap `git push` ke GitHub akan otomatis men-deploy versi baru. Pengguna yang sedang membuka
@@ -158,10 +158,10 @@ Lakukan backup rutin (mis. mingguan) dan simpan di tempat aman — file berisi d
 
 ## Perbedaan dengan versi desktop
 
-- Fitur OCR KK/KTP dihapus.
-- Modul Petugas & Portal krama (berbasis Postgres) tidak disertakan.
-- Tanpa lisensi/aktivasi, tanpa mode LAN — server cloud menggantikannya.
-- Harus online; tidak ada antrean data saat offline.
+- Scan foto KK/KTP tersedia: memakai AI vision (OpenRouter) jika dikonfigurasi, atau OCR Tesseract di perangkat.
+- Modul Pengumpulan (petugas lapangan) dan Portal krama sudah ada di aplikasi ini, memakai database cloud yang sama.
+- Tanpa lisensi/aktivasi, tanpa mode LAN. Server cloud menggantikannya.
+- Harus online untuk membuka dan menyimpan data. Pengecualian: pembayaran yang dicatat petugas disimpan sementara di perangkat dan dikirim saat koneksi kembali.
 - Cetak Bluetooth langsung: Chrome Android (Web Bluetooth / BLE) atau **APK petugas** (SPP + BLE). Selain itu gunakan cetak/unduh PDF.
 - APK petugas: lihat [`docs/PETUGAS-APK.md`](docs/PETUGAS-APK.md) (`npm run petugas:sync` / `petugas:apk`).
 
@@ -171,7 +171,7 @@ Lakukan backup rutin (mis. mingguan) dan simpan di tempat aman — file berisi d
 api/index.ts        Fungsi Vercel → server/handler.ts
 server/             Auth (JWT), RBAC SQL, koneksi Turso
 scripts/            db:init / db:import / db:export, server API lokal, uji smoke
-src/                Aplikasi React (service sama dengan desktop, SQL dikirim ke /api/sql)
+src/                Aplikasi React (SQL dikirim ke /api/sql/*, dijalankan di server)
 mobile/petugas/     Shell Capacitor Android + plugin cetak thermal native
 vercel.json         Rewrite /api, header cache, region
 ```
