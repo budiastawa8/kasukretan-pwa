@@ -290,8 +290,8 @@
           </button>
         </div>
         <p class="hint">
-          Pakai alamat Vercel desa (https). Database Turso mengikuti proyek Vercel yang
-          dipilih — jangan campur dua desa di satu URL.
+          Pilih desa dari daftar di bawah. Menambah alamat sendiri hanya berhasil untuk
+          desa yang sudah terdaftar di APK; desa baru butuh APK baru dari admin.
         </p>
         <div class="error" id="error" role="alert"></div>
         <div class="status" id="status">Membuka server…</div>
@@ -457,7 +457,7 @@
           showError("");
           statusEl.classList.add("show");
           setActive(url);
-          // Navigasi di WebView Capacitor (allowNavigation *.vercel.app)
+          // Navigasi di WebView Capacitor (hanya host di allowNavigation capacitor.config.ts)
           window.location.assign(url);
         }
 

@@ -20,7 +20,9 @@ APK **tidak** mengunci satu database. Setiap desa punya proyek Vercel (+ Turso) 
 2. WebView membuka PWA desa itu (login & sesi terpisah per origin)
 3. Di layar login APK: **Ganti desa / server** kembali ke pemilih lokal
 
-Daftar server disimpan di penyimpanan lokal shell (`localStorage` origin Capacitor). Jangan arahkan dua desa ke satu URL/Vercel yang sama.
+Desa yang bisa dibuka dibatasi ke host di `allowNavigation` (`mobile/petugas/capacitor.config.ts`) dan daftar bawaan (`DEFAULTS` di `mobile/petugas/www/index.html`). **Menambah desa baru:** isi kedua tempat itu, lalu bangun ulang dan bagikan APK.
+
+Daftar server tambahan disimpan di penyimpanan lokal shell (`localStorage` origin Capacitor). Jangan arahkan dua desa ke satu URL/Vercel yang sama.
 
 Build tunggal-desa (tanpa pemilih), opsional:
 
@@ -42,7 +44,7 @@ npm run petugas:apk
 ## Instal dependency shell
 
 ```powershell
-cd G:\BUDIAST\kasukretan-pwa\mobile\petugas
+cd mobile\petugas
 npm install
 npm --prefix plugins\thermal-printer run build
 npx cap sync android
@@ -77,6 +79,33 @@ npm run petugas:open
 ```
 
 lalu **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+
+## APK rilis (ditandatangani)
+
+APK debug memakai keystore debug yang berbeda di tiap komputer, sehingga build dari komputer lain **tidak bisa menimpa** instalasi lama (HP harus di-uninstall dulu). Untuk dibagikan ke petugas, pakai APK rilis dengan satu keystore tetap.
+
+1. Buat keystore **sekali saja** (simpan berkas dan kata sandinya di tempat aman, misalnya pengelola kata sandi + salinan cadangan; bila hilang, semua HP harus uninstall untuk memasang versi baru):
+
+```powershell
+keytool -genkeypair -v -keystore mobile\petugas\android\kasukretan-petugas.jks -alias petugas -keyalg RSA -keysize 2048 -validity 10000
+```
+
+2. Buat `mobile/petugas/android/keystore.properties` (sudah di-ignore Git, jangan di-commit):
+
+```
+storeFile=kasukretan-petugas.jks
+storePassword=...
+keyAlias=petugas
+keyPassword=...
+```
+
+3. Bangun:
+
+```powershell
+npm run petugas:apk:release
+```
+
+Hasil: `mobile/petugas/android/app/build/outputs/apk/release/app-release.apk`. Naikkan `versionCode` di `android/app/build.gradle` setiap kali merilis APK baru.
 
 ## Pasang di HP petugas
 

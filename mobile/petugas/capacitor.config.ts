@@ -17,11 +17,14 @@ const config: CapacitorConfig = {
   server: {
     ...(SERVER_URL ? { url: SERVER_URL } : {}),
     cleartext: false,
+    // Hanya host desa yang dikelola (sinkron dengan DEFAULTS di www/index.html).
+    // Desa baru: tambahkan di sini DAN di www/index.html, lalu bangun ulang APK.
     allowNavigation: [
-      "https://*.vercel.app",
-      "https://kasukretan-pwa.vercel.app",
-      "http://localhost",
-      "https://localhost",
+      "baluk.vercel.app",
+      "bbagung.vercel.app",
+      "kerthajaya.vercel.app",
+      "kasukretan-pwa.vercel.app",
+      "localhost",
     ],
   },
   android: {

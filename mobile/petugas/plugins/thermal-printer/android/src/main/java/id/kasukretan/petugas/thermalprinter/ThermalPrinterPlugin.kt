@@ -45,6 +45,10 @@ import java.util.concurrent.atomic.AtomicReference
                 Manifest.permission.BLUETOOTH_SCAN
             ],
             alias = "bluetooth"
+        ),
+        Permission(
+            strings = [Manifest.permission.ACCESS_FINE_LOCATION],
+            alias = "location"
         )
     ]
 )
@@ -81,6 +85,7 @@ class ThermalPrinterPlugin : Plugin() {
 
         private const val CHUNK_SIZE = 100
         private const val SMALL_CHUNK_SIZE = 20
+        private const val BLE_REQUESTED_MTU = 185
         private const val CHUNK_DELAY_MS = 20L
         private const val CONNECT_TIMEOUT_MS = 12_000L
         private const val WRITE_RECOVERY_ATTEMPTS = 2
@@ -104,6 +109,8 @@ class ThermalPrinterPlugin : Plugin() {
     private var activeAddress: String? = null
     private var activeName: String? = null
 
+    /** Payload maksimum satu tulis BLE (MTU - 3); 20 = MTU default 23. */
+    @Volatile private var bleMaxPayload = 20
     @Volatile private var deadlineAt = 0L
     @Volatile private var pendingSocket: BluetoothSocket? = null
     @Volatile private var pendingGatt: BluetoothGatt? = null
@@ -126,18 +133,35 @@ class ThermalPrinterPlugin : Plugin() {
         }
     }
 
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Android 12+: izin BLUETOOTH_CONNECT/SCAN. Android 11 ke bawah: izin Bluetooth otomatis,
+     * tetapi pemindaian BLE (scan) butuh izin lokasi.
+     */
+    private fun permissionsOk(method: String?): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            hasBluetoothPermission()
+        } else {
+            method != "scan" || hasLocationPermission()
+        }
+
     private fun ensurePermission(call: PluginCall, cont: () -> Unit) {
-        if (hasBluetoothPermission()) {
+        if (permissionsOk(call.methodName)) {
             cont()
             return
         }
-        requestPermissionForAlias("bluetooth", call, "bluetoothPermsCallback")
+        val alias = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "bluetooth" else "location"
+        requestPermissionForAlias(alias, call, "bluetoothPermsCallback")
     }
 
     @PermissionCallback
     private fun bluetoothPermsCallback(call: PluginCall) {
-        if (!hasBluetoothPermission()) {
-            call.reject("Izin Bluetooth diperlukan untuk mencetak.", "PERMISSION_DENIED")
+        if (!permissionsOk(call.methodName)) {
+            val izin = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "Bluetooth" else "Lokasi (untuk mencari printer)"
+            call.reject("Izin $izin diperlukan.", "PERMISSION_DENIED")
             return
         }
         // Lanjutkan otomatis panggilan yang tadi tertunda menunggu izin.
@@ -427,7 +451,10 @@ class ThermalPrinterPlugin : Plugin() {
     @PluginMethod
     fun clearSavedPrinter(call: PluginCall) {
         clearActiveLink()
-        prefs().edit().clear().apply()
+        val addr = activeAddress ?: loadSaved()?.address
+        val ed = prefs().edit().remove(KEY_ADDRESS).remove(KEY_NAME).remove(KEY_TRANSPORT)
+        if (addr != null) ed.remove("$KEY_SMALL_CHUNK:$addr")
+        ed.apply()
         activeAddress = null
         activeName = null
         activeTransport = null
@@ -603,7 +630,9 @@ class ThermalPrinterPlugin : Plugin() {
         val callback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
-                    g.discoverServices()
+                    bleMaxPayload = 20
+                    // Minta MTU lebih besar dulu; discoverServices dilanjutkan di onMtuChanged.
+                    if (!g.requestMtu(BLE_REQUESTED_MTU)) g.discoverServices()
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     if (foundChar.get() == null) {
                         error.set(IOException("BLE terputus (status=$status)"))
@@ -616,6 +645,13 @@ class ThermalPrinterPlugin : Plugin() {
                         }
                     }
                 }
+            }
+
+            override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+                if (status == BluetoothGatt.GATT_SUCCESS && mtu > 23) {
+                    bleMaxPayload = mtu - 3
+                }
+                g.discoverServices()
             }
 
             override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
@@ -752,9 +788,11 @@ class ThermalPrinterPlugin : Plugin() {
                 val g = gatt ?: throw IOException("GATT tidak siap.")
                 val ch = writeChar ?: throw IOException("Karakteristik tulis BLE tidak siap.")
                 var i = start
+                val size = minOf(chunkSize, bleMaxPayload)
                 while (i < data.size) {
+                    checkDeadline()
                     try {
-                        val end = minOf(i + chunkSize, data.size)
+                        val end = minOf(i + size, data.size)
                         val slice = data.copyOfRange(i, end)
                         ch.value = slice
                         val writeType =

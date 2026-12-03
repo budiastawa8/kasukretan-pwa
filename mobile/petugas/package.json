@@ -8,7 +8,8 @@
     "postinstall": "npm --prefix plugins/thermal-printer run build",
     "sync": "npx cap sync android",
     "open": "npx cap open android",
-    "apk": "node ./scripts/build-debug-apk.mjs"
+    "apk": "node ./scripts/build-debug-apk.mjs",
+    "apk:release": "node ./scripts/build-debug-apk.mjs --release"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

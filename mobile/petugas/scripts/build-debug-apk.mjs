@@ -47,13 +47,25 @@ const sync = spawnSync("npx", ["cap", "sync", "android"], {
 });
 if (sync.status !== 0) process.exit(sync.status ?? 1);
 
-console.log("→ assembleDebug");
-const build = spawnSync(gradlew, ["assembleDebug"], {
+const release = process.argv.includes("--release");
+if (release && !existsSync(join(androidDir, "keystore.properties"))) {
+  console.error(
+    "android/keystore.properties belum ada, APK rilis tidak bisa ditandatangani.
+" +
+      "Lihat bagian 'APK rilis' di docs/PETUGAS-APK.md."
+  );
+  process.exit(1);
+}
+
+console.log(release ? "→ assembleRelease" : "→ assembleDebug");
+const build = spawnSync(gradlew, [release ? "assembleRelease" : "assembleDebug"], {
   cwd: androidDir,
   stdio: "inherit",
   shell: true,
 });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
-const apk = join(androidDir, "app", "build", "outputs", "apk", "debug", "app-debug.apk");
+const apk = release
+  ? join(androidDir, "app", "build", "outputs", "apk", "release", "app-release.apk")
+  : join(androidDir, "app", "build", "outputs", "apk", "debug", "app-debug.apk");
 console.log(`\nAPK siap: ${apk}`);

@@ -205,6 +205,12 @@ export async function printEscPosViaNative(data: Uint8Array): Promise<ThermalPri
     if (msg.includes("NEVER_PAIRED") || /belum dihubungkan/i.test(msg)) {
       throw new PrinterNotConfiguredError("never_paired");
     }
+    // Capacitor: metode plugin belum ada di APK lama yang terpasang di HP.
+    if (/not implemented|not available|unimplemented/i.test(msg)) {
+      throw new Error(
+        "APK Kasukretan Petugas di HP ini sudah usang. Pasang APK terbaru dari admin, lalu coba cetak lagi."
+      );
+    }
     throw e instanceof Error ? e : new Error(msg);
   }
 }
