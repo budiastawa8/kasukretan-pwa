@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyRound, Pencil, Plus, Search, UserCog } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
+import { Modal } from "../ui/Modal";
 import { Input, Label, Select } from "../ui/Input";
 import { useAuth } from "../../context/AuthContext";
 import { validatePassword, validateUsername } from "../../lib/auth-password";
@@ -543,16 +544,21 @@ export function UsersPanel() {
         </div>
       )}
 
-      {editUserId && (
-        <form onSubmit={handleEdit} className={formShell}>
-          <p className="text-xs font-medium text-copper-900 flex items-center gap-1">
-            <Pencil size={14} />
-            Ubah pengguna — {users.find((u) => u.id === editUserId)?.username}
-          </p>
+      <Modal
+        open={editUserId != null}
+        title={`Ubah pengguna — ${users.find((u) => u.id === editUserId)?.username ?? ""}`}
+        onClose={() => setEditUserId(null)}
+      >
+        <form onSubmit={handleEdit} className="space-y-3">
+          {error && (
+            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+              {error}
+            </p>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Username</Label>
-              <Input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} />
+              <Input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} autoFocus />
             </div>
             <div>
               <Label>Nama tampilan</Label>
@@ -567,52 +573,61 @@ export function UsersPanel() {
               />
             )}
           </div>
-          <div className={cn("flex gap-2", isPhone && "flex-col")}>
-            <Button type="submit" className={cn("text-xs", isPhone ? "h-10 w-full" : "h-8")}>
+          <div className={cn("flex gap-2 border-t border-copper-100 pt-3", isPhone && "flex-col")}>
+            <Button type="submit" icon={Pencil} className={cn(isPhone && "h-10 w-full")}>
               Simpan
             </Button>
             <Button
               type="button"
               variant="ghost"
-              className={cn("text-xs", isPhone ? "h-10 w-full" : "h-8")}
+              className={cn(isPhone && "h-10 w-full")}
               onClick={() => setEditUserId(null)}
             >
               Batal
             </Button>
           </div>
         </form>
-      )}
+      </Modal>
 
-      {resetUserId && (
-        <form
-          onSubmit={handleResetPassword}
-          className={cn(formShell, !isPhone && "bg-white")}
-        >
-          <p className="text-xs font-medium text-copper-900 flex items-center gap-1">
-            <KeyRound size={14} />
-            Reset password — {users.find((u) => u.id === resetUserId)?.username}
+      <Modal
+        open={resetUserId != null}
+        title={`Reset password — ${users.find((u) => u.id === resetUserId)?.username ?? ""}`}
+        onClose={() => setResetUserId(null)}
+      >
+        <form onSubmit={handleResetPassword} className="space-y-3">
+          {error && (
+            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="text-xs text-muted">
+            Pengguna wajib mengganti password ini saat login berikutnya.
           </p>
-          <Input
-            type="password"
-            placeholder="Password baru"
-            value={resetPassword}
-            onChange={(e) => setResetPassword(e.target.value)}
-          />
-          <div className={cn("flex gap-2", isPhone && "flex-col")}>
-            <Button type="submit" className={cn("text-xs", isPhone ? "h-10 w-full" : "h-8")}>
+          <div>
+            <Label>Password baru</Label>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={resetPassword}
+              onChange={(e) => setResetPassword(e.target.value)}
+              autoFocus
+            />
+          </div>
+          <div className={cn("flex gap-2 border-t border-copper-100 pt-3", isPhone && "flex-col")}>
+            <Button type="submit" icon={KeyRound} className={cn(isPhone && "h-10 w-full")}>
               Simpan
             </Button>
             <Button
               type="button"
               variant="ghost"
-              className={cn("text-xs", isPhone ? "h-10 w-full" : "h-8")}
+              className={cn(isPhone && "h-10 w-full")}
               onClick={() => setResetUserId(null)}
             >
               Batal
             </Button>
           </div>
         </form>
-      )}
+      </Modal>
     </Card>
   );
 }
