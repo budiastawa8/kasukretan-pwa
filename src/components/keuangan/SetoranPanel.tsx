@@ -43,6 +43,8 @@ import { DateInput } from "../ui/DateInput";
 import { Input, Label } from "../ui/Input";
 import { LIST_CARD, LIST_CARD_PHONE, LIST_HEAD_ROW, LIST_TABLE, LIST_TABLE_ELEMENT } from "../ui/list-compact";
 import { Link } from "react-router-dom";
+import { ListPagination } from "../ui/ListPagination";
+import { clampPage, LIST_PAGE_SIZE, paginateSlice } from "../../lib/pagination";
 import { WARNA_TAB } from "./keuangan-warna";
 
 const TANPA_PETUGAS = "__tanpa__";
@@ -118,6 +120,8 @@ export function SetoranPanel({
 }) {
   const [ringkasan, setRingkasan] = useState<UangBelumDisetorPetugas[]>([]);
   const [riwayat, setRiwayat] = useState<SetoranRow[]>([]);
+  const [riwayatPage, setRiwayatPage] = useState(1);
+  const [riwayatPageSize, setRiwayatPageSize] = useState(LIST_PAGE_SIZE);
   const [filterJenis, setFilterJenis] = useState<FilterJenisSetoran>("semua");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -181,7 +185,8 @@ export function SetoranPanel({
       const [r, s, dana] = await Promise.all([
         listUangBelumDisetorPerPetugas(),
         listSetoran({
-          limit: 50,
+          // Ditampilkan per halaman (ListPagination); batas ini hanya pengaman.
+          limit: 1000,
           sumber: filterJenis === "semua" ? undefined : filterJenis,
         }),
         listPenerimaanDanaLain({ limit: 15 }),
@@ -204,6 +209,7 @@ export function SetoranPanel({
     if (value === filterJenis) return;
     setExpandedId(null);
     setFilterJenis(value);
+    setRiwayatPage(1);
   }
 
   const pilihPetugas = useCallback(async (key: string | null) => {
@@ -584,7 +590,7 @@ export function SetoranPanel({
                 </tr>
               </thead>
               <tbody>
-                {riwayat.map((s) => {
+                {paginateSlice(riwayat, riwayatPage, riwayatPageSize).map((s) => {
                   const open = expandedId === s.id;
                   const colSpan = 5 + (isPhone ? 0 : 2);
                   const jenisLabel = labelJenisDalamSetoran(s);
@@ -654,6 +660,23 @@ export function SetoranPanel({
               </tbody>
             </table>
           </div>
+        )}
+        {riwayat.length > 0 && (
+          <ListPagination
+            page={clampPage(riwayatPage, riwayat.length, riwayatPageSize)}
+            totalItems={riwayat.length}
+            pageSize={riwayatPageSize}
+            onPageChange={(p) => {
+              setExpandedId(null);
+              setRiwayatPage(p);
+            }}
+            onPageSizeChange={(n) => {
+              setExpandedId(null);
+              setRiwayatPageSize(n);
+              setRiwayatPage(1);
+            }}
+            compact
+          />
         )}
       </Card>
 
