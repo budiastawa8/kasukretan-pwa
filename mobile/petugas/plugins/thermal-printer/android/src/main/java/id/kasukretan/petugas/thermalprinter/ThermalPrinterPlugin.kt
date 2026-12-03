@@ -17,6 +17,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSArray
@@ -83,6 +84,13 @@ class ThermalPrinterPlugin : Plugin() {
         private const val CHUNK_DELAY_MS = 20L
         private const val CONNECT_TIMEOUT_MS = 12_000L
         private const val WRITE_RECOVERY_ATTEMPTS = 2
+
+        /** Batas total satu operasi cetak (sambung + kirim + pulih). */
+        private const val PRINT_DEADLINE_MS = 20_000L
+        private const val PAIR_DEADLINE_MS = 25_000L
+
+        /** Jeda agar sisa data terkirim ke printer sebelum koneksi ditutup. */
+        private const val CLOSE_DRAIN_MS = 500L
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -95,6 +103,10 @@ class ThermalPrinterPlugin : Plugin() {
     private var activeTransport: String? = null
     private var activeAddress: String? = null
     private var activeName: String? = null
+
+    @Volatile private var deadlineAt = 0L
+    @Volatile private var pendingSocket: BluetoothSocket? = null
+    @Volatile private var pendingGatt: BluetoothGatt? = null
 
     private fun prefs() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -124,11 +136,64 @@ class ThermalPrinterPlugin : Plugin() {
 
     @PermissionCallback
     private fun bluetoothPermsCallback(call: PluginCall) {
-        if (hasBluetoothPermission()) {
-            // Re-dispatch by method name is awkward; reject and ask caller to retry once.
-            call.reject("Izin Bluetooth diberikan. Tap lagi untuk melanjutkan.")
+        if (!hasBluetoothPermission()) {
+            call.reject("Izin Bluetooth diperlukan untuk mencetak.", "PERMISSION_DENIED")
+            return
+        }
+        // Lanjutkan otomatis panggilan yang tadi tertunda menunggu izin.
+        when (call.methodName) {
+            "listBonded" -> listBonded(call)
+            "scan" -> scan(call)
+            "pairAndConnect" -> pairAndConnect(call)
+            "print" -> print(call)
+            else -> call.reject("Izin Bluetooth diberikan. Ulangi perintah.")
+        }
+    }
+
+    private class PrinterTimeoutException :
+        IOException("Printer tidak merespons. Pastikan printer menyala dan dekat dengan HP, lalu coba lagi.")
+
+    private fun startDeadline(ms: Long) {
+        deadlineAt = SystemClock.elapsedRealtime() + ms
+        mainHandler.removeCallbacks(abortRunnable)
+        mainHandler.postDelayed(abortRunnable, ms)
+    }
+
+    private fun endDeadline() {
+        mainHandler.removeCallbacks(abortRunnable)
+        deadlineAt = 0L
+    }
+
+    private fun remainingMs(): Long =
+        if (deadlineAt == 0L) Long.MAX_VALUE else deadlineAt - SystemClock.elapsedRealtime()
+
+    private fun checkDeadline() {
+        if (deadlineAt != 0L && SystemClock.elapsedRealtime() >= deadlineAt) {
+            throw PrinterTimeoutException()
+        }
+    }
+
+    /** Menutup socket/GATT yang sedang menunggu agar panggilan yang memblokir segera berhenti. */
+    private val abortRunnable = Runnable {
+        try {
+            pendingSocket?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            pendingGatt?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            sppSocket?.close()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun rejectWithError(call: PluginCall, e: Exception) {
+        if (e is PrinterTimeoutException) {
+            call.reject(e.message, "PRINTER_TIMEOUT")
         } else {
-            call.reject("Izin Bluetooth diperlukan untuk mencetak.")
+            call.reject(e.message ?: "Gagal mencetak.")
         }
     }
 
@@ -283,6 +348,7 @@ class ThermalPrinterPlugin : Plugin() {
                     }
                     val nameOpt = call.getString("name")?.trim()
                     val transport = call.getString("transport") ?: "auto"
+                    startDeadline(PAIR_DEADLINE_MS)
                     val result = connectInternal(address, nameOpt, transport, probe = true)
                     val ret = JSObject()
                     ret.put("address", result.address)
@@ -290,7 +356,13 @@ class ThermalPrinterPlugin : Plugin() {
                     ret.put("transport", result.transport)
                     call.resolve(ret)
                 } catch (e: Exception) {
-                    call.reject(e.message ?: "Gagal menghubungkan printer.")
+                    if (e is PrinterTimeoutException) {
+                        rejectWithError(call, e)
+                    } else {
+                        call.reject(e.message ?: "Gagal menghubungkan printer.")
+                    }
+                } finally {
+                    endDeadline()
                 }
             }
         }
@@ -307,20 +379,30 @@ class ThermalPrinterPlugin : Plugin() {
                     val saved = loadSaved()
                         ?: throw IllegalStateException("NEVER_PAIRED")
 
-                    ensureConnected(saved.address, saved.name, saved.transport)
+                    startDeadline(PRINT_DEADLINE_MS)
+                    // Sambung baru setiap cetak: status socket lama (isConnected) tidak bisa
+                    // dipercaya setelah printer mati/sleep, sehingga cetak bisa "sukses" palsu.
+                    val link = connectInternal(saved.address, saved.name, saved.transport, probe = false)
                     writeWithRecovery(data)
+                    // Beri waktu sisa data keluar sebelum koneksi ditutup.
+                    Thread.sleep(CLOSE_DRAIN_MS)
+                    val transport = activeTransport ?: link.transport
+                    clearActiveLink()
 
                     val ret = JSObject()
-                    ret.put("deviceName", activeName ?: saved.name)
-                    ret.put("transport", activeTransport ?: saved.transport)
+                    ret.put("deviceName", link.name)
+                    ret.put("transport", transport)
                     call.resolve(ret)
                 } catch (e: Exception) {
                     val msg = e.message ?: "Gagal mencetak."
                     if (msg == "NEVER_PAIRED") {
                         call.reject("Printer belum dihubungkan. Tap tombol Printer sekali untuk memilih printer.", "NEVER_PAIRED")
                     } else {
-                        call.reject(msg)
+                        rejectWithError(call, e)
                     }
+                } finally {
+                    endDeadline()
+                    clearActiveLink()
                 }
             }
         }
@@ -428,6 +510,7 @@ class ThermalPrinterPlugin : Plugin() {
 
         var last: Exception? = null
         for (mode in order) {
+            checkDeadline()
             try {
                 when (mode) {
                     "spp" -> connectSpp(device)
@@ -442,6 +525,8 @@ class ThermalPrinterPlugin : Plugin() {
             } catch (e: Exception) {
                 last = e
                 clearActiveLink()
+                if (e is PrinterTimeoutException) throw e
+                checkDeadline()
             }
         }
         throw IllegalStateException(
@@ -469,16 +554,21 @@ class ThermalPrinterPlugin : Plugin() {
     private fun connectSpp(device: BluetoothDevice) {
         var last: Exception? = null
         for (attempt in 1..3) {
+            checkDeadline()
+            var socket: BluetoothSocket? = null
             try {
-                val socket = try {
+                socket = try {
                     device.createRfcommSocketToServiceRecord(SPP_UUID)
                 } catch (e: Exception) {
                     // Fallback reflection for some cheap printers
                     val m = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
                     m.invoke(device, 1) as BluetoothSocket
                 }
+                // Terdaftar sebagai "pending" agar watchdog bisa menutupnya bila connect() menggantung.
+                pendingSocket = socket
                 adapter()?.cancelDiscovery()
                 socket.connect()
+                pendingSocket = null
                 sppSocket = socket
                 sppOut = socket.outputStream
                 activeTransport = "spp"
@@ -486,9 +576,17 @@ class ThermalPrinterPlugin : Plugin() {
                 return
             } catch (e: Exception) {
                 last = e
+                pendingSocket = null
                 try {
-                    Thread.sleep(400L * attempt)
-                } catch (_: InterruptedException) {
+                    socket?.close()
+                } catch (_: Exception) {
+                }
+                checkDeadline()
+                if (attempt < 3) {
+                    try {
+                        Thread.sleep(minOf(400L * attempt, maxOf(remainingMs(), 0L)))
+                    } catch (_: InterruptedException) {
+                    }
                 }
             }
         }
@@ -542,13 +640,18 @@ class ThermalPrinterPlugin : Plugin() {
             }
         }
 
+        checkDeadline()
         val g = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-        val ok = latch.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        pendingGatt = g
+        val waitMs = maxOf(minOf(CONNECT_TIMEOUT_MS, remainingMs()), 1L)
+        val ok = latch.await(waitMs, TimeUnit.MILLISECONDS)
+        pendingGatt = null
         if (!ok) {
             try {
                 g.close()
             } catch (_: Exception) {
             }
+            checkDeadline()
             throw IOException("Printer tidak merespons (batas waktu BLE habis).")
         }
         error.get()?.let {
@@ -605,9 +708,11 @@ class ThermalPrinterPlugin : Plugin() {
         var recoveries = 0
         while (true) {
             try {
+                checkDeadline()
                 writeBytes(data, offset, chunkSize)
                 return
             } catch (e: Exception) {
+                checkDeadline()
                 if (recoveries >= WRITE_RECOVERY_ATTEMPTS) {
                     throw if (e is ChunkWriteException) (e.cause ?: e) else e
                 }
@@ -631,6 +736,7 @@ class ThermalPrinterPlugin : Plugin() {
                 val out = sppOut ?: throw IOException("Socket SPP tidak siap.")
                 var i = start
                 while (i < data.size) {
+                    checkDeadline()
                     try {
                         val end = minOf(i + chunkSize, data.size)
                         out.write(data, i, end - i)
