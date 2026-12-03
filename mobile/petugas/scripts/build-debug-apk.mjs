@@ -50,8 +50,7 @@ if (sync.status !== 0) process.exit(sync.status ?? 1);
 const release = process.argv.includes("--release");
 if (release && !existsSync(join(androidDir, "keystore.properties"))) {
   console.error(
-    "android/keystore.properties belum ada, APK rilis tidak bisa ditandatangani.
-" +
+    "android/keystore.properties belum ada, APK rilis tidak bisa ditandatangani.\n" +
       "Lihat bagian 'APK rilis' di docs/PETUGAS-APK.md."
   );
   process.exit(1);
