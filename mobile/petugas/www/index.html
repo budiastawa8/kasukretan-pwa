@@ -307,11 +307,33 @@
         var STORAGE_KEY = "kasukretan.petugas.servers.v1";
         var ACTIVE_KEY = "kasukretan.petugas.activeServer.v1";
 
+        // Daftar desa bawaan: selalu tampil di pemilih (tidak tersimpan di HP, tidak bisa
+        // dihapus). Tambah/ubah desa di sini, lalu bangun ulang APK (npm run petugas:apk).
+        // Desa lain tetap bisa ditambahkan manual lewat formulir di atas.
         var DEFAULTS = [
           {
-            id: "default-kasukretan",
-            name: "Kasukretan (default)",
+            id: "bawaan-baluk",
+            name: "Desa Adat Baluk",
+            url: "https://baluk.vercel.app",
+            bawaan: true,
+          },
+          {
+            id: "bawaan-bbagung",
+            name: "Desa Adat BBAgung",
+            url: "https://bbagung.vercel.app",
+            bawaan: true,
+          },
+          {
+            id: "bawaan-kerthajaya",
+            name: "Desa Adat Kertha Jaya Pendem",
+            url: "https://kerthajaya.vercel.app",
+            bawaan: true,
+          },
+          {
+            id: "bawaan-tegalbadeng",
+            name: "Desa Adat Tegalbadeng Kauh",
             url: "https://kasukretan-pwa.vercel.app",
+            bawaan: true,
           },
         ];
 
@@ -361,16 +383,26 @@
             active = null;
           }
           if (!Array.isArray(servers)) servers = [];
-          // Seed default sekali jika kosong
-          if (servers.length === 0) {
-            servers = DEFAULTS.slice();
-            saveServers(servers);
-          }
-          return { servers: servers, active: active };
+          // Gabungkan: desa bawaan di atas, lalu desa tambahan petugas (tanpa duplikat URL).
+          var bawaanUrls = DEFAULTS.map(function (d) {
+            return d.url;
+          });
+          var tambahan = servers.filter(function (s) {
+            return bawaanUrls.indexOf(s.url) === -1;
+          });
+          return { servers: DEFAULTS.concat(tambahan), active: active };
         }
 
         function saveServers(servers) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(servers));
+          // Desa bawaan tidak disimpan; ia selalu datang dari DEFAULTS.
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(
+              servers.filter(function (s) {
+                return !s.bawaan;
+              })
+            )
+          );
         }
 
         function setActive(url) {
@@ -387,7 +419,7 @@
             }
           }
           if (found) {
-            if (name) found.name = name;
+            if (name && !found.bawaan) found.name = name;
           } else {
             state.servers.unshift({
               id: "s-" + Date.now().toString(36),
@@ -470,7 +502,7 @@
             });
 
             actions.appendChild(openBtn);
-            actions.appendChild(delBtn);
+            if (!s.bawaan) actions.appendChild(delBtn);
             li.appendChild(main);
             li.appendChild(actions);
             listEl.appendChild(li);
