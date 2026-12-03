@@ -4,13 +4,11 @@ import { labelAkunKeuanganJenis, kelompokDisplayOrder, stripSubAkunPrefix } from
 import type { RingkasanSaldoAkun } from "../../lib/services/buku-kas";
 import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { cn } from "../../lib/utils";
+import { warnaKelompok } from "./keuangan-warna";
 
-/**
- * Badge jenis akun — satu gaya tembaga. Jenisnya sudah tertulis di badge, jadi
- * warna berbeda per jenis hanya menambah "pelangi" tanpa makna.
- */
-function jenisBadgeClass(_jenis: RingkasanSaldoAkun["akun_jenis"]): string {
-  return "bg-copper-100 text-copper-800";
+/** Badge jenis akun — warna kelompok dananya (lihat keuangan-warna.ts). */
+function jenisBadgeClass(jenis: RingkasanSaldoAkun["akun_jenis"]): string {
+  return warnaKelompok(jenis).chip;
 }
 
 type KelompokTheme = {
@@ -36,21 +34,22 @@ function kelompokIcon(jenis: RingkasanSaldoAkun["akun_jenis"]): typeof HandCoins
 }
 
 /**
- * Semua kelompok dana memakai gaya tembaga yang sama; pembedanya ikon dan judul.
- * Merah/hijau tetap dipakai untuk uang keluar/masuk karena warnanya bermakna.
+ * Kartu kelompok dana: latar terang tembaga, warna kelompok (ungu Paturunan,
+ * amber Dudukan, teal Tim Bantuan) sebagai garis tepi kiri, ikon, dan badge.
  */
 function kelompokTheme(jenis: RingkasanSaldoAkun["akun_jenis"]): KelompokTheme {
+  const w = warnaKelompok(jenis);
   return {
-    section: "border-copper-300 bg-copper-50/40",
-    parent: "border-2 border-copper-400 bg-gradient-to-br from-copper-100/80 to-white shadow-sm",
-    parentSelected: "ring-2 ring-copper-500 border-copper-500",
-    parentIconWrap: "bg-copper-600 text-white",
+    section: cn("border-copper-200 bg-copper-50/40", w.sectionAccent),
+    parent: cn("border-2 border-copper-200 bg-gradient-to-br from-copper-50 to-white shadow-sm", w.accent),
+    parentSelected: w.ringSelected,
+    parentIconWrap: w.iconWrap,
     parentTitle: "text-copper-950",
     parentSaldo: "text-copper-950",
-    badge: "bg-copper-700 text-white",
+    badge: w.badge,
     subGrid: "border-copper-200 bg-white/60",
     subCard: "border-copper-200 bg-white hover:border-copper-300",
-    subSelected: "border-copper-500 bg-copper-50 ring-1 ring-copper-300",
+    subSelected: w.subSelected,
     Icon: kelompokIcon(jenis),
     indukLabel: "Induk",
   };

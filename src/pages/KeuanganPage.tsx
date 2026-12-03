@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { scrollAppMainToTop } from "../lib/scroll-main";
-import { Wallet } from "lucide-react";
+import { ArrowDownCircle, ArrowLeftRight, ArrowUpCircle, BookOpen, HandCoins, Wallet } from "lucide-react";
+import { WARNA_TAB } from "../components/keuangan/keuangan-warna";
 import { isAkunKelompokRow, listAkunKeuanganHierarkis } from "../lib/services/akun-keuangan";
 import {
   filterAkunTanpaDanaTimBantuanTersembunyi,
@@ -45,18 +46,21 @@ function parseKeuanganTab(raw: string | null): Tab {
   return "buku-kas";
 }
 
-/** Semua tab satu gaya tembaga — warna per tab tidak membawa makna. */
-const TAB_STYLE = {
-  active: "bg-white text-copper-900 shadow-sm border border-copper-200",
-  inactive: "text-muted hover:text-copper-800 hover:bg-white/60",
-};
-const TAB_STYLES: Record<Tab, { active: string; inactive: string }> = {
-  "buku-kas": TAB_STYLE,
-  setoran: TAB_STYLE,
-  transfer: TAB_STYLE,
-  pemasukan: TAB_STYLE,
-  pengeluaran: TAB_STYLE,
-};
+/** Warna tab = warna jenis transaksinya (sama dengan judul form dan badge Buku Kas). */
+const TAB_STYLES = WARNA_TAB;
+
+const TAB_ICON = {
+  "buku-kas": BookOpen,
+  setoran: HandCoins,
+  transfer: ArrowLeftRight,
+  pemasukan: ArrowDownCircle,
+  pengeluaran: ArrowUpCircle,
+} as const;
+
+function TabIcon({ tab }: { tab: Tab }) {
+  const Icon = TAB_ICON[tab];
+  return <Icon size={15} strokeWidth={2.25} aria-hidden />;
+}
 
 /**
  * Halaman Keuangan. State & form tiap tab ada di hook masing-masing (src/components/keuangan/),
@@ -216,7 +220,10 @@ export function KeuanganPage() {
               )}
               onClick={() => selectTab(id)}
             >
-              {label}
+              <span className="inline-flex items-center gap-1.5">
+                <TabIcon tab={id} />
+                {label}
+              </span>
             </button>
           );
         })}

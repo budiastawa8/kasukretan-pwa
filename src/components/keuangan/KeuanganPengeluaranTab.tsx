@@ -37,6 +37,7 @@ import {
   POS_ROW_POS_CLASS,
   type KeuanganTabDeps,
 } from "./keuangan-shared";
+import { WARNA_TAB } from "./keuangan-warna";
 
 type PosBaris = PengeluaranPosInput & { key: string };
 
@@ -312,7 +313,7 @@ export function KeuanganPengeluaranTab({
   return (
     <>
       {canEdit ? (
-        <Card title={editingId ? "Ubah pengeluaran" : "Catat pengeluaran"}>
+        <Card title={editingId ? "Ubah pengeluaran" : "Catat pengeluaran"} className={WARNA_TAB["pengeluaran"].cardAccent}>
           {editingId && (
             <p className="text-xs text-copper-800 bg-copper-50 border border-copper-200 rounded px-2 py-1 mb-2">
               Mengubah transaksi {formatTanggalLahir(pgTanggal)} —{" "}
@@ -455,7 +456,7 @@ export function KeuanganPengeluaranTab({
         <p className="text-sm text-muted">Hanya admin yang dapat mencatat pengeluaran.</p>
       )}
 
-      <Card title="Riwayat pengeluaran" className={cn("mt-4", LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
+      <Card title="Riwayat pengeluaran" className={cn(WARNA_TAB["pengeluaran"].cardAccent, "mt-4", LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
         <div className="mb-3 max-w-sm">
           <Label className="text-[11px]">Cari transaksi</Label>
           <Input

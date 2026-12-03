@@ -27,6 +27,7 @@ import {
   LIST_TABLE_ELEMENT,
 } from "../ui/list-compact";
 import { matchesNeedle, PHONE_ROW_CARD, type KeuanganTabDeps } from "./keuangan-shared";
+import { WARNA_TAB } from "./keuangan-warna";
 
 /**
  * State & aksi tab Transfer. Dipanggil di KeuanganPage (bukan di dalam tab) agar isian
@@ -289,7 +290,7 @@ export function KeuanganTransferTab({
   return (
     <>
       {canEdit ? (
-        <Card title={editingTransferId ? "Ubah transfer" : "Transfer antar akun"}>
+        <Card title={editingTransferId ? "Ubah transfer" : "Transfer antar akun"} className={WARNA_TAB["transfer"].cardAccent}>
           {editingTransferId && (
             <p className="text-xs text-copper-800 bg-copper-50 border border-copper-200 rounded px-2 py-1 mb-2">
               Mengubah transfer {formatTanggalLahir(trfTanggal)} —{" "}
@@ -386,7 +387,7 @@ export function KeuanganTransferTab({
         <p className="text-sm text-muted">Hanya admin yang dapat mencatat transfer antar akun.</p>
       )}
 
-      <Card title="Riwayat transfer" className={cn("mt-4", LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
+      <Card title="Riwayat transfer" className={cn(WARNA_TAB["transfer"].cardAccent, "mt-4", LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
         <div className="mb-3 max-w-sm">
           <Label className="text-[11px]">Cari transaksi</Label>
           <Input

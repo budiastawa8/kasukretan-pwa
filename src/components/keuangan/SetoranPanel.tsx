@@ -43,6 +43,7 @@ import { DateInput } from "../ui/DateInput";
 import { Input, Label } from "../ui/Input";
 import { LIST_CARD, LIST_CARD_PHONE, LIST_HEAD_ROW, LIST_TABLE, LIST_TABLE_ELEMENT } from "../ui/list-compact";
 import { Link } from "react-router-dom";
+import { WARNA_TAB } from "./keuangan-warna";
 
 const TANPA_PETUGAS = "__tanpa__";
 
@@ -302,7 +303,7 @@ export function SetoranPanel({
   return (
     <>
       {canEdit && (
-        <Card title="Punia & Dana Kerjasama">
+        <Card title="Punia & Dana Kerjasama" className={WARNA_TAB["setoran"].cardAccent}>
           <p className="text-xs text-muted mb-2 leading-snug">
             Catat Punia Kasukretan atau Dana Kerjasama dari kantor. Bisa langsung masuk buku kas atau
             dicatat sebagai uang di tangan petugas.
@@ -377,7 +378,7 @@ export function SetoranPanel({
           )}
         </Card>
       )}
-      <Card title="Uang belum disetor (dipegang petugas)">
+      <Card title="Uang belum disetor (dipegang petugas)" className={WARNA_TAB["setoran"].cardAccent}>
         <p className="text-xs text-muted mb-2 leading-snug">
           Pembayaran yang dicatat dengan centang “langsung masuk buku kas” dimatikan belum tercatat di buku
           kas. Status krama tetap lunas sejak tanggal bayar.
@@ -473,7 +474,7 @@ export function SetoranPanel({
       </Card>
 
       {petugasDipilih != null && (
-        <Card title={`Terima setoran — ${ringkasanDipilih?.petugas_nama ?? "petugas"}`}>
+        <Card title={`Terima setoran — ${ringkasanDipilih?.petugas_nama ?? "petugas"}`} className={WARNA_TAB["setoran"].cardAccent}>
           {itemsLoading ? (
             <p className="py-4 text-center text-xs text-muted">Memuat…</p>
           ) : items.length === 0 ? (
@@ -545,7 +546,7 @@ export function SetoranPanel({
         </Card>
       )}
 
-      <Card title="Riwayat setoran" className={cn(LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
+      <Card title="Riwayat setoran" className={cn(WARNA_TAB["setoran"].cardAccent, LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
         <div className="flex flex-wrap gap-1.5 mb-2">
           {FILTER_JENIS_SETORAN_OPTIONS.map((opt) => (
             <Button

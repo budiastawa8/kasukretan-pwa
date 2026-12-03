@@ -18,6 +18,23 @@ import {
   LIST_TABLE_ELEMENT,
 } from "../ui/list-compact";
 import { matchesNeedle, PHONE_ROW_CARD } from "./keuangan-shared";
+import { WARNA_TAB, warnaBarisBukuKas } from "./keuangan-warna";
+import type { BukuKasJenisTransaksi } from "../../lib/types";
+
+function JenisBadge({ jenis, className }: { jenis: BukuKasJenisTransaksi; className?: string }) {
+  const w = warnaBarisBukuKas(jenis);
+  return (
+    <span
+      className={cn(
+        "inline-block rounded border px-1.5 py-px align-middle text-[10px] font-semibold leading-tight",
+        w.badge,
+        className
+      )}
+    >
+      {w.label}
+    </span>
+  );
+}
 
 /** State & pemuatan Buku Kas. Akun terpilih juga dipakai ringkasan saldo di KeuanganPage. */
 export function useBukuKas(akun: AkunKeuanganRow[], setError: (message: string) => void) {
@@ -141,7 +158,7 @@ export function KeuanganBukuKasTab({
   } = model;
 
   return (
-    <Card title="Buku Kas" className={cn(LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
+    <Card title="Buku Kas" className={cn(WARNA_TAB["buku-kas"].cardAccent, LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
       <div className="flex flex-col gap-2 mb-3 sm:flex-row sm:flex-wrap sm:gap-3 sm:items-end">
         <div className="w-full sm:min-w-[12rem] sm:w-auto">
           <Label className="text-[11px]">Akun</Label>
@@ -208,12 +225,12 @@ export function KeuanganBukuKasTab({
             pagedBaris.map((b) => (
               <li
                 key={b.id}
-                className={cn(
-                  PHONE_ROW_CARD,
-                  (b.jenis === "transfer_masuk" || b.jenis === "transfer_keluar") && "bg-copper-50/70"
-                )}
+                className={cn(PHONE_ROW_CARD, warnaBarisBukuKas(b.jenis).row)}
               >
-                <p className="text-[11px] text-muted">{formatTanggalLahir(b.tanggal)}</p>
+                <p className="flex items-center gap-1.5 text-[11px] text-muted">
+                  <JenisBadge jenis={b.jenis} />
+                  {formatTanggalLahir(b.tanggal)}
+                </p>
                 <p className="mt-0.5 text-sm font-medium text-copper-950 leading-snug">{b.uraian}</p>
                 <dl className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
                   <div>
@@ -266,13 +283,11 @@ export function KeuanganBukuKasTab({
               {pagedBaris.map((b) => (
                 <tr
                   key={b.id}
-                  className={cn(
-                    "border-b border-copper-100",
-                    (b.jenis === "transfer_masuk" || b.jenis === "transfer_keluar") && "bg-copper-50/70"
-                  )}
+                  className={cn("border-b border-copper-100", warnaBarisBukuKas(b.jenis).row)}
                 >
                   <td className="pr-3 py-1 whitespace-nowrap">{formatTanggalLahir(b.tanggal)}</td>
                   <td className="pr-3 max-w-md truncate" title={b.uraian}>
+                    <JenisBadge jenis={b.jenis} className="mr-1.5" />
                     {b.uraian}
                   </td>
                   <td className="pr-3 text-right tabular-nums text-emerald-800">
