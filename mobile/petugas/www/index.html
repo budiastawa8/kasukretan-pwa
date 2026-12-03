@@ -242,6 +242,29 @@
         background: rgba(255, 255, 255, 0.55);
       }
 
+      .search {
+        display: none;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-bottom: 0.55rem;
+        border: 1px solid var(--line);
+        border-radius: 0.65rem;
+        padding: 0.65rem 0.8rem;
+        font-size: 1rem;
+        color: var(--ink);
+        background: #fff;
+        outline: none;
+      }
+
+      .search.show {
+        display: block;
+      }
+
+      .search:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(139, 69, 24, 0.15);
+      }
+
       .status {
         margin-top: 0.85rem;
         text-align: center;
@@ -297,7 +320,16 @@
         <div class="status" id="status">Membuka server…</div>
       </div>
 
-      <p class="section-title">Server tersimpan</p>
+      <p class="section-title">Pilih desa</p>
+      <input
+        id="search"
+        type="search"
+        class="search"
+        placeholder="Cari desa…"
+        autocomplete="off"
+        autocapitalize="off"
+        aria-label="Cari desa"
+      />
       <ul class="list" id="server-list"></ul>
       <p class="empty" id="empty">Belum ada server. Tambahkan URL di atas.</p>
     </div>
@@ -343,6 +375,9 @@
         var statusEl = document.getElementById("status");
         var listEl = document.getElementById("server-list");
         var emptyEl = document.getElementById("empty");
+        var searchEl = document.getElementById("search");
+        // Kolom cari baru muncul bila daftar cukup panjang untuk membingungkan.
+        var SEARCH_MIN_ITEMS = 6;
         var saveBtn = document.getElementById("btn-save-open");
 
         function showError(msg) {
@@ -464,9 +499,32 @@
         function render() {
           var state = loadState();
           listEl.innerHTML = "";
-          emptyEl.style.display = state.servers.length ? "none" : "block";
 
-          state.servers.forEach(function (s) {
+          var all = state.servers.slice().sort(function (a, b) {
+            return String(a.name || hostLabel(a.url)).localeCompare(
+              String(b.name || hostLabel(b.url)),
+              "id"
+            );
+          });
+          var showSearch = all.length >= SEARCH_MIN_ITEMS;
+          searchEl.classList.toggle("show", showSearch);
+
+          var q = showSearch ? String(searchEl.value || "").trim().toLowerCase() : "";
+          var visible = q
+            ? all.filter(function (s) {
+                return (
+                  String(s.name || "").toLowerCase().indexOf(q) !== -1 ||
+                  String(s.url || "").toLowerCase().indexOf(q) !== -1
+                );
+              })
+            : all;
+
+          emptyEl.textContent = all.length
+            ? "Tidak ada desa yang cocok dengan pencarian."
+            : "Belum ada server. Tambahkan URL di atas.";
+          emptyEl.style.display = visible.length ? "none" : "block";
+
+          visible.forEach(function (s) {
             var li = document.createElement("li");
             li.className = "item" + (state.active === s.url ? " active" : "");
 
@@ -528,6 +586,8 @@
           render();
           openServer(url);
         });
+
+        searchEl.addEventListener("input", render);
 
         urlInput.addEventListener("keydown", function (e) {
           if (e.key === "Enter") {
