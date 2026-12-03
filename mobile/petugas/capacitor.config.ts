@@ -17,15 +17,9 @@ const config: CapacitorConfig = {
   server: {
     ...(SERVER_URL ? { url: SERVER_URL } : {}),
     cleartext: false,
-    // Hanya host desa yang dikelola (sinkron dengan DEFAULTS di www/index.html).
-    // Desa baru: tambahkan di sini DAN di www/index.html, lalu bangun ulang APK.
-    allowNavigation: [
-      "baluk.vercel.app",
-      "bbagung.vercel.app",
-      "kerthajaya.vercel.app",
-      "kasukretan-pwa.vercel.app",
-      "localhost",
-    ],
+    // Petugas mengisi alamat desanya sendiri di pemilih (hanya *.vercel.app yang diterima pemilih),
+    // jadi desa baru tidak butuh APK baru. Domain sendiri (bukan vercel.app) harus ditambahkan di sini.
+    allowNavigation: ["*.vercel.app", "localhost"],
   },
   android: {
     allowMixedContent: false,

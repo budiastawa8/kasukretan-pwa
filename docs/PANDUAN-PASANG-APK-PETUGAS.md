@@ -19,12 +19,12 @@ Untuk petugas lapangan. Aplikasi ini dipakai mencatat pembayaran dan mencetak st
 
 ## B. Pertama kali dibuka
 
-1. Pilih **desa Anda** dari daftar.
+1. Isi **nama desa** dan **alamat aplikasi desa** (dari admin, bentuknya `https://nama-desa.vercel.app`), lalu ketuk **Simpan & masuk**. Cukup sekali; berikutnya aplikasi langsung membuka halaman masuk.
 2. **Masuk** dengan akun petugas dari admin desa.
 3. Izinkan **Kamera** (untuk scan kartu) dan **Bluetooth / Perangkat sekitar** (untuk printer) bila diminta. Pilih **Izinkan**.
 4. Anda akan masuk ke halaman **Pengumpulan**.
 
-Salah pilih desa? Di layar masuk, ketuk **Ganti desa / server**.
+Salah isi desa? Di layar masuk, ketuk **Ganti desa / server**.
 
 ## C. Menyambungkan printer (sekali saja per printer)
 

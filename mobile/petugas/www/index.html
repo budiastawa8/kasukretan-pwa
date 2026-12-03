@@ -282,11 +282,11 @@
     <div class="wrap">
       <div class="brand">
         <h1>Kasukretan Petugas</h1>
-        <p>Pilih server desa adat sebelum masuk. Satu APK bisa dipakai banyak desa.</p>
+        <p>Isi nama dan alamat desa Anda satu kali saja. Berikutnya aplikasi langsung membuka halaman masuk.</p>
       </div>
 
       <div class="card">
-        <label class="label" for="server-name">Nama desa (opsional)</label>
+        <label class="label" for="server-name">Nama desa</label>
         <input
           id="server-name"
           type="text"
@@ -296,7 +296,7 @@
         />
 
         <label class="label" for="server-url" style="margin-top: 0.75rem"
-          >URL server</label
+          >Alamat aplikasi desa</label
         >
         <input
           id="server-url"
@@ -309,18 +309,18 @@
 
         <div class="row">
           <button type="button" class="btn-primary" id="btn-save-open">
-            Simpan &amp; buka
+            Simpan &amp; masuk
           </button>
         </div>
         <p class="hint">
-          Pilih desa dari daftar di bawah. Menambah alamat sendiri hanya berhasil untuk
-          desa yang sudah terdaftar di APK; desa baru butuh APK baru dari admin.
+          Alamat diberikan admin desa, berakhiran .vercel.app. Setiap desa punya alamat
+          sendiri, jangan dicampur.
         </p>
         <div class="error" id="error" role="alert"></div>
         <div class="status" id="status">Membuka server…</div>
       </div>
 
-      <p class="section-title">Pilih desa</p>
+      <p class="section-title" id="list-title">Desa tersimpan</p>
       <input
         id="search"
         type="search"
@@ -339,35 +339,9 @@
         var STORAGE_KEY = "kasukretan.petugas.servers.v1";
         var ACTIVE_KEY = "kasukretan.petugas.activeServer.v1";
 
-        // Daftar desa bawaan: selalu tampil di pemilih (tidak tersimpan di HP, tidak bisa
-        // dihapus). Tambah/ubah desa di sini, lalu bangun ulang APK (npm run petugas:apk).
-        // Desa lain tetap bisa ditambahkan manual lewat formulir di atas.
-        var DEFAULTS = [
-          {
-            id: "bawaan-baluk",
-            name: "Desa Adat Baluk",
-            url: "https://baluk.vercel.app",
-            bawaan: true,
-          },
-          {
-            id: "bawaan-bbagung",
-            name: "Desa Adat BBAgung",
-            url: "https://bbagung.vercel.app",
-            bawaan: true,
-          },
-          {
-            id: "bawaan-kerthajaya",
-            name: "Desa Adat Kertha Jaya Pendem",
-            url: "https://kerthajaya.vercel.app",
-            bawaan: true,
-          },
-          {
-            id: "bawaan-tegalbadeng",
-            name: "Desa Adat Tegalbadeng Kauh",
-            url: "https://kasukretan-pwa.vercel.app",
-            bawaan: true,
-          },
-        ];
+        // Desa bawaan (opsional): selalu tampil, tidak tersimpan di HP, tidak bisa dihapus.
+        // Dibiarkan kosong: petugas mengisi nama dan alamat desanya sendiri sekali di awal.
+        var DEFAULTS = [];
 
         var nameInput = document.getElementById("server-name");
         var urlInput = document.getElementById("server-url");
@@ -376,6 +350,7 @@
         var listEl = document.getElementById("server-list");
         var emptyEl = document.getElementById("empty");
         var searchEl = document.getElementById("search");
+        var listTitleEl = document.getElementById("list-title");
         // Kolom cari baru muncul bila daftar cukup panjang untuk membingungkan.
         var SEARCH_MIN_ITEMS = 6;
         var saveBtn = document.getElementById("btn-save-open");
@@ -519,10 +494,10 @@
               })
             : all;
 
-          emptyEl.textContent = all.length
-            ? "Tidak ada desa yang cocok dengan pencarian."
-            : "Belum ada server. Tambahkan URL di atas.";
-          emptyEl.style.display = visible.length ? "none" : "block";
+          // Belum ada desa tersimpan: tampilkan hanya formulir.
+          listTitleEl.style.display = all.length ? "block" : "none";
+          emptyEl.textContent = "Tidak ada desa yang cocok dengan pencarian.";
+          emptyEl.style.display = visible.length || !all.length ? "none" : "block";
 
           visible.forEach(function (s) {
             var li = document.createElement("li");
@@ -581,7 +556,16 @@
             showError("URL tidak valid. Gunakan https://nama-proyek.vercel.app");
             return;
           }
+          var host = new URL(url).hostname;
+          if (!/\.vercel\.app$/i.test(host)) {
+            showError("Alamat harus berakhiran .vercel.app, contoh https://nama-desa.vercel.app");
+            return;
+          }
           var name = String(nameInput.value || "").trim();
+          if (!name) {
+            showError("Isi nama desa dulu.");
+            return;
+          }
           upsertServer(name, url);
           render();
           openServer(url);

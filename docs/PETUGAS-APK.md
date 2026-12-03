@@ -20,9 +20,9 @@ APK **tidak** mengunci satu database. Setiap desa punya proyek Vercel (+ Turso) 
 2. WebView membuka PWA desa itu (login & sesi terpisah per origin)
 3. Di layar login APK: **Ganti desa / server** kembali ke pemilih lokal
 
-Desa yang bisa dibuka dibatasi ke host di `allowNavigation` (`mobile/petugas/capacitor.config.ts`) dan daftar bawaan (`DEFAULTS` di `mobile/petugas/www/index.html`). **Menambah desa baru:** isi kedua tempat itu, lalu bangun ulang dan bagikan APK.
+Petugas mengisi **nama desa** dan **alamat aplikasi desa** (`https://nama-desa.vercel.app`) satu kali di layar awal. Setelah disimpan, APK langsung membuka halaman masuk desa itu pada pembukaan berikutnya. **Menambah desa baru tidak butuh APK baru**: cukup beri tahu petugas alamatnya. Pemilih hanya menerima alamat berakhiran `.vercel.app`; domain sendiri harus ditambahkan di `allowNavigation` (`mobile/petugas/capacitor.config.ts`) lalu APK dibangun ulang. `DEFAULTS` di `mobile/petugas/www/index.html` boleh diisi bila ingin daftar desa bawaan.
 
-Daftar server tambahan disimpan di penyimpanan lokal shell (`localStorage` origin Capacitor). Jangan arahkan dua desa ke satu URL/Vercel yang sama.
+Daftar server disimpan di penyimpanan lokal shell (`localStorage` origin Capacitor). Jangan arahkan dua desa ke satu URL/Vercel yang sama.
 
 Build tunggal-desa (tanpa pemilih), opsional:
 
