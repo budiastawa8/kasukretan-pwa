@@ -15,6 +15,8 @@ Untuk petugas lapangan. Aplikasi ini dipakai mencatat pembayaran dan mencetak st
 
 **Memperbarui:** pasang APK baru dengan cara yang sama. Tidak perlu menghapus yang lama, dan data tidak hilang.
 
+**Pernah memasang versi percobaan sebelumnya?** Kalau muncul pesan *"Aplikasi tidak diinstal karena paket ini bentrok dengan paket yang sudah ada"*, hapus aplikasi lama dulu: tekan lama ikon **Kasukretan Petugas**, pilih **Copot pemasangan**, lalu pasang APK ini. Cukup sekali; pembaruan berikutnya langsung menimpa. Data tidak hilang karena ada di server. Hanya printer yang perlu dipilih ulang. **Pastikan catatan pembayaran yang belum terkirim sudah tersinkron sebelum menghapus.**
+
 ## B. Pertama kali dibuka
 
 1. Pilih **desa Anda** dari daftar.
@@ -41,7 +43,7 @@ Setelah itu, cetak berikutnya tersambung otomatis. Cukup pastikan **printer meny
 | Printer tidak muncul di daftar | Pasangkan dulu di **Pengaturan Bluetooth** HP, lalu ketuk ikon Bluetooth lagi. |
 | Cetak terhenti di tengah | Matikan lalu nyalakan printer, ketuk Cetak lagi. |
 | "Aplikasi sudah usang" | Minta APK terbaru dari admin dan pasang. |
-| Tidak bisa pasang ("aplikasi tidak terpasang") | Hapus aplikasi lama dulu (jangan khawatir, data ada di server), lalu pasang lagi. |
+| "Bentrok dengan paket yang sudah ada" atau "aplikasi tidak terpasang" | Hapus aplikasi lama dulu (lihat catatan di bagian A), lalu pasang lagi. |
 | Izin tidak sengaja ditolak | **Pengaturan, lalu Aplikasi, lalu Kasukretan Petugas, lalu Izin**: nyalakan Kamera dan Perangkat sekitar. |
 
 **Bantuan:** hubungi admin desa, `[nama dan nomor WhatsApp admin]`.
