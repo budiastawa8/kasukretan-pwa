@@ -6,7 +6,6 @@ import {
   Printer,
   RotateCcw,
 } from "lucide-react";
-import { downloadBytes } from "../../lib/download-bytes";
 import { BackLink } from "../ui/BackLink";
 import { Button } from "../ui/Button";
 import "../../styles/pdf-preview.css";
@@ -72,9 +71,15 @@ export function PdfPreviewView({
     if (!pdfUrl) return;
     setSaving(true);
     try {
-      const res = await fetch(pdfUrl);
-      const buf = new Uint8Array(await res.arrayBuffer());
-      await downloadBytes(buf, filename, "application/pdf");
+      // Jangan fetch(blob:) — diblokir CSP `connect-src 'self'` di produksi ("Failed to fetch").
+      // Unduh langsung lewat anchor ke blob URL yang sudah ada.
+      const anchor = document.createElement("a");
+      anchor.href = pdfUrl;
+      anchor.download = filename;
+      anchor.rel = "noopener";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
     } catch (e) {
       void appAlert(e instanceof Error ? e.message : String(e));
     } finally {
