@@ -11,6 +11,7 @@ import {
 } from "../../lib/services/krama-portal";
 import { isStaffApiReady } from "../../lib/staff-api";
 import { appConfirm } from "../ui/AppDialogHost";
+import { PortalLinkSalin } from "../portal/PortalLinkSalin";
 
 export function PortalBulkPinPanel() {
   const staffDb = isStaffApiReady();
@@ -83,6 +84,7 @@ export function PortalBulkPinPanel() {
         <code className="text-[10px]">/portal/login</code> dengan nomor kartu (atau scan QR) + PIN
         ini. PIN per krama di detail krama tetap bisa dipakai untuk pengecualian.
       </p>
+      <PortalLinkSalin />
       <p className="text-[11px] text-muted">
         Krama aktif: <strong>{activeCount}</strong> · sudah punya PIN portal:{" "}
         <strong>{configuredCount}</strong>

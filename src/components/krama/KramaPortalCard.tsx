@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { settingsPath } from "../../lib/settings-routes";
 import { Button } from "../ui/Button";
 import { Input, Label } from "../ui/Input";
+import { PortalLinkSalin } from "../portal/PortalLinkSalin";
 
 type Props = {
   kramaId: string;
@@ -112,6 +113,7 @@ export function KramaPortalCard({ kramaId, nomorKartu, statusKrama }: Props) {
         </Link>
         .
       </p>
+      <PortalLinkSalin />
 
       {!staffDb && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 mb-3 flex gap-2">
