@@ -20,6 +20,7 @@ import {
   statusIlikitaEfektif,
 } from "../lib/status-ilikita";
 import { isPemasihAkanHabis, PEMASIH_PERINGATAN_HARI } from "../lib/pemasih-perhatian";
+import { KramaRingkasanCard } from "../components/krama/KramaRingkasanCard";
 import { KramaPrintPreviewView } from "../components/krama/KramaPrintPreviewView";
 import { PemasihPerpanjangDialog } from "../components/krama/PemasihPerpanjangDialog";
 import { useAuth } from "../context/AuthContext";
@@ -191,6 +192,7 @@ export function KramaDetailPage() {
           onSuccess={load}
         />
       )}
+      <KramaRingkasanCard krama={krama} />
       <KramaPrintPreviewView krama={krama} />
       <KramaPortalCard
         kramaId={krama.id}

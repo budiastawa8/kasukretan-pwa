@@ -581,12 +581,12 @@ export function KramaPemasihListPage() {
                     )}
                     <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-copper-100 pt-2">
                       <IconLink
-                        to={`/krama-pemasih/${r.id}/cetak`}
+                        to={`/krama-pemasih/${r.id}`}
                         icon={Eye}
                         variant="secondary"
                         className="h-10 justify-center text-xs"
                       >
-                        Pratinjau PDF
+                        Lihat detail
                       </IconLink>
                       {canEdit ? (
                         <IconLink
@@ -759,12 +759,12 @@ export function KramaPemasihListPage() {
                       <td>
                         <div className="flex flex-wrap items-center gap-0.5">
                           <IconLink
-                            to={`/krama-pemasih/${r.id}/cetak`}
+                            to={`/krama-pemasih/${r.id}`}
                             icon={Eye}
                             iconOnly
                             variant="ghost"
-                            title="Pratinjau PDF"
-                            aria-label="Pratinjau PDF"
+                            title="Lihat detail"
+                            aria-label="Lihat detail"
                           />
                           {canEdit && (
                             <IconLink
