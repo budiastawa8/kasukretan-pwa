@@ -16,6 +16,14 @@ E:\Backup Kasukretan\
 - Berkas `.db` adalah database biasa: bisa langsung dipakai di **Pengaturan → Database → Restore database**.
 - Berkas berisi data pribadi krama — simpan folder ini seperti dokumen penting. Agar aman bila komputer rusak, arahkan `folder` ke folder Google Drive / OneDrive di komputer ini.
 
+### Mode satu berkas (hemat ruang)
+
+Tambahkan `"satuBerkas": true` di `scripts\backup-lokal.local.json`. Setiap desa hanya punya satu berkas, `<folder>\<desa>\<desa>.db`, yang **ditimpa** tiap hari. Folder `harian`/`mingguan`/`bulanan` tidak dibuat lagi dan rotasi dilewati. Berkas lama baru diganti setelah salinan baru lolos pemeriksaan, jadi backup yang gagal tidak merusak yang sudah ada. Konsekuensinya, tidak ada riwayat: data yang salah dan sudah ter-backup tidak bisa dikembalikan ke hari sebelumnya.
+
+### Panel Backup (cara termudah)
+
+Klik dua kali **`Panel Backup.bat`** di folder proyek (atau `npm run panel-backup`). Browser terbuka di `http://127.0.0.1:4310` — hanya bisa diakses dari komputer ini. Dari sana: lihat status tiap desa, **Backup sekarang**, buka folder backup, pasang/matikan jadwal harian (Task Scheduler "Kasukretan Backup Harian"), serta tambah desa dan ubah folder/mode hemat ruang tanpa mengedit berkas. Token database disimpan di `scripts\backup-lokal.local.json` dan tidak pernah dikirim ke browser. Biarkan jendela hitam terbuka selama panel dipakai; backup terjadwal tetap jalan walau panel ditutup.
+
 ### Cek apakah backup berjalan
 
 Buka `E:\Backup Kasukretan\backup.log`. Baris terakhir harus `SELESAI tanpa kesalahan` dengan tanggal hari ini atau kemarin. `GAGAL <desa>` berarti desa itu tidak ter-backup (biasanya token database kedaluwarsa atau internet putus).

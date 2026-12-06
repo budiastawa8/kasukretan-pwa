@@ -21,6 +21,7 @@
     "backup": "tsx scripts/backup-desa.ts",
     "backup:buka": "tsx scripts/backup-buka.ts",
     "backup:lokal": "tsx scripts/backup-lokal.ts",
+    "panel-backup": "tsx scripts/panel-backup.ts",
     "jwt:secret": "node -e \"console.log(require('node:crypto').randomBytes(48).toString('base64url'))\"",
     "deploy:vercel": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/vercel-deploy.ps1",
     "deploy:vercel:panel": "powershell -NoProfile -ExecutionPolicy Bypass -STA -File ./scripts/vercel-deploy-panel.ps1",

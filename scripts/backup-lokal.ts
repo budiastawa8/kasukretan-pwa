@@ -15,11 +15,16 @@
  * `env` menunjuk berkas .env berisi TURSO_DATABASE_URL & TURSO_AUTH_TOKEN; atau isi
  * `url` + `token` langsung.
  *
- * Hasil: <folder>/harian|mingguan|bulanan/<desa>/<desa>-YYYY-MM-DD.db (berkas SQLite
+ * Mode satu berkas: tambahkan `"satuBerkas": true` di config. Setiap desa hanya punya
+ * <folder>/<desa>/<desa>.db yang ditimpa tiap hari (tanpa harian/mingguan/bulanan), agar
+ * penyimpanan tidak membengkak. Berkas lama baru diganti setelah salinan baru lolos
+ * pemeriksaan, jadi backup yang gagal tidak merusak yang sudah ada.
+ *
+ * Hasil (mode biasa): <folder>/harian|mingguan|bulanan/<desa>/<desa>-YYYY-MM-DD.db (berkas SQLite
  * biasa, bisa langsung di-restore dari aplikasi). Salinan lama dihapus otomatis:
  * harian > 7 hari, mingguan > 35 hari, bulanan > 366 hari. Catatan di <folder>/backup.log.
  */
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { backupKeys, slugDesa } from "./lib/backup-crypto.js";
 import { hapusBerkas, pesanAman, salinDatabaseKeBerkas } from "./lib/backup-salin.js";
@@ -31,7 +36,7 @@ const CONFIG = resolve(
 const SIMPAN_HARI: Record<string, number> = { harian: 7, mingguan: 35, bulanan: 366 };
 
 type DesaEntry = { desa: string; env?: string; url?: string; token?: string };
-type Config = { folder: string; desa: DesaEntry[] };
+type Config = { folder: string; desa: DesaEntry[]; satuBerkas?: boolean };
 
 function baca(path: string): string {
   return readFileSync(path, "utf8").replace(/^\uFEFF/, "");
@@ -109,10 +114,21 @@ try {
     const t0 = Date.now();
     try {
       const { url, token } = kredensial(d);
-      const keys = backupKeys(nama, now, ".db");
+      const keys = cfg.satuBerkas ? [join(nama, `${nama}.db`)] : backupKeys(nama, now, ".db");
       const utama = join(cfg.folder, keys[0]);
       mkdirSync(dirname(utama), { recursive: true });
-      await salinDatabaseKeBerkas(url, token, utama);
+      if (cfg.satuBerkas) {
+        // Tulis ke berkas sementara dulu; yang lama diganti hanya bila salinan baru sukses.
+        const sementara = `${utama}.baru`;
+        try {
+          await salinDatabaseKeBerkas(url, token, sementara);
+          renameSync(sementara, utama);
+        } finally {
+          hapusBerkas(sementara);
+        }
+      } else {
+        await salinDatabaseKeBerkas(url, token, utama);
+      }
       for (const k of keys.slice(1)) {
         mkdirSync(dirname(join(cfg.folder, k)), { recursive: true });
         copyFileSync(utama, join(cfg.folder, k));
@@ -124,7 +140,7 @@ try {
       log(`GAGAL ${nama}: ${pesanAman(err)}`);
     }
   }
-  log(`rotasi: ${rotasi(cfg.folder, now)} salinan lama dihapus`);
+  if (!cfg.satuBerkas) log(`rotasi: ${rotasi(cfg.folder, now)} salinan lama dihapus`);
   log(gagal ? `SELESAI dengan ${gagal} desa gagal` : "SELESAI tanpa kesalahan");
 } catch (err) {
   gagal++;
