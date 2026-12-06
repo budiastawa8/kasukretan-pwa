@@ -13,6 +13,10 @@ export type PemasukanPosInput = {
 
 export async function listTransaksiPemasukan(params?: {
   akunKeuanganId?: string;
+  /** Beberapa akun sekaligus (mis. semua sub-akun satu kelompok dana). */
+  akunKeuanganIds?: string[];
+  dari?: string;
+  sampai?: string;
   limit?: number;
 }): Promise<TransaksiPemasukanRow[]> {
   const db = await getDb();
@@ -32,6 +36,19 @@ export async function listTransaksiPemasukan(params?: {
   if (params?.akunKeuanganId) {
     sql += ` AND t.akun_keuangan_id = ?`;
     args.push(params.akunKeuanganId);
+  }
+  if (params?.akunKeuanganIds) {
+    if (params.akunKeuanganIds.length === 0) return [];
+    sql += ` AND t.akun_keuangan_id IN (${params.akunKeuanganIds.map(() => '?').join(', ')})`;
+    args.push(...params.akunKeuanganIds);
+  }
+  if (params?.dari) {
+    sql += ` AND t.tanggal >= ?`;
+    args.push(params.dari);
+  }
+  if (params?.sampai) {
+    sql += ` AND t.tanggal <= ?`;
+    args.push(params.sampai);
   }
   sql += ` ORDER BY t.tanggal DESC, t.created_at DESC`;
   if (params?.limit && params.limit > 0) {

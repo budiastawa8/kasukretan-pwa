@@ -12,6 +12,13 @@ export function matchesNeedle(haystack: string | null | undefined, needle: strin
   return (haystack ?? "").toLowerCase().includes(needle);
 }
 
+export type KeuanganRiwayatFilter = {
+  /** undefined = semua akun. */
+  akunIds?: string[];
+  dari?: string;
+  sampai?: string;
+};
+
 /** Data & aksi bersama halaman Keuangan yang dibutuhkan tab Transfer/Pemasukan/Pengeluaran. */
 export type KeuanganTabDeps = {
   akun: AkunKeuanganRow[];
@@ -19,6 +26,8 @@ export type KeuanganTabDeps = {
   canEdit: boolean;
   userId: string | undefined;
   setError: (message: string) => void;
+  /** Filter dari tab Semua Transaksi (akun + periode); kosong = tanpa filter. */
+  filter: KeuanganRiwayatFilter;
   /** Muat ulang buku kas + ringkasan saldo setelah data berubah. */
   refreshSaldo: () => Promise<unknown>;
 };

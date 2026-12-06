@@ -8,6 +8,10 @@ import { getSaldoAkun } from "./buku-kas";
 
 export async function listTransaksiTransfer(params?: {
   akunKeuanganId?: string;
+  /** Transfer yang asal atau tujuannya salah satu akun ini. */
+  akunKeuanganIds?: string[];
+  dari?: string;
+  sampai?: string;
   limit?: number;
 }): Promise<TransaksiTransferRow[]> {
   const db = await getDb();
@@ -26,6 +30,20 @@ export async function listTransaksiTransfer(params?: {
   if (params?.akunKeuanganId) {
     sql += ` AND (t.akun_asal_id = ? OR t.akun_tujuan_id = ?)`;
     args.push(params.akunKeuanganId, params.akunKeuanganId);
+  }
+  if (params?.akunKeuanganIds) {
+    if (params.akunKeuanganIds.length === 0) return [];
+    const ph = params.akunKeuanganIds.map(() => '?').join(', ');
+    sql += ` AND (t.akun_asal_id IN (${ph}) OR t.akun_tujuan_id IN (${ph}))`;
+    args.push(...params.akunKeuanganIds, ...params.akunKeuanganIds);
+  }
+  if (params?.dari) {
+    sql += ` AND t.tanggal >= ?`;
+    args.push(params.dari);
+  }
+  if (params?.sampai) {
+    sql += ` AND t.tanggal <= ?`;
+    args.push(params.sampai);
   }
   sql += ` ORDER BY t.tanggal DESC, t.created_at DESC`;
   if (params?.limit && params.limit > 0) {

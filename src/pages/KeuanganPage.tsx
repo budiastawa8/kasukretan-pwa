@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { scrollAppMainToTop } from "../lib/scroll-main";
 import { ArrowDownCircle, ArrowLeftRight, ArrowUpCircle, BookOpen, HandCoins, Wallet } from "lucide-react";
 import { WARNA_TAB } from "../components/keuangan/keuangan-warna";
-import { isAkunKelompokRow, listAkunKeuanganHierarkis } from "../lib/services/akun-keuangan";
+import { isAkunKelompokRow, listAkunKeuanganHierarkis, resolveAkunDisplayNama } from "../lib/services/akun-keuangan";
 import {
   filterAkunTanpaDanaTimBantuanTersembunyi,
   isDanaTimBantuanPembukuanDisembunyikan,
@@ -13,12 +13,12 @@ import {
 import { listPosBiaya } from "../lib/services/pos-biaya";
 import { listPosPemasukan } from "../lib/services/pos-pemasukan";
 import type { AkunKeuanganRow, PosBiayaRow, PosPemasukanRow } from "../lib/types";
-import { cn } from "../lib/utils";
+import { cn, formatTanggalLahir } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import { canEditKeuangan } from "../lib/auth-roles";
 import { BukuKasSaldoRingkasan } from "../components/keuangan/BukuKasSaldoRingkasan";
 import { SetoranPanel } from "../components/keuangan/SetoranPanel";
-import { KeuanganBukuKasTab, useBukuKas } from "../components/keuangan/KeuanganBukuKasTab";
+import { AKUN_SEMUA, KeuanganBukuKasTab, useBukuKas } from "../components/keuangan/KeuanganBukuKasTab";
 import {
   KeuanganTransferHapusDialog,
   KeuanganTransferTab,
@@ -34,7 +34,7 @@ import {
   KeuanganPengeluaranTab,
   usePengeluaranTab,
 } from "../components/keuangan/KeuanganPengeluaranTab";
-import type { KeuanganTabDeps } from "../components/keuangan/keuangan-shared";
+import type { KeuanganRiwayatFilter, KeuanganTabDeps } from "../components/keuangan/keuangan-shared";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 
 type Tab = "buku-kas" | "setoran" | "transfer" | "pemasukan" | "pengeluaran";
@@ -140,7 +140,30 @@ export function KeuanganPage() {
     [loadBukuKas, loadRingkasanSaldo]
   );
 
+  // Akun + periode yang dipilih di tab Semua Transaksi berlaku juga untuk riwayat
+  // di tab Transfer / Pemasukan / Pengeluaran.
+  const filterRiwayat = useMemo<KeuanganRiwayatFilter>(() => {
+    const dari = bukuKas.dari || undefined;
+    const sampai = bukuKas.sampai || undefined;
+    if (bukuKas.akunId === AKUN_SEMUA) return { dari, sampai };
+    const dipilih = akun.find((a) => a.id === bukuKas.akunId);
+    if (!dipilih) return { dari, sampai };
+    const akunIds = isAkunKelompokRow(dipilih)
+      ? akun.filter((a) => a.parent_akun_id === dipilih.id).map((a) => a.id)
+      : [dipilih.id];
+    return { akunIds, dari, sampai };
+  }, [akun, bukuKas.akunId, bukuKas.dari, bukuKas.sampai]);
+  const labelFilterAkun =
+    bukuKas.akunId === AKUN_SEMUA
+      ? ""
+      : (() => {
+          const a = akun.find((x) => x.id === bukuKas.akunId);
+          return a ? resolveAkunDisplayNama(a, akun) : "";
+        })();
+  const filterAktif = Boolean(labelFilterAkun || bukuKas.dari || bukuKas.sampai);
+
   const tabDeps: KeuanganTabDeps = {
+    filter: filterRiwayat,
     akun,
     akunTransaksional,
     canEdit,
@@ -176,7 +199,7 @@ export function KeuanganPage() {
             Keuangan
           </h1>
           <p className="text-xs sm:text-sm text-muted mt-0.5">
-            Buku kas, setoran petugas, transfer, pemasukan, dan pengeluaran.
+            Semua transaksi, setoran petugas, transfer, pemasukan, dan pengeluaran.
           </p>
         </div>
         <Link
@@ -199,7 +222,7 @@ export function KeuanganPage() {
       <div className="flex gap-1 p-0.5 rounded-md bg-copper-100/80 border border-copper-200 w-full sm:w-fit overflow-x-auto app-scroll-x">
         {(
           [
-            ["buku-kas", "Buku Kas"],
+            ["buku-kas", "Semua Transaksi"],
             ["setoran", "Setoran"],
             ["transfer", "Transfer"],
             ["pemasukan", "Pemasukan"],
@@ -230,6 +253,41 @@ export function KeuanganPage() {
       </div>
 
       {error && <p className="text-xs text-red-700">{error}</p>}
+
+      {filterAktif && (tab === "transfer" || tab === "pemasukan" || tab === "pengeluaran") && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-copper-200 bg-copper-50 px-3 py-2 text-xs text-copper-900">
+          <span>
+            Riwayat difilter:
+            {labelFilterAkun && (
+              <>
+                {" "}
+                akun <strong>{labelFilterAkun}</strong>
+              </>
+            )}
+            {(bukuKas.dari || bukuKas.sampai) && (
+              <>
+                {" "}
+                · periode{" "}
+                <strong>
+                  {bukuKas.dari ? formatTanggalLahir(bukuKas.dari) : "awal"} –{" "}
+                  {bukuKas.sampai ? formatTanggalLahir(bukuKas.sampai) : "sekarang"}
+                </strong>
+              </>
+            )}
+          </span>
+          <button
+            type="button"
+            className="font-medium underline hover:no-underline"
+            onClick={() => {
+              bukuKas.setAkunId(AKUN_SEMUA);
+              bukuKas.setDari("");
+              bukuKas.setSampai("");
+            }}
+          >
+            Tampilkan semua
+          </button>
+        </div>
+      )}
 
       {tab === "buku-kas" && (
         <KeuanganBukuKasTab

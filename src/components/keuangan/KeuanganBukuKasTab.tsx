@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatRupiah } from "../../lib/dudukan-hitung";
 import { clampPage, LIST_PAGE_SIZE, paginateSlice } from "../../lib/pagination";
-import { resolveAkunDisplayNama } from "../../lib/services/akun-keuangan";
-import { loadBukuKasForAkun } from "../../lib/services/buku-kas";
+import { isAkunKelompokRow, resolveAkunDisplayNama } from "../../lib/services/akun-keuangan";
+import { loadBukuKasForAkun, loadBukuKasSemuaAkun } from "../../lib/services/buku-kas";
 import type { AkunKeuanganRow, BukuKasBaris } from "../../lib/types";
 import { cn, formatTanggalLahir } from "../../lib/utils";
 import { Button } from "../ui/Button";
@@ -36,9 +36,36 @@ function JenisBadge({ jenis, className }: { jenis: BukuKasJenisTransaksi; classN
   );
 }
 
-/** State & pemuatan Buku Kas. Akun terpilih juga dipakai ringkasan saldo di KeuanganPage. */
+/** Nilai pilihan akun untuk menampilkan transaksi semua akun sekaligus. */
+export const AKUN_SEMUA = "semua";
+
+export type FilterJenisTransaksi =
+  | ""
+  | "transfer"
+  | "pemasukan_lain"
+  | "pengeluaran"
+  | "paturunan"
+  | "dudukan";
+
+const FILTER_JENIS_OPSI: { value: FilterJenisTransaksi; label: string }[] = [
+  { value: "", label: "Semua jenis" },
+  { value: "transfer", label: "Transfer" },
+  { value: "pemasukan_lain", label: "Pemasukan" },
+  { value: "pengeluaran", label: "Pengeluaran" },
+  { value: "paturunan", label: "Paturunan" },
+  { value: "dudukan", label: "Dudukan" },
+];
+
+function cocokJenis(jenis: BukuKasJenisTransaksi, filter: FilterJenisTransaksi): boolean {
+  if (!filter) return true;
+  if (filter === "transfer") return jenis === "transfer_masuk" || jenis === "transfer_keluar";
+  return jenis === filter;
+}
+
+/** State & pemuatan Semua Transaksi (buku kas). Akun terpilih juga dipakai ringkasan saldo di KeuanganPage. */
 export function useBukuKas(akun: AkunKeuanganRow[], setError: (message: string) => void) {
-  const [akunId, setAkunId] = useState("");
+  const [akunId, setAkunId] = useState(AKUN_SEMUA);
+  const [filterJenis, setFilterJenis] = useState<FilterJenisTransaksi>("");
   const [dari, setDari] = useState("");
   const [sampai, setSampai] = useState("");
   const [bukuKasQ, setBukuKasQ] = useState("");
@@ -49,38 +76,50 @@ export function useBukuKas(akun: AkunKeuanganRow[], setError: (message: string) 
   const [bukuKasPageSize, setBukuKasPageSize] = useState(LIST_PAGE_SIZE);
   const [loading, setLoading] = useState(false);
 
-  // Akun bawaan setelah daftar akun dimuat.
-  useEffect(() => {
-    const first = akun[0];
-    if (first) setAkunId((prev) => prev || first.id);
-  }, [akun]);
-
+  const loadSeq = useRef(0);
   const loadBukuKas = useCallback(async () => {
     if (!akunId) return;
+    // Tunggu daftar akun siap agar "semua akun" tidak dimuat kosong.
+    if (akunId === AKUN_SEMUA && akun.length === 0) return;
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError("");
     try {
-      const r = await loadBukuKasForAkun({
-        akunKeuanganId: akunId,
-        dari: dari || undefined,
-        sampai: sampai || undefined,
-      });
+      const r =
+        akunId === AKUN_SEMUA
+          ? await loadBukuKasSemuaAkun({
+              akunIds: akun.filter((a) => !isAkunKelompokRow(a)).map((a) => a.id),
+              labelAkun: Object.fromEntries(
+                akun.map((a) => [a.id, resolveAkunDisplayNama(a, akun)])
+              ),
+              dari: dari || undefined,
+              sampai: sampai || undefined,
+            })
+          : await loadBukuKasForAkun({
+              akunKeuanganId: akunId,
+              dari: dari || undefined,
+              sampai: sampai || undefined,
+            });
+      // Buang hasil usang bila akun/periode sudah diganti.
+      if (seq !== loadSeq.current) return;
       setSaldoAwal(r.saldo_awal);
       setSaldoAkhir(r.saldo_akhir);
       setBaris(r.baris);
       setBukuKasPage(1);
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setError(String(e));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [akunId, dari, sampai, setError]);
+  }, [akunId, akun, dari, sampai, setError]);
 
   const filteredBaris = useMemo(() => {
     const needle = bukuKasQ.trim().toLowerCase();
-    if (!needle) return baris;
-    return baris.filter((b) => matchesNeedle(b.uraian, needle));
-  }, [baris, bukuKasQ]);
+    return baris.filter(
+      (b) => cocokJenis(b.jenis, filterJenis) && (!needle || matchesNeedle(b.uraian, needle))
+    );
+  }, [baris, bukuKasQ, filterJenis]);
 
   const bukuKasSafePage = useMemo(
     () => clampPage(bukuKasPage, filteredBaris.length, bukuKasPageSize),
@@ -93,7 +132,7 @@ export function useBukuKas(akun: AkunKeuanganRow[], setError: (message: string) 
 
   useEffect(() => {
     setBukuKasPage(1);
-  }, [bukuKasQ]);
+  }, [bukuKasQ, filterJenis]);
 
   useEffect(() => {
     if (bukuKasPage !== bukuKasSafePage) setBukuKasPage(bukuKasSafePage);
@@ -102,6 +141,8 @@ export function useBukuKas(akun: AkunKeuanganRow[], setError: (message: string) 
   return {
     akunId,
     setAkunId,
+    filterJenis,
+    setFilterJenis,
     dari,
     setDari,
     sampai,
@@ -139,6 +180,8 @@ export function KeuanganBukuKasTab({
   const {
     akunId,
     setAkunId,
+    filterJenis,
+    setFilterJenis,
     dari,
     setDari,
     sampai,
@@ -158,14 +201,28 @@ export function KeuanganBukuKasTab({
   } = model;
 
   return (
-    <Card title="Buku Kas" className={cn(WARNA_TAB["buku-kas"].cardAccent, LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
+    <Card title="Semua Transaksi" className={cn(WARNA_TAB["buku-kas"].cardAccent, LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
       <div className="flex flex-col gap-2 mb-3 sm:flex-row sm:flex-wrap sm:gap-3 sm:items-end">
         <div className="w-full sm:min-w-[12rem] sm:w-auto">
           <Label className="text-[11px]">Akun</Label>
           <Select value={akunId} onChange={(e) => setAkunId(e.target.value)}>
+            <option value={AKUN_SEMUA}>Semua akun</option>
             {akun.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.parent_akun_id ? `  ${resolveAkunDisplayNama(a, akun)}` : resolveAkunDisplayNama(a, akun)}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="w-full sm:w-auto">
+          <Label className="text-[11px]">Jenis</Label>
+          <Select
+            value={filterJenis}
+            onChange={(e) => setFilterJenis(e.target.value as FilterJenisTransaksi)}
+          >
+            {FILTER_JENIS_OPSI.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </Select>
@@ -205,7 +262,7 @@ export function KeuanganBukuKasTab({
         <span>
           Saldo akhir: <strong>{formatRupiah(saldoAkhir)}</strong>
         </span>
-        {bukuKasQ.trim() && (
+        {(bukuKasQ.trim() || filterJenis) && (
           <span className="text-muted">
             Hasil cari: <strong>{filteredBaris.length}</strong> / {baris.length}
           </span>
@@ -217,7 +274,7 @@ export function KeuanganBukuKasTab({
             <li className="py-6 text-center text-xs text-muted">
               {loading
                 ? "Memuat…"
-                : bukuKasQ.trim()
+                : bukuKasQ.trim() || filterJenis
                   ? "Tidak ada transaksi yang cocok dengan pencarian."
                   : "Belum ada transaksi."}
             </li>
@@ -274,7 +331,7 @@ export function KeuanganBukuKasTab({
                   <td colSpan={5} className="py-4 text-center text-muted text-xs">
                     {loading
                       ? "Memuat…"
-                      : bukuKasQ.trim()
+                      : bukuKasQ.trim() || filterJenis
                         ? "Tidak ada transaksi yang cocok dengan pencarian."
                         : "Belum ada transaksi."}
                   </td>

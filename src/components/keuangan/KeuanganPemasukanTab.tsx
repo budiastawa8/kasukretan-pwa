@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { normalizeTanggalIsoForInput } from "../../lib/date-iso";
 import { formatRupiah } from "../../lib/dudukan-hitung";
@@ -43,7 +43,8 @@ function emptyPosMasukBaris(): PosMasukBaris {
 
 /** State & aksi tab Pemasukan (dipanggil di KeuanganPage agar isian form bertahan antar tab). */
 export function usePemasukanTab(deps: KeuanganTabDeps) {
-  const { akunTransaksional, canEdit, userId, setError, refreshSaldo } = deps;
+  const { akunTransaksional, canEdit, userId, setError, refreshSaldo, filter } = deps;
+  const filterKey = `${filter.akunIds?.join(",") ?? "*"}|${filter.dari ?? ""}|${filter.sampai ?? ""}`;
   const [riwayatMasuk, setRiwayatMasuk] = useState<TransaksiPemasukanRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [pmQ, setPmQ] = useState("");
@@ -63,16 +64,27 @@ export function usePemasukanTab(deps: KeuanganTabDeps) {
     if (first) setPmAkunId((prev) => prev || first.id);
   }, [akunTransaksional]);
 
+  const loadSeq = useRef(0);
   const loadPemasukan = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
-      setRiwayatMasuk(await listTransaksiPemasukan({ limit: 50 }));
+      const terfilter = Boolean(filter.akunIds || filter.dari || filter.sampai);
+      const rows = await listTransaksiPemasukan({
+        akunKeuanganIds: filter.akunIds,
+        dari: filter.dari,
+        sampai: filter.sampai,
+        limit: terfilter ? undefined : 50,
+      });
+      if (seq !== loadSeq.current) return;
+      setRiwayatMasuk(rows);
     } catch (e) {
       setError(String(e));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [setError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setError, filterKey]);
 
   const filteredRiwayatMasuk = useMemo(() => {
     const needle = pmQ.trim().toLowerCase();

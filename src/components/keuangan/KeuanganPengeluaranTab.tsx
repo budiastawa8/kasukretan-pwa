@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { normalizeTanggalIsoForInput } from "../../lib/date-iso";
 import { formatRupiah } from "../../lib/dudukan-hitung";
@@ -47,7 +47,8 @@ function emptyPosBaris(): PosBaris {
 
 /** State & aksi tab Pengeluaran (dipanggil di KeuanganPage agar isian form bertahan antar tab). */
 export function usePengeluaranTab(deps: KeuanganTabDeps, posBiaya: PosBiayaRow[]) {
-  const { akun, akunTransaksional, canEdit, userId, setError, refreshSaldo } = deps;
+  const { akun, akunTransaksional, canEdit, userId, setError, refreshSaldo, filter } = deps;
+  const filterKey = `${filter.akunIds?.join(",") ?? "*"}|${filter.dari ?? ""}|${filter.sampai ?? ""}`;
   const [riwayatKeluar, setRiwayatKeluar] = useState<TransaksiPengeluaranRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [pgQ, setPgQ] = useState("");
@@ -70,17 +71,26 @@ export function usePengeluaranTab(deps: KeuanganTabDeps, posBiaya: PosBiayaRow[]
     if (first) setPgAkunId((prev) => prev || first.id);
   }, [akunTransaksional]);
 
+  const loadSeq = useRef(0);
   const loadPengeluaran = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
-      setRiwayatKeluar(await listTransaksiPengeluaran());
+      const rows = await listTransaksiPengeluaran({
+        akunKeuanganIds: filter.akunIds,
+        dari: filter.dari,
+        sampai: filter.sampai,
+      });
+      if (seq !== loadSeq.current) return;
+      setRiwayatKeluar(rows);
       setPengeluaranPage(1);
     } catch (e) {
       setError(String(e));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [setError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setError, filterKey]);
 
   const filteredRiwayatKeluar = useMemo(() => {
     const needle = pgQ.trim().toLowerCase();

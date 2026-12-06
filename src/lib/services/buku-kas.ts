@@ -434,27 +434,63 @@ export async function listBukuKasKelompok(params: {
     return { saldo_awal: 0, baris: [], saldo_akhir: 0 };
   }
 
-  const parts = await Promise.all(
-    subIds.map((id) =>
-      listBukuKas({ akunKeuanganId: id, dari: params.dari, sampai: params.sampai })
-    )
-  );
-
-  const kelompok = await getAkunKeuangan(params.kelompokId);
+  const [parts, kelompok, akunList] = await Promise.all([
+    Promise.all(
+      subIds.map((id) =>
+        listBukuKas({ akunKeuanganId: id, dari: params.dari, sampai: params.sampai })
+      )
+    ),
+    getAkunKeuangan(params.kelompokId),
+    Promise.all(subIds.map((id) => getAkunKeuangan(id))),
+  ]);
   const kelompokNama = kelompok?.nama?.trim() ?? "";
-
-  let allBaris: BukuKasBaris[] = [];
-  for (let i = 0; i < subIds.length; i++) {
-    const akun = await getAkunKeuangan(subIds[i]);
-    const tag = akun
+  const tags = akunList.map((akun) =>
+    akun
       ? kelompokNama
         ? formatSubAkunKelompokNama(kelompokNama, akun.nama)
         : akun.nama.trim()
-      : "";
+      : ""
+  );
+  return gabungBukuKasAkun(subIds, parts, tags);
+}
+
+/**
+ * Semua transaksi dari banyak akun sekaligus (tab "Semua Transaksi" di Keuangan).
+ * `labelAkun` memberi tag `[nama akun]` di depan uraian tiap baris.
+ */
+export async function loadBukuKasSemuaAkun(params: {
+  akunIds: string[];
+  labelAkun: Record<string, string>;
+  dari?: string;
+  sampai?: string;
+}): Promise<{ saldo_awal: number; baris: BukuKasBaris[]; saldo_akhir: number }> {
+  if (params.akunIds.length === 0) {
+    return { saldo_awal: 0, baris: [], saldo_akhir: 0 };
+  }
+  const parts = await Promise.all(
+    params.akunIds.map((id) =>
+      listBukuKas({ akunKeuanganId: id, dari: params.dari, sampai: params.sampai })
+    )
+  );
+  return gabungBukuKasAkun(
+    params.akunIds,
+    parts,
+    params.akunIds.map((id) => params.labelAkun[id] ?? "")
+  );
+}
+
+function gabungBukuKasAkun(
+  ids: string[],
+  parts: { saldo_awal: number; baris: BukuKasBaris[] }[],
+  tags: string[]
+): { saldo_awal: number; baris: BukuKasBaris[]; saldo_akhir: number } {
+  const allBaris: BukuKasBaris[] = [];
+  for (let i = 0; i < ids.length; i++) {
+    const tag = tags[i];
     for (const b of parts[i].baris) {
       allBaris.push({
         ...b,
-        id: `${subIds[i]}-${b.id}`,
+        id: `${ids[i]}-${b.id}`,
         uraian: tag ? `[${tag}] ${b.uraian}` : b.uraian,
         saldo_berjalan: undefined,
       });

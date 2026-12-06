@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { normalizeTanggalIsoForInput } from "../../lib/date-iso";
 import { formatRupiah } from "../../lib/dudukan-hitung";
@@ -35,7 +35,8 @@ import { WARNA_TAB } from "./keuangan-warna";
  * `saldoDeps`: nilai yang bila berubah memicu muat ulang saldo akun asal.
  */
 export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unknown, unknown]) {
-  const { akun, akunTransaksional, canEdit, userId, setError, refreshSaldo } = deps;
+  const { akun, akunTransaksional, canEdit, userId, setError, refreshSaldo, filter } = deps;
+  const filterKey = `${filter.akunIds?.join(",") ?? "*"}|${filter.dari ?? ""}|${filter.sampai ?? ""}`;
   const [riwayatTransfer, setRiwayatTransfer] = useState<TransaksiTransferRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [trfQ, setTrfQ] = useState("");
@@ -60,16 +61,27 @@ export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unkno
     setTrfTujuanId((prev) => prev || (second ?? first).id);
   }, [akunTransaksional]);
 
+  const loadSeq = useRef(0);
   const loadTransfer = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
-      setRiwayatTransfer(await listTransaksiTransfer({ limit: 50 }));
+      const terfilter = Boolean(filter.akunIds || filter.dari || filter.sampai);
+      const rows = await listTransaksiTransfer({
+        akunKeuanganIds: filter.akunIds,
+        dari: filter.dari,
+        sampai: filter.sampai,
+        limit: terfilter ? undefined : 50,
+      });
+      if (seq !== loadSeq.current) return;
+      setRiwayatTransfer(rows);
     } catch (e) {
       setError(String(e));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [setError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setError, filterKey]);
 
   const [saldoDep1, saldoDep2] = saldoDeps;
   useEffect(() => {
