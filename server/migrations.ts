@@ -292,10 +292,26 @@ async function paritasSkemaDesktop(db: MigrationDb): Promise<void> {
   for (const idx of indexes) await db.execute(`CREATE INDEX IF NOT EXISTS ${idx}`);
 }
 
+/**
+ * Indeks tanggal untuk dashboard (aktivitas terbaru, pemasukan/pengeluaran bulan berjalan)
+ * agar ORDER BY tanggal DESC LIMIT n dan filter periode tidak memindai seluruh tabel.
+ */
+async function indeksTanggalDashboard(db: MigrationDb): Promise<void> {
+  const indexes = [
+    `idx_dudukan_pembayaran_tanggal ON dudukan_pembayaran (tanggal)`,
+    `idx_transaksi_pemasukan_tanggal ON transaksi_pemasukan (tanggal)`,
+    `idx_transaksi_pengeluaran_tanggal ON transaksi_pengeluaran (tanggal)`,
+    `idx_transaksi_pemasukan_pos_transaksi ON transaksi_pemasukan_pos (transaksi_id)`,
+    `idx_transaksi_pengeluaran_pos_transaksi ON transaksi_pengeluaran_pos (transaksi_id)`,
+  ];
+  for (const idx of indexes) await db.execute(`CREATE INDEX IF NOT EXISTS ${idx}`);
+}
+
 /** Urutan tetap. Tambahkan migrasi baru HANYA di akhir. */
 export const MIGRATIONS: readonly Migration[] = [
   { id: "0001-cloud-baseline", up: cloudBaseline },
   { id: "0002-paritas-skema-desktop", up: paritasSkemaDesktop },
+  { id: "0003-indeks-tanggal-dashboard", up: indeksTanggalDashboard },
 ];
 
 const CREATE_TRACKING_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (

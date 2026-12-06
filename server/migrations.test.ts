@@ -116,6 +116,23 @@ describe("runMigrations", () => {
     expect(counter.n).toBe(1);
   });
 
+  it("membuat indeks tanggal untuk dashboard", async () => {
+    const c = await freshClient();
+    await applySchemaSql(c);
+    await runMigrations(asMigrationDb(c));
+    const rs = await c.execute(`SELECT name FROM sqlite_master WHERE type = 'index'`);
+    const nama = new Set(rs.rows.map((r) => String(r.name)));
+    for (const idx of [
+      "idx_dudukan_pembayaran_tanggal",
+      "idx_transaksi_pemasukan_tanggal",
+      "idx_transaksi_pengeluaran_tanggal",
+      "idx_transaksi_pemasukan_pos_transaksi",
+      "idx_transaksi_pengeluaran_pos_transaksi",
+    ]) {
+      expect(nama.has(idx)).toBe(true);
+    }
+  });
+
   it("menyusulkan objek yang hilang di database lama / hasil restore", async () => {
     const c = await freshClient();
     await initSchema(c, () => {});
