@@ -35,6 +35,7 @@ import {
   usePengeluaranTab,
 } from "../components/keuangan/KeuanganPengeluaranTab";
 import type { KeuanganRiwayatFilter, KeuanganTabDeps } from "../components/keuangan/keuangan-shared";
+import { PembayaranSavedBanner, usePageOkFlash } from "../components/pembayaran/pembayaran-dialog-shared";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 
 type Tab = "buku-kas" | "setoran" | "transfer" | "pemasukan" | "pengeluaran";
@@ -133,6 +134,7 @@ export function KeuanganPage() {
 
   const akunTransaksional = useMemo(() => akun.filter((a) => !isAkunKelompokRow(a)), [akun]);
 
+  const { okFlashMessage, showOkFlash } = usePageOkFlash();
   const bukuKas = useBukuKas(akun, setError);
   const { loadBukuKas } = bukuKas;
   const refreshSaldo = useCallback(
@@ -164,6 +166,7 @@ export function KeuanganPage() {
 
   const tabDeps: KeuanganTabDeps = {
     filter: filterRiwayat,
+    onSaved: showOkFlash,
     akun,
     akunTransaksional,
     canEdit,
@@ -253,6 +256,7 @@ export function KeuanganPage() {
       </div>
 
       {error && <p className="text-xs text-red-700">{error}</p>}
+      {okFlashMessage && <PembayaranSavedBanner message={okFlashMessage} />}
 
       {filterAktif && (tab === "transfer" || tab === "pemasukan" || tab === "pengeluaran") && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-copper-200 bg-copper-50 px-3 py-2 text-xs text-copper-900">

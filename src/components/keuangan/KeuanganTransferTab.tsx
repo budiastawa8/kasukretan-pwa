@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { normalizeTanggalIsoForInput } from "../../lib/date-iso";
 import { formatRupiah } from "../../lib/dudukan-hitung";
 import { isAkunKelompokRow, resolveAkunDisplayNama } from "../../lib/services/akun-keuangan";
@@ -15,6 +15,7 @@ import type { AkunKeuanganRow, TransaksiTransferRow } from "../../lib/types";
 import { cn, formatTanggalLahir, today } from "../../lib/utils";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { Modal } from "../ui/Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DateInput } from "../ui/DateInput";
 import { Input, Label, Select } from "../ui/Input";
@@ -35,10 +36,11 @@ import { WARNA_TAB } from "./keuangan-warna";
  * `saldoDeps`: nilai yang bila berubah memicu muat ulang saldo akun asal.
  */
 export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unknown, unknown]) {
-  const { akun, akunTransaksional, canEdit, userId, setError, refreshSaldo, filter } = deps;
+  const { akun, akunTransaksional, canEdit, userId, setError, refreshSaldo, filter, onSaved } = deps;
   const filterKey = `${filter.akunIds?.join(",") ?? "*"}|${filter.dari ?? ""}|${filter.sampai ?? ""}`;
   const [riwayatTransfer, setRiwayatTransfer] = useState<TransaksiTransferRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [trfQ, setTrfQ] = useState("");
   const [trfTanggal, setTrfTanggal] = useState(today());
   const [trfAsalId, setTrfAsalId] = useState("");
@@ -151,6 +153,17 @@ export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unkno
     else if (trans[0]) setTrfTujuanId(trans[0].id);
   }
 
+  function bukaFormBaru() {
+    if (!canEdit) return;
+    resetFormTransfer();
+    setFormOpen(true);
+  }
+
+  function tutupForm() {
+    resetFormTransfer();
+    setFormOpen(false);
+  }
+
   async function mulaiEditTransfer(id: string) {
     if (!canEdit) return;
     setEditTransferLoading(true);
@@ -159,6 +172,7 @@ export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unkno
       const row = await getTransaksiTransfer(id);
       if (!row) throw new Error("Transaksi tidak ditemukan");
       setEditingTransferId(id);
+      setFormOpen(true);
       setTrfTanggal(normalizeTanggalIsoForInput(row.tanggal));
       setTrfAsalId(row.akun_asal_id);
       setTrfTujuanId(row.akun_tujuan_id);
@@ -189,8 +203,11 @@ export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unkno
       } else {
         await createTransaksiTransfer({ ...payload, createdBy: userId });
       }
+      const wasEdit = Boolean(editingTransferId);
       resetFormTransfer();
+      setFormOpen(false);
       await Promise.all([loadTransfer(), refreshSaldo()]);
+      onSaved(wasEdit ? "Perubahan transfer berhasil disimpan." : "Transfer berhasil disimpan.");
     } catch (err) {
       setError(String(err));
     } finally {
@@ -215,6 +232,9 @@ export function useTransferTab(deps: KeuanganTabDeps, saldoDeps: readonly [unkno
 
   return {
     loading,
+    formOpen,
+    bukaFormBaru,
+    tutupForm,
     loadTransfer,
     trfQ,
     setTrfQ,
@@ -282,9 +302,11 @@ export function KeuanganTransferTab({
     kelompokDenganMutasi,
     mulaiMutasiKelompok,
     filteredRiwayatTransfer,
-    resetFormTransfer,
     mulaiEditTransfer,
     simpanTransfer,
+    formOpen,
+    bukaFormBaru,
+    tutupForm,
   } = model;
 
   function renderTransferOptions(excludeId?: string) {
@@ -302,14 +324,26 @@ export function KeuanganTransferTab({
   return (
     <>
       {canEdit ? (
-        <Card title={editingTransferId ? "Ubah transfer" : "Transfer antar akun"} className={WARNA_TAB["transfer"].cardAccent}>
+        <>
+        <div className="flex justify-end">
+          <Button type="button" icon={Plus} onClick={bukaFormBaru} className="h-9 text-xs">
+            Buat transfer
+          </Button>
+        </div>
+        <Modal
+          open={formOpen}
+          title={editingTransferId ? "Ubah transfer" : "Transfer antar akun"}
+          onClose={tutupForm}
+          canClose={!trfBusy}
+          className="max-w-3xl"
+        >
           {editingTransferId && (
             <p className="text-xs text-copper-800 bg-copper-50 border border-copper-200 rounded px-2 py-1 mb-2">
               Mengubah transfer {formatTanggalLahir(trfTanggal)} —{" "}
               <button
                 type="button"
                 className="text-copper-900 underline hover:no-underline"
-                onClick={resetFormTransfer}
+                onClick={tutupForm}
               >
                 Batal ubah
               </button>
@@ -377,12 +411,11 @@ export function KeuanganTransferTab({
                 <Button
                   type="button"
                   variant="secondary"
-                  icon={RotateCcw}
                   className="h-8 text-xs"
-                  onClick={resetFormTransfer}
+                  onClick={tutupForm}
                   disabled={trfBusy}
                 >
-                  Reset
+                  Batal
                 </Button>
                 <Button
                   type="submit"
@@ -394,7 +427,8 @@ export function KeuanganTransferTab({
               </div>
             </div>
           </form>
-        </Card>
+        </Modal>
+        </>
       ) : (
         <p className="text-sm text-muted">Hanya admin yang dapat mencatat transfer antar akun.</p>
       )}

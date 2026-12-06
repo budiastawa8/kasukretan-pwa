@@ -26,6 +26,8 @@ export type KeuanganTabDeps = {
   canEdit: boolean;
   userId: string | undefined;
   setError: (message: string) => void;
+  /** Tampilkan pesan sukses di halaman Keuangan (banner). */
+  onSaved: (message: string) => void;
   /** Filter dari tab Semua Transaksi (akun + periode); kosong = tanpa filter. */
   filter: KeuanganRiwayatFilter;
   /** Muat ulang buku kas + ringkasan saldo setelah data berubah. */

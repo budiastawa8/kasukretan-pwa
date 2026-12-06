@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { normalizeTanggalIsoForInput } from "../../lib/date-iso";
 import { formatRupiah } from "../../lib/dudukan-hitung";
 import { resolveAkunDisplayNama } from "../../lib/services/akun-keuangan";
@@ -15,6 +15,7 @@ import type { AkunKeuanganRow, PosPemasukanRow, TransaksiPemasukanRow } from "..
 import { cn, formatTanggalLahir, today } from "../../lib/utils";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { Modal } from "../ui/Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DateInput } from "../ui/DateInput";
 import { Input, Label, Select } from "../ui/Input";
@@ -43,10 +44,11 @@ function emptyPosMasukBaris(): PosMasukBaris {
 
 /** State & aksi tab Pemasukan (dipanggil di KeuanganPage agar isian form bertahan antar tab). */
 export function usePemasukanTab(deps: KeuanganTabDeps) {
-  const { akunTransaksional, canEdit, userId, setError, refreshSaldo, filter } = deps;
+  const { akunTransaksional, canEdit, userId, setError, refreshSaldo, filter, onSaved } = deps;
   const filterKey = `${filter.akunIds?.join(",") ?? "*"}|${filter.dari ?? ""}|${filter.sampai ?? ""}`;
   const [riwayatMasuk, setRiwayatMasuk] = useState<TransaksiPemasukanRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [pmQ, setPmQ] = useState("");
   const [pmTanggal, setPmTanggal] = useState(today());
   const [pmAkunId, setPmAkunId] = useState("");
@@ -109,6 +111,17 @@ export function usePemasukanTab(deps: KeuanganTabDeps) {
     if (first) setPmAkunId(first.id);
   }
 
+  function bukaFormBaru() {
+    if (!canEdit) return;
+    resetFormPemasukan();
+    setFormOpen(true);
+  }
+
+  function tutupForm() {
+    resetFormPemasukan();
+    setFormOpen(false);
+  }
+
   async function mulaiEditPemasukan(id: string) {
     if (!canEdit) return;
     setEditPmLoading(true);
@@ -117,6 +130,7 @@ export function usePemasukanTab(deps: KeuanganTabDeps) {
       const row = await getTransaksiPemasukan(id);
       if (!row) throw new Error("Transaksi tidak ditemukan");
       setEditingPmId(id);
+      setFormOpen(true);
       setPmTanggal(normalizeTanggalIsoForInput(row.tanggal));
       setPmAkunId(row.akun_keuangan_id);
       setPmKet(row.keterangan ?? "");
@@ -164,8 +178,11 @@ export function usePemasukanTab(deps: KeuanganTabDeps) {
           pos,
         });
       }
+      const wasEdit = Boolean(editingPmId);
       resetFormPemasukan();
+      setFormOpen(false);
       await Promise.all([loadPemasukan(), refreshSaldo()]);
+      onSaved(wasEdit ? "Perubahan pemasukan berhasil disimpan." : "Pemasukan berhasil disimpan.");
     } catch (err) {
       setError(String(err));
     } finally {
@@ -190,6 +207,9 @@ export function usePemasukanTab(deps: KeuanganTabDeps) {
 
   return {
     loading,
+    formOpen,
+    bukaFormBaru,
+    tutupForm,
     loadPemasukan,
     pmQ,
     setPmQ,
@@ -251,22 +271,36 @@ export function KeuanganPemasukanTab({
     setDeletePmId,
     filteredRiwayatMasuk,
     totalPm,
-    resetFormPemasukan,
     mulaiEditPemasukan,
     simpanPemasukan,
+    formOpen,
+    bukaFormBaru,
+    tutupForm,
   } = model;
 
   return (
     <>
       {canEdit ? (
-        <Card title={editingPmId ? "Ubah pemasukan" : "Catat pemasukan"} className={WARNA_TAB["pemasukan"].cardAccent}>
+        <>
+        <div className="flex justify-end">
+          <Button type="button" icon={Plus} onClick={bukaFormBaru} className="h-9 text-xs">
+            Catat pemasukan
+          </Button>
+        </div>
+        <Modal
+          open={formOpen}
+          title={editingPmId ? "Ubah pemasukan" : "Catat pemasukan"}
+          onClose={tutupForm}
+          canClose={!pmBusy}
+          className="max-w-3xl"
+        >
           {editingPmId && (
             <p className="text-xs text-copper-800 bg-copper-50 border border-copper-200 rounded px-2 py-1 mb-2">
               Mengubah transaksi {formatTanggalLahir(pmTanggal)} —{" "}
               <button
                 type="button"
                 className="text-copper-900 underline hover:no-underline"
-                onClick={resetFormPemasukan}
+                onClick={tutupForm}
               >
                 Batal ubah
               </button>
@@ -371,12 +405,11 @@ export function KeuanganPemasukanTab({
                 <Button
                   type="button"
                   variant="secondary"
-                  icon={RotateCcw}
                   className="h-8 text-xs"
-                  onClick={resetFormPemasukan}
+                  onClick={tutupForm}
                   disabled={pmBusy}
                 >
-                  Reset
+                  Batal
                 </Button>
                 <Button type="submit" disabled={pmBusy || totalPm <= 0} className="h-8 text-xs">
                   {pmBusy ? "Menyimpan…" : editingPmId ? "Simpan perubahan" : "Simpan pemasukan"}
@@ -384,7 +417,8 @@ export function KeuanganPemasukanTab({
               </div>
             </div>
           </form>
-        </Card>
+        </Modal>
+        </>
       ) : (
         <p className="text-sm text-muted">Hanya admin yang dapat mencatat pemasukan.</p>
       )}
