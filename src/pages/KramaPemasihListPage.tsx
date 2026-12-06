@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearPagePersistedState, usePersistedScalar } from "../lib/page-filter-state";
 import {
   Eye,
@@ -206,7 +206,9 @@ export function KramaPemasihListPage() {
     ]
   );
 
+  const reloadSeq = useRef(0);
   const reloadList = useCallback(async () => {
+    const seq = ++reloadSeq.current;
     const offset = (Math.max(1, page) - 1) * pageSize;
     const filter = { ...listFilter, klasifikasiIn: [...listFilter.klasifikasiIn] };
     const pageParams = {
@@ -217,10 +219,13 @@ export function KramaPemasihListPage() {
       orderDir: sortKey ? sortDir : undefined,
     };
     const { rows: pageRows, total } = await listKramaPage(pageParams);
+    // Buang hasil usang bila ada pemuatan yang lebih baru.
+    if (seq !== reloadSeq.current) return;
     setRows(pageRows);
     setTotalItems(total);
     void summarizeKramaByJenis(filter)
       .then((summary) => {
+        if (seq !== reloadSeq.current) return;
         setJenisRingkasan(
           summary.map((s) => {
             const label = s.jenis_nama?.trim()

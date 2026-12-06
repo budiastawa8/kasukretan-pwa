@@ -175,13 +175,17 @@ export function PaturunanPage() {
     if (page !== safePage) setPage(safePage);
   }, [page, safePage]);
 
-  const filterKey = `${debouncedQ}|${banjarId}|${tempekId}|${jenisMipilId}|${iuranId}|${sortKey}|${sortDir}|${pageSize}`;
+  // Data master/ringkasan hanya bergantung pada iuran terpilih, bukan pada kata kunci,
+  // filter banjar/tempek, urutan, atau ukuran halaman — jangan dimuat ulang saat mengetik.
+  const filterKey = `iuran:${iuranId}`;
   const lastFullLoadKey = useRef("");
+  const loadSeq = useRef(0);
   const iuranListRef = useRef(iuranList);
   iuranListRef.current = iuranList;
 
   const load = useCallback(
     async (opts?: { force?: boolean }) => {
+      const seq = ++loadSeq.current;
       setLoading(true);
       setError("");
       try {
@@ -247,6 +251,8 @@ export function PaturunanPage() {
           }),
           countKramaPaturunan(filter),
         ]);
+        // Buang hasil usang bila ada pemuatan yang lebih baru.
+        if (seq !== loadSeq.current) return;
         setRows(list);
         setTotalItems(total);
         setLoading(false);
@@ -264,6 +270,7 @@ export function PaturunanPage() {
             });
         }
       } catch (e) {
+        if (seq !== loadSeq.current) return;
         setError(String(e));
         setLoading(false);
       }

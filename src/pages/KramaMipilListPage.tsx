@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearPagePersistedState, usePersistedScalar } from "../lib/page-filter-state";
 import {
   Eye,
@@ -202,7 +202,9 @@ export function KramaMipilListPage() {
     ]
   );
 
+  const reloadSeq = useRef(0);
   const reloadList = useCallback(async () => {
+    const seq = ++reloadSeq.current;
     const offset = (Math.max(1, page) - 1) * pageSize;
     const { rows: pageRows, total } = await listKramaPage({
       ...listFilter,
@@ -211,10 +213,13 @@ export function KramaMipilListPage() {
       orderBy: sortKey && sortKey in KRAMA_MIPIL_SORT ? sortKey : undefined,
       orderDir: sortKey ? sortDir : undefined,
     });
+    // Buang hasil usang bila ada pemuatan yang lebih baru.
+    if (seq !== reloadSeq.current) return;
     setRows(pageRows);
     setTotalItems(total);
     void summarizeKramaByJenis(listFilter)
       .then((summary) => {
+        if (seq !== reloadSeq.current) return;
         setJenisRingkasan(
           summary.map((s) => [s.jenis_nama?.trim() || "—", Number(s.count)] as [string, number])
         );

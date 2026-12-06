@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearPagePersistedState, usePersistedScalar } from "../lib/page-filter-state";
 import { Link, useSearchParams } from "react-router-dom";
 import { useLaporanPdfNavigate } from "../hooks/useLaporanPdfNavigate";
@@ -232,41 +232,59 @@ export function DudukanPage() {
     }
   }
 
+  // Data master + ringkasan tidak bergantung pada kata kunci/filter: muat sekali,
+  // dan ulang hanya setelah ada perubahan data (mis. pembayaran tersimpan).
+  const loadMasters = useCallback(async () => {
+    const ringkasanBg = getDudukanRingkasan();
+    void ringkasanBg
+      .then((r) => setRingkasan(r))
+      .catch(() => {
+        /* chip ringkasan opsional */
+      });
+    try {
+      const [b, jkt, jt] = await Promise.all([
+        listBanjar(),
+        listJenisKramaTamiu(),
+        listJenisTamiu(),
+      ]);
+      setBanjar(b);
+      setJenisKt(jkt);
+      setJenisT(jt);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMasters();
+  }, [loadMasters]);
+
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError("");
     try {
       const serverPage = !sortKey && !punyaTunggakan;
       const offset = (Math.max(1, page) - 1) * pageSize;
 
-      const ringkasanBg = getDudukanRingkasan();
-      const [{ list, ringkasanBulan: ringkasanB, totalCount }, b, jkt, jt] = await Promise.all([
-        loadDudukanListAndRingkasanBulan(
+      const { list, ringkasanBulan: ringkasanB, totalCount } =
+        await loadDudukanListAndRingkasanBulan(
           listSearchParams,
           tahunIni,
           bulanIni,
           serverPage
             ? { limit: pageSize, offset, fullTunggakanBatch: false }
             : undefined
-        ),
-        listBanjar(),
-        listJenisKramaTamiu(),
-        listJenisTamiu(),
-      ]);
+        );
+      // Buang hasil usang bila ada pemuatan yang lebih baru.
+      if (seq !== loadSeq.current) return;
       setRows(list);
       setTotalItems(totalCount);
-      setBanjar(b);
-      setJenisKt(jkt);
-      setJenisT(jt);
       setRingkasanBulan(ringkasanB);
       setLoading(false);
-
-      void ringkasanBg
-        .then((r) => setRingkasan(r))
-        .catch(() => {
-          /* chip ringkasan opsional */
-        });
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setError(String(e));
       setLoading(false);
     }
@@ -275,6 +293,11 @@ export function DudukanPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const muatUlangSetelahSimpan = useCallback(() => {
+    void loadMasters();
+    return load();
+  }, [loadMasters, load]);
 
   useEffect(() => {
     setPage(1);
@@ -946,7 +969,7 @@ export function DudukanPage() {
         <DudukanPembayaranDialog
           open={!!bayarKramaId}
           onClose={tutupModalBayar}
-          onSuccess={load}
+          onSuccess={muatUlangSetelahSimpan}
           onSaved={showOkFlash}
           canEdit={canEdit}
           canDeleteFinancial={canDeleteFinancial}

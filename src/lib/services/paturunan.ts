@@ -431,7 +431,17 @@ async function enrichPaturunanRows(
   rows: PaturunanKramaRow[],
   iuranId?: string
 ): Promise<void> {
-  const desa = await getDesaAdat();
+  // Tiga query ini saling bebas — jalankan paralel, bukan berurutan.
+  const [desa, iuran, totalsMap] = await Promise.all([
+    getDesaAdat(),
+    iuranId ? getIuranPaturunan(iuranId) : Promise.resolve(null),
+    iuranId
+      ? getPembayaranTotalsMap(
+          iuranId,
+          rows.map((r) => r.id)
+        )
+      : Promise.resolve(null),
+  ]);
   for (const row of rows) {
     row.nomor_kontak = row.nomor_kontak?.trim() || null;
     const stub: KramaDetail = {
@@ -456,13 +466,7 @@ async function enrichPaturunanRows(
     row.status_pipil = stub.status_pipil ?? row.status_pipil;
   }
 
-  if (!iuranId) return;
-  const iuran = await getIuranPaturunan(iuranId);
-  if (!iuran) return;
-  const totalsMap = await getPembayaranTotalsMap(
-    iuranId,
-    rows.map((r) => r.id)
-  );
+  if (!iuran || !totalsMap) return;
   applyPaturunanFinancials(rows, {
     nominal: Number(iuran.nominal) || 0,
     tanggalTarget: iuran.tanggal_target ?? null,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useTableSort } from "../hooks/useTableSort";
 import { clampPage, LIST_PAGE_SIZE, paginateSlice } from "../lib/pagination";
@@ -103,7 +103,9 @@ export function LembagaBadanPage() {
     return () => window.clearTimeout(t);
   }, [q]);
 
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setPage(1);
     setLoading(true);
     setError("");
@@ -112,12 +114,15 @@ export function LembagaBadanPage() {
         listLembagaBadan({ q: debouncedQ || undefined, sektorUtama: sektor || undefined }),
         getLembagaBadanStats(),
       ]);
+      // Buang hasil usang bila ada pemuatan yang lebih baru.
+      if (seq !== loadSeq.current) return;
       setRows(list);
       setStats(st);
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setError(String(e));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [debouncedQ, sektor]);
 
