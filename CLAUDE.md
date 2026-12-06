@@ -60,3 +60,10 @@ Roles: `admin`, `operator`, `keuangan`, `prajuru` (read-only), `petugas`; legacy
 ### Backup & restore
 
 Admin restore (`server/restore.ts`) locks the DB, auto-downloads a pre-restore backup, then replaces all data; locks expire after 30 min. Scheduled encrypted backups of all villages: `npm run backup` / `.github/workflows/backup.yml` and local `npm run backup:lokal` — see `docs/BACKUP.md`.
+
+## Response Style
+- Jawab dengan sangat singkat, padat, dan langsung ke intinya.
+- Hindari basa-basi pembuka maupun penutup.
+- Jangan jelaskan kode secara panjang lebar kecuali diminta secara eksplisit.
+- Langsung eksekusi perubahan kode atau tampilkan potongan kode yang relevan saja.
+
