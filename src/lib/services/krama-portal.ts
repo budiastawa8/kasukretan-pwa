@@ -124,3 +124,69 @@ export async function bulkSetPortalPinForActiveKrama(
 
   return { updated: kramaRows.length };
 }
+
+/**
+ * PIN portal dari tanggal lahir kepala (Pengarep/Pengajeg) berformat ddmmyyyy (8 digit),
+ * mis. 1975-03-12 → 12031975. Mengembalikan null jika tanggal kosong/tidak valid.
+ */
+export function pinDariTanggalLahir(tanggalLahir?: string | null): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec((tanggalLahir ?? "").trim());
+  if (!m) return null;
+  const pin = `${m[3]}${m[2]}${m[1]}`;
+  return validatePortalPin(pin) ? null : pin;
+}
+
+/**
+ * Atur PIN semua krama aktif (Pipil, Krama Tamiu, Tamiu) dari tanggal lahir kepalanya.
+ * PIN lama diganti, kecuali `hanyaYangBelumPunyaPin` (krama yang sudah punya PIN tidak
+ * disentuh). Krama tanpa tanggal lahir valid dilewati. Semua tulisan dikirim dalam satu
+ * transaksi.
+ */
+export async function bulkSetPortalPinDariTanggalLahir(opts?: {
+  hanyaYangBelumPunyaPin?: boolean;
+  onProgress?: (selesai: number, total: number) => void;
+}): Promise<{ updated: number; dilewati: number }> {
+  const db = await getDb();
+  const rows = await db.select<{ id: string; tanggal_lahir: string | null }[]>(
+    `SELECT k.id as id, p.tanggal_lahir as tanggal_lahir
+     FROM krama k
+     LEFT JOIN penduduk p ON p.id = k.kepala_penduduk_id
+     WHERE k.status_krama = 'aktif'
+       ${opts?.hanyaYangBelumPunyaPin ? "AND NOT EXISTS (SELECT 1 FROM krama_portal kp WHERE kp.krama_id = k.id)" : ""}
+     ORDER BY k.nomor_kartu`
+  );
+
+  const targets: { id: string; pin: string }[] = [];
+  for (const r of rows) {
+    const pin = pinDariTanggalLahir(r.tanggal_lahir);
+    if (pin) targets.push({ id: r.id, pin });
+  }
+  if (targets.length === 0) return { updated: 0, dilewati: rows.length };
+
+  // Hash dihitung dulu (lambat); krama dengan tanggal lahir sama memakai hash yang sama.
+  const hashPerPin = new Map<string, string>();
+  const now = new Date().toISOString();
+  const statements: { sql: string; bind: unknown[] }[] = [];
+  let selesai = 0;
+  for (const t of targets) {
+    let hash = hashPerPin.get(t.pin);
+    if (!hash) {
+      hash = await bcrypt.hash(t.pin, 10);
+      hashPerPin.set(t.pin, hash);
+    }
+    statements.push({
+      sql: `INSERT INTO krama_portal (krama_id, password_hash, aktif, updated_at)
+            VALUES (?, ?, 1, ?)
+            ON CONFLICT(krama_id) DO UPDATE SET
+              password_hash = excluded.password_hash,
+              aktif = 1,
+              updated_at = excluded.updated_at`,
+      bind: [t.id, hash, now],
+    });
+    selesai += 1;
+    opts?.onProgress?.(selesai, targets.length);
+  }
+
+  await db.batch(statements);
+  return { updated: targets.length, dilewati: rows.length - targets.length };
+}

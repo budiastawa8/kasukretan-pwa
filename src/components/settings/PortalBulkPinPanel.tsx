@@ -4,6 +4,7 @@ import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Input, Label } from "../ui/Input";
 import {
+  bulkSetPortalPinDariTanggalLahir,
   bulkSetPortalPinForActiveKrama,
   countActiveKramaForPortal,
   countKramaPortalConfigured,
@@ -23,6 +24,7 @@ export function PortalBulkPinPanel() {
   const [message, setMessage] = useState("");
   const [warning, setWarning] = useState<ReactNode>("");
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState<string>("");
 
   const loadCounts = useCallback(() => {
     if (!staffDb) return;
@@ -75,6 +77,50 @@ export function PortalBulkPinPanel() {
     }
   }
 
+  async function handleApplyTanggalLahir(hanyaBaru: boolean) {
+    setError("");
+    setMessage("");
+    setWarning("");
+    if (activeCount === 0) {
+      setError("Tidak ada krama aktif — tidak ada yang diperbarui.");
+      return;
+    }
+    const ok = await appConfirm(
+      hanyaBaru
+        ? `Isi PIN dari tanggal lahir Pengarep/Pengajeg hanya untuk krama aktif yang belum punya PIN portal?
+
+Format PIN: ddmmyyyy, mis. 12031975. Krama yang sudah punya PIN tidak diubah. Krama tanpa tanggal lahir dilewati.`
+        : `Atur PIN ${activeCount} krama aktif (Pipil, Krama Tamiu, Tamiu) dari tanggal lahir Pengarep/Pengajeg?
+
+Format PIN: ddmmyyyy, mis. 12031975. PIN lama (termasuk PIN seragam dan PIN manual) akan diganti. Krama tanpa tanggal lahir dilewati.`,
+      {
+        title: "PIN dari tanggal lahir",
+        confirmLabel: hanyaBaru ? "Isi yang belum punya PIN" : "Ganti semua PIN",
+      }
+    );
+    if (!ok) return;
+
+    setBusy(true);
+    try {
+      const { updated, dilewati } = await bulkSetPortalPinDariTanggalLahir({
+        hanyaYangBelumPunyaPin: hanyaBaru,
+        onProgress: (d, t) => setProgress(`Memproses ${d}/${t}…`),
+      });
+      setMessage(
+        (updated === 0 && hanyaBaru
+          ? "Tidak ada krama aktif yang belum punya PIN (atau tanggal lahirnya kosong)."
+          : `PIN portal dari tanggal lahir diterapkan ke ${updated} krama aktif.`) +
+          (dilewati > 0 ? ` ${dilewati} krama dilewati (tanggal lahir kosong/tidak valid).` : "")
+      );
+      loadCounts();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setProgress("");
+      setBusy(false);
+    }
+  }
+
   if (!staffDb) return null;
 
   return (
@@ -123,6 +169,33 @@ export function PortalBulkPinPanel() {
       >
         {busy ? "Menerapkan…" : "Terapkan ke semua krama aktif"}
       </Button>
+      <div className="space-y-2 rounded-lg border border-copper-200 bg-copper-50/60 px-3 py-2.5">
+        <p className="text-xs text-copper-900 leading-relaxed">
+          <strong>Atau otomatis dari tanggal lahir:</strong> PIN tiap krama = tanggal lahir
+          Pengarep/Pengajeg berformat <code className="text-[10px]">ddmmyyyy</code> (mis. 12031975).
+          Berlaku untuk Pipil, Krama Tamiu, dan Tamiu. "Isi yang belum punya PIN" tidak mengubah PIN yang sudah ada (cocok setelah ada krama baru); "Ganti semua PIN" menimpa semuanya.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            icon={KeyRound}
+            onClick={() => void handleApplyTanggalLahir(true)}
+            disabled={busy || activeCount === 0}
+          >
+            {busy && progress ? progress : "Isi yang belum punya PIN"}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            icon={KeyRound}
+            onClick={() => void handleApplyTanggalLahir(false)}
+            disabled={busy || activeCount === 0}
+          >
+            Ganti semua PIN
+          </Button>
+        </div>
+      </div>
       {message && <p className="text-xs text-emerald-800">{message}</p>}
       {warning && (
         <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1.5">
