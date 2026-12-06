@@ -142,7 +142,8 @@ export function statusBayarPaturunan(
 export function formatStatusBayarPaturunan(
   tagihan: number,
   dibayarWajib: number,
-  punia: number
+  punia: number,
+  telat = false
 ): string {
   switch (statusBayarPaturunan(tagihan, dibayarWajib, punia)) {
     case "tidak_wajib":
@@ -154,11 +155,11 @@ export function formatStatusBayarPaturunan(
     case "lunas_punia":
       return "Lunas +";
     case "cicil":
-      return "Cicil";
+      return telat ? "Cicil Lwt" : "Cicil";
     case "cicil_punia":
       return "Cicil+Punia";
     default:
-      return "Belum";
+      return telat ? "Lewat JT" : "Belum";
   }
 }
 

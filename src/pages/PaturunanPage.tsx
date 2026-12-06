@@ -808,6 +808,7 @@ export function PaturunanPage() {
                       tagihan={r.tagihan ?? 0}
                       dibayarWajib={r.dibayar ?? 0}
                       punia={r.punia ?? 0}
+                      telat={r.peringatan_telat}
                     />
                   </div>
                 ) : null}
@@ -993,6 +994,7 @@ export function PaturunanPage() {
                           tagihan={r.tagihan ?? 0}
                           dibayarWajib={r.dibayar ?? 0}
                           punia={r.punia ?? 0}
+                          telat={r.peringatan_telat}
                         />
                       </td>
                     ) : null}

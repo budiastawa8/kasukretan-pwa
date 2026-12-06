@@ -1,472 +1,619 @@
-# Tutorial Pengguna — Kasukretan Krama (PWA)
+# Tutorial Admin Desa Adat — Kasukretan Krama
 
-Panduan langkah demi langkah untuk mengoperasikan aplikasi, dari setup pertama sampai kegiatan harian.
+Panduan lengkap untuk **admin desa adat**: dari persiapan awal, pekerjaan harian, sampai tutup bulan dan backup. Bahasanya dibuat sederhana, langkahnya berurutan.
 
-> Referensi cepat per modul: [PANDUAN-PENGGUNA.md](./PANDUAN-PENGGUNA.md)
+> Referensi ringkas per modul: [PANDUAN-PENGGUNA.md](./PANDUAN-PENGGUNA.md) · Istilah adat: [domain-glossary.md](./domain-glossary.md)
 
 ---
 
 ## Daftar isi
 
-1. [Membuka dan login](#1-membuka-dan-login)
-2. [Peta aplikasi](#2-peta-aplikasi)
-3. [Checklist setup pertama kali](#3-checklist-setup-pertama-kali)
-4. [Dashboard — titik awal harian](#4-dashboard--titik-awal-harian)
-5. [Krama Mipil](#5-krama-mipil)
-6. [Krama Tamiu & Tamiu (pemasih)](#6-krama-tamiu--tamiu-pemasih)
-7. [Paturunan (iuran mipil)](#7-paturunan-iuran-mipil)
-8. [Dudukan (iuran pemasih)](#8-dudukan-iuran-pemasih)
-9. [Keuangan](#9-keuangan)
-10. [Laporan dan surat](#10-laporan-dan-surat)
-11. [Pengumpulan — untuk petugas lapangan](#11-pengumpulan--untuk-petugas-lapangan)
-12. [Portal krama](#12-portal-krama)
-13. [Pengaturan dan database](#13-pengaturan-dan-database)
-14. [Pemasangan di HP](#14-pemasangan-di-hp)
-15. [Jika ada masalah (FAQ)](#15-jika-ada-masalah-faq)
-16. [Glosarium](#16-glosarium)
+1. [Kenalan dengan aplikasi](#1-kenalan-dengan-aplikasi)
+2. [Masuk (login) dan ganti password](#2-masuk-login-dan-ganti-password)
+3. [Peran pengguna](#3-peran-pengguna)
+4. [Mengenal tampilan dan menu](#4-mengenal-tampilan-dan-menu)
+5. [Persiapan awal (sekali saja)](#5-persiapan-awal-sekali-saja)
+6. [Dashboard](#6-dashboard)
+7. [Krama Mipil (menu Pipil)](#7-krama-mipil-menu-pipil)
+8. [Krama Tamiu dan Tamiu (menu Pemasih)](#8-krama-tamiu-dan-tamiu-menu-pemasih)
+9. [Paturunan — iuran krama mipil](#9-paturunan--iuran-krama-mipil)
+10. [Dudukan — iuran pemasih](#10-dudukan--iuran-pemasih)
+11. [Pengumpulan — kerja petugas lapangan](#11-pengumpulan--kerja-petugas-lapangan)
+12. [Keuangan](#12-keuangan)
+13. [Lembaga dan badan usaha](#13-lembaga-dan-badan-usaha)
+14. [Laporan dan surat](#14-laporan-dan-surat)
+15. [Impor dan ekspor Excel](#15-impor-dan-ekspor-excel)
+16. [Pengaturan, pengguna, dan portal krama](#16-pengaturan-pengguna-dan-portal-krama)
+17. [Backup dan restore](#17-backup-dan-restore)
+18. [Memasang di HP](#18-memasang-di-hp)
+19. [Rutinitas admin](#19-rutinitas-admin)
+20. [Jika ada masalah](#20-jika-ada-masalah)
+21. [Istilah penting](#21-istilah-penting)
 
 ---
 
-## 1. Membuka dan login
+## 1. Kenalan dengan aplikasi
 
-1. Buka alamat aplikasi di browser, misalnya `https://<nama-proyek>.vercel.app`.
-2. Masukkan **username** dan **password**, lalu tekan **Masuk**.
-3. Jika akun baru atau password masih bawaan, layar **Ganti password** muncul lebih dulu. Isi password baru, lalu simpan.
-4. Setelah berhasil, Anda masuk ke **Dashboard** (atau ke halaman **Pengumpulan** untuk akun petugas).
+Kasukretan Krama adalah aplikasi web untuk mengurus administrasi desa adat:
 
-> Aplikasi memerlukan koneksi internet. Tanpa koneksi, data tidak bisa dibuka atau disimpan. Pengecualian: pembayaran yang dicatat petugas akan disimpan sementara dan dikirim saat koneksi kembali.
+| Yang diurus | Penjelasan |
+|---|---|
+| **Data krama** | Krama Mipil, Krama Tamiu, dan Tamiu beserta anggota keluarganya |
+| **Iuran** | Paturunan (untuk mipil) dan dudukan (untuk pemasih) |
+| **Keuangan** | Buku kas, pemasukan, pengeluaran, transfer, dan setoran petugas |
+| **Surat** | Surat keterangan, surat pindah, surat penagihan, ILIKITA |
+| **Kartu dan laporan** | Cetak pipil, kartu krama, dan laporan PDF |
 
----
+Aplikasi dibuka lewat browser (Chrome, Safari, Edge) di komputer atau HP. **Data disimpan di internet (cloud)**, bukan di perangkat, jadi bisa dibuka dari mana saja dan tidak hilang kalau HP rusak.
 
-## 2. Peta aplikasi
-
-Menu utama ada di bagian atas atau samping layar, tergantung perangkat. Menu yang tampil mengikuti peran akun Anda.
-
-```
-Dashboard            ← ringkasan dan menu cepat
-Krama Mipil          ← keluarga mipil
-Krama Tamiu & Tamiu  ← pemasih (Perhatian: masa berlaku)
-Paturunan            ← iuran dan bayar mipil
-Dudukan              ← iuran bulanan pemasih
-Keuangan             ← buku kas, setoran, pemasukan, pengeluaran
-Lembaga/Badan        ← lembaga dan surat IPMA
-Laporan              ← semua laporan dan surat
-Master Data          ← wilayah, jenis, profil desa, tim, keuangan
-Pengaturan           ← umum, akun, database, pengguna, portal
-```
-
-### Alur data
-
-```
-Pengaturan → Umum            (kode wilayah desa)
-      ↓
-Master Data                  (banjar, jenis krama, akun kas, tim)
-      ↓
-Krama Mipil / Pemasih        (input keluarga)
-      ↓
-Paturunan / Dudukan          (buat iuran, catat bayar)
-      ↓
-Keuangan → Buku Kas          (otomatis dari pembayaran + input manual)
-      ↓
-Laporan                      (cetak PDF dan surat)
-```
-
-> **Jangan loncat urutan.** Tanpa kode wilayah, nomor kartu tidak terbit. Tanpa akun kas, pembayaran tidak punya tujuan.
+> Aplikasi butuh internet. Tanpa sinyal, data tidak bisa dibuka atau disimpan. Satu pengecualian: pembayaran yang dicatat petugas lapangan disimpan sementara di HP dan dikirim otomatis saat sinyal kembali.
 
 ---
 
-## 3. Checklist setup pertama kali
+## 2. Masuk (login) dan ganti password
 
-Kerjakan berurutan. Lanjut ke langkah berikutnya setelah langkah sebelumnya selesai.
+1. Buka alamat aplikasi desa Anda di browser (contoh: `https://nama-desa.vercel.app`).
+2. Isi **username** dan **password**, lalu tekan **Masuk**.
+3. Pada login pertama (atau setelah password direset), muncul layar **Ganti password**. Isi password baru lalu simpan. Layar ini tidak bisa dilewati.
+4. Setelah itu Anda masuk ke **Dashboard**.
 
-### ☐ Langkah 1 — Kode wilayah desa
+**Akun awal:** `admin` dengan password bawaan `admin123`. Segera ganti, dan jangan bagikan password ke orang lain.
 
-**Menu:** Pengaturan → tab **Umum**
+**Ganti password kapan saja:** Pengaturan → tab **Akun**.
 
-| Field | Format |
-|-------|--------|
-| Kode kabupaten | 2 digit |
-| Kode kecamatan | 2 digit |
-| Kode desa adat | 4 digit |
-| Nama kabupaten, kecamatan, desa adat | teks bebas |
+---
 
-Simpan, lalu pastikan status **Siap terbit nomor kartu** dan pratinjau nomor kartu sudah sesuai.
+## 3. Peran pengguna
 
-> Kode wilayah **tidak bisa diubah** setelah ada krama terdaftar.
+Setiap akun punya satu peran. Peran menentukan menu yang terlihat dan hal yang boleh dilakukan.
 
-### ☐ Langkah 2 — Profil desa
+| Peran | Untuk siapa | Boleh apa |
+|---|---|---|
+| **Administrator** | Pengurus utama / kasukretan | Semua hal, termasuk master data, pengguna, backup, restore |
+| **Operator** | Staf pencatat data | Tambah/ubah/hapus krama, lihat laporan |
+| **Keuangan** | Bendahara | Paturunan, dudukan, keuangan, ubah krama, laporan |
+| **Prajuru** | Pengurus yang hanya perlu memantau | Hanya melihat laporan |
+| **Petugas Lapangan** | Penagih iuran | Hanya halaman Pengumpulan (banjar yang ditugaskan) |
 
-**Menu:** Master Data → tab **Profil Desa**
+Tips: beri setiap orang peran **seperlunya saja**. Satu orang, satu akun. Jangan pakai akun admin bersama-sama.
 
-- Logo desa dan logo MDA (untuk cetak)
-- Nama Bandesa, Panyarikan, dan tanda tangan (untuk surat PDF)
-- Alamat dan kontak desa
-- Ketentuan desa (nyada dan luput, batas umur)
+Cara menambah akun: lihat [bagian 16](#16-pengaturan-pengguna-dan-portal-krama).
 
-### ☐ Langkah 3 — Wilayah
+---
 
-**Menu:** Master Data → tab **Wilayah**
+## 4. Mengenal tampilan dan menu
 
-Tambahkan banjar (kode 2 digit), lalu tempek di dalam banjar, lalu arahan di dalam tempek.
+Menu ada di sisi kiri (komputer) atau di bawah dan laci menu (HP). Yang tampil menyesuaikan peran Anda.
+
+```
+Dashboard
+KRAMA
+  Pipil              ← Krama Mipil
+  Pemasih            ← Krama Tamiu dan Tamiu
+IURAN
+  Pengumpulan        ← khusus petugas lapangan
+  Rekap & Riwayat    ← khusus petugas lapangan
+  Paturunan          ← iuran mipil
+  Dudukan            ← iuran pemasih
+OPERASIONAL
+  Keuangan
+  Lembaga
+  Laporan
+SISTEM
+  Master             ← data dasar desa (admin)
+  Pengaturan
+```
+
+Kebiasaan di seluruh aplikasi:
+
+- **Tanggal** dipilih dari kalender dengan format hari/bulan/tahun.
+- Tombol **Hapus** selalu minta konfirmasi dulu.
+- Di HP, filter tambahan disembunyikan; tekan tombol filter untuk membukanya.
+- Setelah menyimpan, muncul pesan **berhasil disimpan**.
+
+---
+
+## 5. Persiapan awal (sekali saja)
+
+Kerjakan **berurutan**. Jangan loncat, karena langkah berikutnya bergantung pada langkah sebelumnya.
+
+```
+Pengaturan › Umum   →  Master (wilayah, jenis, akun)  →  Input krama
+        →  Buat iuran  →  Catat pembayaran  →  Laporan
+```
+
+### Langkah 1 — Kode wilayah desa
+
+**Pengaturan → tab Umum**
+
+| Isian | Format |
+|---|---|
+| Kode kabupaten | 2 angka |
+| Kode kecamatan | 2 angka |
+| Kode desa adat | 4 angka |
+| Nama kabupaten, kecamatan, desa adat | Teks |
+
+Simpan, lalu pastikan status berubah menjadi **Siap terbit nomor kartu** dan contoh nomor kartu benar.
+
+> **Penting:** kode wilayah **tidak bisa diubah** setelah ada krama terdaftar, karena menjadi bagian dari nomor kartu. Periksa dua kali sebelum menyimpan.
+
+### Langkah 2 — Profil desa
+
+**Master → tab Profil Desa**
+
+Isi logo desa dan logo MDA, nama Bandesa dan Panyarikan beserta tanda tangannya, alamat, dan kontak desa. Data ini muncul di kop dan tanda tangan semua surat PDF.
+
+### Langkah 3 — Wilayah
+
+**Master → tab Wilayah**
+
+Buat dari yang terbesar: **banjar** (kode 2 angka) → **tempek** di dalam banjar → **arahan** di dalam tempek.
 
 ```
 Banjar Sukawati (01)
-  └── Tempek Puseh
-        ├── Arahan Utara
-        └── Arahan Selatan
+  └─ Tempek Puseh
+       ├─ Arahan Utara
+       └─ Arahan Selatan
 ```
 
-### ☐ Langkah 4 — Jenis krama dan tarif
+### Langkah 4 — Jenis krama dan tarif
 
-**Menu:** Master Data → tab **Jenis Krama**
+**Master → tab Jenis Krama**
 
-- **Jenis Krama Mipil:** nama dan persen paturunan. Persen ini menentukan tagihan paturunan.
-- **Jenis Krama Tamiu** dan **Jenis Tamiu:** nama dan nominal dudukan per bulan.
+- **Jenis Krama Mipil**: nama jenis dan **persen paturunan**. Persen ini yang menentukan besar tagihan paturunan tiap krama.
+- **Jenis Krama Tamiu** dan **Jenis Tamiu**: nama jenis dan **nominal dudukan per bulan**.
 
-### ☐ Langkah 5 — Akun keuangan
+### Langkah 5 — Masa berlaku dan ketentuan ILIKITA
 
-**Menu:** Master Data → tab **Keuangan**
+**Master → tab ILIKITA & Masa Berlaku**
 
-Minimal buat:
-- satu akun **Dana Paturunan** (misalnya Kas Paturunan),
-- satu akun **Dana Dudukan** (misalnya Kas Dudukan).
+Atur masa berlaku pemasih dan tarif administrasi ILIKITA sesuai awig-awig desa Anda. Riwayat perpanjangan pemasih juga bisa dilihat di sini.
 
-### ☐ Langkah 6 — Tim kasukretan (jika memakai petugas lapangan)
+### Langkah 6 — Akun kas dan pos
 
-**Menu:** Master Data → tab **Tim Kasukretan**
+**Master → tab Akun & Pos**
 
-Tambahkan nama petugas dan banjar penugasannya. Setiap akun petugas harus dihubungkan ke nama di tab ini.
+Buat akun kas sesuai kebutuhan, minimal:
 
-### ☐ Langkah 7 — Input krama
+- satu akun **Dana Paturunan** (contoh: Kas Paturunan),
+- satu akun **Dana Dudukan** (contoh: Kas Dudukan).
 
-**Menu:** Krama Mipil → **Tambah** (atau impor Excel di tab **Impor**)
+Juga atur **pos pemasukan** dan **pos biaya** untuk pencatatan pemasukan dan pengeluaran. Tanpa akun kas, pembayaran tidak punya tempat tujuan.
 
-### ☐ Langkah 8 — Iuran paturunan
+> **Warna akun dan jenis transaksi sengaja dibedakan** di halaman Keuangan agar mudah dibaca sekilas. Jangan disamakan.
 
-**Menu:** Paturunan → panel **Iuran paturunan** → **Tambah iuran**
+### Langkah 7 — Tim kasukretan (bila memakai petugas lapangan)
 
-### ☐ Langkah 9 — Backup pertama
+**Master → tab Tim Kasukretan**
 
-**Menu:** Pengaturan → tab **Database** → **Unduh backup**
+Tambahkan nama petugas dan banjar penugasannya. Akun petugas nanti dihubungkan ke nama di sini.
 
----
+### Langkah 8 — Input data krama
 
-## 4. Dashboard — titik awal harian
+Dua cara: ketik satu per satu ([bagian 7](#7-krama-mipil-menu-pipil)), atau **impor dari Excel** sekaligus ([bagian 15](#15-impor-dan-ekspor-excel)). Untuk desa yang sudah punya data banyak, impor jauh lebih cepat.
 
-**Menu:** Dashboard (halaman pertama setelah login)
+### Langkah 9 — Buat iuran paturunan
 
-Dashboard menampilkan:
-- jumlah krama aktif per jenis (klik untuk membuka daftar),
-- komposisi krama per banjar,
-- menu cepat ke modul utama.
+**Paturunan → Iuran paturunan → Tambah iuran** (lihat [bagian 9](#9-paturunan--iuran-krama-mipil)).
 
-**Kebiasaan baik:** mulai hari kerja dari Dashboard, lalu buka **Krama Tamiu & Tamiu → Perhatian** untuk memeriksa pemasih yang akan habis atau tidak aktif.
+### Langkah 10 — Tambah akun pengguna
 
----
+Buat akun untuk operator, bendahara, prajuru, dan petugas ([bagian 16](#16-pengaturan-pengguna-dan-portal-krama)).
 
-## 5. Krama Mipil
+### Langkah 11 — Backup pertama
 
-**Menu:** Krama Mipil
-
-### 5.1 Daftar krama
-
-- Filter **Aktif** dan **Nonaktif**.
-- Cari berdasarkan nama atau nomor kartu. Filter banjar, lalu tempek, lalu arahan, dan jenis mipil.
-- Klik baris untuk membuka detail.
-
-### 5.2 Tambah krama baru
-
-1. Klik **Tambah Krama Mipil**.
-2. Isi data kepala krama, jenis krama mipil, wilayah (banjar, tempek, arahan), alamat, dan nomor WhatsApp.
-3. Tambah anggota keluarga. Pilih **Pengarep** (kepala krama).
-4. Simpan. Nomor kartu terbit otomatis.
-
-> **Foto KK dan KTP:** Anda bisa memfoto Kartu Keluarga atau KTP untuk mengisi data anggota secara otomatis. Periksa hasilnya sebelum disimpan. Field adat tetap diisi manual.
-
-> Jika nomor kartu tidak muncul, periksa kembali kode wilayah di langkah 1.
-
-### 5.3 Detail dan cetak
-
-Dari detail krama, Anda bisa:
-- membuka **Edit**,
-- membuat **Surat keterangan** atau **Surat pindah** (lihat [bagian 10](#10-laporan-dan-surat)),
-- mencetak **pipil** dan **kartu krama**.
-
-### 5.4 Nonaktifkan dan aktifkan kembali
-
-- **Nonaktifkan** krama yang meninggal atau pindah keluar desa. Krama nonaktif tidak tampil di tab **Aktif**.
-- **Aktifkan kembali:** buka tab **Nonaktif**, lalu pilih aksi reaktivasi pada baris krama.
+**Pengaturan → Database → Unduh backup**. Simpan berkasnya di tempat aman ([bagian 17](#17-backup-dan-restore)).
 
 ---
 
-## 6. Krama Tamiu & Tamiu (pemasih)
+## 6. Dashboard
 
-**Menu:** Krama Tamiu & Tamiu
+Halaman pertama setelah login. Gunakan sebagai pembuka kerja harian. Isinya:
 
-### 6.1 Tambah pemasih
+- **Jumlah krama aktif** per jenis dan komposisi per banjar. Klik angka untuk membuka daftarnya.
+- **Perhatian**: hal yang perlu ditindaklanjuti, misalnya pemasih yang akan habis masa berlakunya, atau data yang belum lengkap (contoh: krama belum diisi jenisnya). Klik item untuk langsung menuju datanya.
+- **Kas bulan berjalan**: total pemasukan dan pengeluaran bulan ini.
+- **Aktivitas terbaru**: transaksi dan perubahan terakhir.
+- Menu cepat ke modul utama.
 
-1. Klik **Tambah**, lalu pilih **Krama Tamiu** atau **Tamiu**.
+Informasi kas dan aktivitas hanya tampil untuk peran yang boleh melihat keuangan.
+
+---
+
+## 7. Krama Mipil (menu Pipil)
+
+**Menu: Pipil.** Pipil adalah lembar data satu keluarga krama mipil.
+
+### 7.1 Melihat dan mencari
+
+- Tab **Daftar** menampilkan krama. Pilih **Aktif** atau **Nonaktif** di atas tabel.
+- Cari lewat nama atau nomor kartu. Saring dengan banjar → tempek → arahan, dan jenis mipil. (Tempek baru muncul setelah banjar dipilih, arahan setelah tempek dipilih.)
+- Klik baris atau tombol **Lihat** untuk membuka detail.
+- **Ekspor Excel** menyimpan daftar yang sedang tampil.
+
+### 7.2 Menambah krama baru
+
+1. Tekan **Pipil Baru**.
+2. Isi data kepala keluarga, jenis krama mipil, wilayah (banjar, tempek, arahan), alamat, dan nomor WhatsApp.
+3. Tambahkan anggota keluarga satu per satu. Tandai satu orang sebagai **Pengarep** (kepala krama).
+4. Tekan **Simpan**. Nomor kartu **terbit otomatis**.
+
+> **Foto KK/KTP:** foto Kartu Keluarga atau KTP untuk mengisi data anggota otomatis. **Selalu periksa hasilnya** sebelum menyimpan. Isian khusus adat tetap diisi manual.
+>
+> Perubahan anggota baru tersimpan setelah menekan **Simpan**.
+
+### 7.3 Detail, cetak, dan surat
+
+Dari halaman detail krama Anda bisa:
+
+- **Edit data krama**,
+- mencetak **pipil**, **kartu krama**, dan **kartu paturunan** (pratinjau PDF, lalu cetak atau simpan),
+- membuat **Surat Keterangan** atau **Surat Pindah** ([bagian 14](#14-laporan-dan-surat)).
+
+### 7.4 Nonaktifkan dan aktifkan kembali
+
+- Krama yang meninggal atau pindah keluar desa **dinonaktifkan**, bukan dihapus. Riwayat pembayarannya tetap aman.
+- Untuk mengaktifkan lagi: buka filter **Nonaktif**, lalu tekan **Aktifkan** pada baris krama.
+- **Hapus** hanya untuk data salah input. Hanya admin dan operator yang boleh menghapus krama.
+
+---
+
+## 8. Krama Tamiu dan Tamiu (menu Pemasih)
+
+**Menu: Pemasih.** Pemasih adalah warga pendatang: **Krama Tamiu** (tinggal menetap, ikut dalam pengelolaan desa adat) dan **Tamiu** (tinggal sementara).
+
+### 8.1 Menambah pemasih
+
+1. Tekan tombol tambah, lalu pilih **Krama Tamiu** atau **Tamiu**.
 2. Isi jenis, tanggal pencatatan, wilayah, dan kontak.
-3. Tambah anggota dan pilih **Pengajeg** (kepala krama).
+3. Tambah anggota, tandai **Pengajeg** (kepala).
 4. Simpan. Nomor kartu terbit otomatis (NPKT untuk Krama Tamiu, NPT untuk Tamiu).
 
-### 6.2 Masa berlaku dan perhatian
+### 8.2 Masa berlaku dan halaman Perhatian
+
+Pemasih punya masa berlaku. Pantau dari **Dashboard → Perhatian**, atau halaman **Perhatian** pemasih.
 
 | Status | Arti | Tindakan |
-|--------|------|----------|
-| **Aktif** | Masa berlaku masih berjalan | Tidak ada |
-| **Akan habis** | Tinggal sebentar lagi (≤ 30 hari) | Siapkan perpanjangan |
-| **Tidak aktif** | Masa berlaku lewat | Perpanjang pemasih |
+|---|---|---|
+| **Aktif** | Masa berlaku berjalan | Tidak ada |
+| **Akan habis** | Kurang dari sekitar 30 hari | Siapkan perpanjangan |
+| **Tidak aktif** | Masa berlaku sudah lewat | Perpanjang |
 
-**Menu:** Krama Tamiu & Tamiu → **Perhatian**. Filter tersedia untuk **Akan habis** dan **Tidak aktif**.
+### 8.3 Memperpanjang
 
-### 6.3 Perpanjang pemasih
-
-1. Buka detail pemasih, lalu pilih **Perpanjang**.
+1. Buka detail pemasih → **Perpanjang Pemasih**.
 2. Isi tanggal perpanjangan dan akun penerima biaya administrasi (jika ada).
-3. Simpan. Status kembali aktif.
+3. Simpan. Status kembali aktif dan tercatat di riwayat perpanjangan.
+
+### 8.4 Cetak
+
+Dari detail pemasih: kartu pemasih, kartu Tamiu, dan **jadwal dudukan**.
 
 ---
 
-## 7. Paturunan (iuran mipil)
+## 9. Paturunan — iuran krama mipil
 
-**Menu:** Paturunan
+**Menu: Paturunan.** Tab: **Daftar**, **Riwayat**, **Impor/Ekspor**.
 
-Tagihan = nominal iuran × persen jenis krama mipil.
+> **Rumus tagihan:** nominal iuran × persen paturunan jenis krama mipil.
+> Jika tagihan tidak sesuai, periksa persen di *Master → Jenis Krama*.
 
-### 7.1 Mengelola iuran
+### 9.1 Membuat iuran
 
-1. Di panel **Iuran paturunan**, klik **Tambah iuran**.
-2. Isi nama, nominal wajib, dan tanggal target (opsional).
-3. Pilih iuran aktif untuk menentukan kolom tagihan di tabel.
+1. Buka panel **Iuran paturunan** → **Tambah iuran**.
+2. Isi nama iuran (misal "Paturunan 2026"), nominal wajib, dan tanggal target (boleh kosong).
+3. Simpan. Pilih iuran aktif untuk menentukan kolom tagihan di tabel.
 
-### 7.2 Mencatat pembayaran
+### 9.2 Mencatat pembayaran
 
-1. Cari krama (nama atau nomor kartu).
-2. Klik **Bayar**.
-3. Isi iuran, nominal wajib, punia (opsional), tanggal, akun kas, dan keterangan.
-4. Simpan. Pembayaran otomatis masuk ke **Keuangan → Buku Kas**.
+1. Di tab **Daftar**, cari krama dengan nama atau nomor kartu.
+2. Tekan **Bayar**.
+3. Isi: iuran, nominal wajib, **punia** (sumbangan sukarela, boleh kosong), tanggal, **akun kas**, dan keterangan.
+4. Simpan. Muncul pesan berhasil. Pembayaran **otomatis masuk Buku Kas**.
 
-### 7.3 Riwayat dan koreksi
+> Pilih **akun kas** dengan benar. Jika kosong, saldo kas tidak bertambah.
 
-Tab **Riwayat** menampilkan semua transaksi. Gunakan **Edit** atau **Hapus** untuk koreksi. Setiap penghapusan meminta konfirmasi.
+### 9.3 Riwayat dan koreksi
 
-### 7.4 Penagihan
+Tab **Riwayat** memuat semua transaksi. Gunakan **Edit** atau **Hapus** untuk koreksi. Penghapusan meminta konfirmasi dan **dicatat** (alasan, jumlah, siapa yang menghapus) di Laporan → *Jejak Hapus Pembayaran*, jadi tidak bisa dilakukan diam-diam.
 
-Dari daftar krama, tombol WhatsApp membuka dialog pengingat. Pesan disalin dari template di **Pengaturan → Template pesan WhatsApp**, lalu dikirim lewat WhatsApp Web atau aplikasi WhatsApp.
+### 9.4 Menagih lewat WhatsApp
+
+Tombol WhatsApp pada baris krama membuka dialog pengingat. Isi pesan diambil dari **Pengaturan → Umum → Template pesan WhatsApp**. Pesan dikirim manual lewat WhatsApp Anda, bukan otomatis.
+
+### 9.5 Kartu paturunan
+
+Tombol **Kartu** pada baris krama menghasilkan kartu paturunan (PDF) untuk dicetak.
 
 ---
 
-## 8. Dudukan (iuran pemasih)
+## 10. Dudukan — iuran pemasih
 
-**Menu:** Dudukan
+**Menu: Dudukan.** Iuran **bulanan** untuk Krama Tamiu dan Tamiu. Tarif diambil dari *Master → Jenis Krama*. Tab: **Daftar**, **Tunggakan**, **Riwayat**, **Impor/Ekspor**.
 
-Iuran bulanan Krama Tamiu dan Tamiu. Tarif diambil dari **Master Data → Jenis Krama**.
-
-> **Aturan mulai tagihan:**
-> - Pencatatan **sebelum 1 Juni 2026**: tagihan mulai bulan kalender berikutnya.
-> - Pencatatan **mulai 1 Juni 2026**: tagihan mulai 7 hari setelah tanggal pencatatan.
+> **Kapan tagihan mulai:**
+> - Dicatat **sebelum 1 Juni 2026**: tagihan mulai bulan kalender berikutnya.
+> - Dicatat **mulai 1 Juni 2026**: tagihan mulai 7 hari setelah tanggal pencatatan.
 >
-> Pembayaran di muka boleh dilakukan sampai akhir masa berlaku pemasih.
+> Bayar di muka boleh sampai akhir masa berlaku pemasih.
 
-### 8.1 Tab Daftar
+### 10.1 Tab Daftar
 
-1. Pilih bulan dan tahun (default: bulan berjalan).
-2. Filter banjar, klasifikasi, jenis, atau tunggakan.
-3. Klik **Bayar** pada baris pemasih.
+1. Pilih bulan dan tahun (otomatis bulan berjalan).
+2. Saring dengan banjar, klasifikasi, jenis, atau tunggakan.
+3. Tekan **Bayar** pada baris pemasih. Tombol lain: **Kartu Dudukan** dan **Lihat Pemasih**.
 
-### 8.2 Tab Tunggakan
+### 10.2 Tab Tunggakan
 
-Pemasih dengan sisa tagihan dari bulan sebelumnya. Tombol WhatsApp membuka dialog pengingat (sama seperti paturunan, pesan dikirim manual).
+Daftar pemasih yang masih punya sisa tagihan bulan lalu. Tombol WhatsApp membuka dialog pengingat.
 
-### 8.3 Keringanan
+### 10.3 Keringanan
 
-Dari dialog pembayaran, Anda bisa mencatat **keringanan** (pengurangan tagihan) beserta nominal dan alasannya.
+Di dialog pembayaran, Anda bisa mencatat **keringanan** (pengurangan tagihan) lengkap dengan nominal dan alasan.
 
-- Peninjauan sebelum keputusan: **Laporan → Pertimbangan Keringanan**.
-- Arsip keputusan: **Laporan → Audit Keringanan**.
-
----
-
-## 9. Keuangan
-
-**Menu:** Keuangan
-
-| Bagian | Fungsi |
-|--------|--------|
-| **Buku Kas** | Saldo per akun dan mutasinya. Pembayaran paturunan dan dudukan tercatat otomatis. |
-| **Transfer** | Pindahkan saldo antar akun kas, misalnya tunai ke bank. |
-| **Pemasukan** | Catat pemasukan selain iuran (donasi, bantuan). |
-| **Pengeluaran** | Catat pengeluaran dengan pos biaya dan akun sumber. |
-| **Plafon dana dudukan** | Atur alokasi dana dudukan per periode. |
-| **Setoran** | Pantau uang hasil pengumpulan petugas yang belum disetor ke bendahara. |
-
-> Jika setoran petugas sudah lewat batas, aplikasi menampilkan peringatan. Dari sini Anda bisa mengirim pengingat ke petugas (jika layanan WhatsApp sudah dikonfigurasi).
+- Tinjau sebelum memutuskan: Laporan → **Pertimbangan Keringanan**.
+- Arsip keputusan: Laporan → **Audit Keringanan**.
 
 ---
 
-## 10. Laporan dan surat
+## 11. Pengumpulan — kerja petugas lapangan
 
-**Menu:** Laporan
+**Menu: Pengumpulan** dan **Rekap & Riwayat**. Hanya akun **petugas** yang melihat menu ini; setelah login mereka langsung masuk ke halaman ini. Admin perlu paham alurnya untuk membimbing petugas.
 
-Halaman ini berisi semua laporan dan surat, dikelompokkan menurut kegunaannya. Klik kartu laporan, atur filter, lalu buka **Pratinjau**. Dari pratinjau, Anda bisa mencetak atau menyimpan PDF.
+### 11.1 Yang dilakukan petugas
 
-| Kelompok | Contoh |
-|----------|--------|
-| Ringkasan | Ringkasan Eksekutif |
-| Krama | Rekap Krama, Laporan Mipil, Laporan Pemasih, Laporan Paturunan, Laporan Dudukan |
-| Keuangan | Buku Kas, Rekap Penerimaan Paturunan, Rekap Penerimaan Dudukan, Posisi Uang, Plafon Dana Dudukan |
-| Tunggakan dan penagihan | Tunggakan Paturunan, Tunggakan Dudukan, Surat Penagihan Dudukan |
-| Surat | Surat Keterangan Krama, Surat Keterangan Pindah, Surat Mautsaha Adat (IPMA) |
-| Keringanan | Pertimbangan Keringanan, Keringanan Dudukan, Audit Keringanan |
+1. Pilih jenis pembayaran: **Paturunan**, **Dudukan**, atau dana lain (punia, dana kerjasama).
+2. Cari krama lewat nama atau nomor kartu, atau **scan QR** pada kartu.
+3. Isi jumlah, tekan **Bayar**.
+4. Jika perlu, **Cetak struk**. Di Chrome Android atau aplikasi APK petugas, struk dicetak ke printer thermal lewat Bluetooth.
 
-### Membuat surat keterangan atau pindah
+Petugas **hanya melihat krama di banjar yang ditugaskan**.
 
-1. Buka detail krama mipil.
-2. Pilih **Surat Keterangan** atau **Surat Pindah**.
-3. Pilih anggota, tujuan, dan tanggal, lalu **Terbitkan**.
+### 11.2 Setoran uang
 
-Surat yang sudah terbit diarsipkan. Untuk mencetak ulang, buka kembali dari **Laporan**.
+Uang yang dikumpulkan petugas **belum masuk kas** sampai disetor ke bendahara.
 
-### Surat penagihan dudukan
+1. Petugas menyerahkan uang ke bendahara.
+2. Bendahara (admin atau keuangan) membuka **Keuangan → Setoran**, mencentang pembayaran milik petugas tersebut (ada **Pilih semua**), mengisi **Tanggal setor**, lalu menekan **Terima setoran**.
+3. Setelah diterima, pembayaran masuk buku kas pada tanggal setor dan **terkunci**. Bukti setoran dapat diunduh sebagai PDF.
+4. Untuk mengubah atau menghapus pembayaran yang sudah disetor, **batalkan setoran** lebih dulu di riwayat setoran pada panel yang sama.
+5. Di panel ini juga ada tombol **Catat Punia Kasukretan** dan **Catat Dana Kerjasama** untuk penerimaan di luar iuran.
 
-Untuk pemasih dengan tunggakan minimal 3 bulan: **Laporan → Surat Penagihan Dudukan** → filter → pilih pemasih → **Buat surat**.
+Setoran yang terlambat ditandai peringatan. Pengingat ke petugas dapat dikirim jika layanan WhatsApp sudah disiapkan.
 
----
+### 11.3 Aturan keamanan
 
-## 11. Pengumpulan — untuk petugas lapangan
+- Petugas hanya boleh menambah atau menghapus pembayaran **miliknya sendiri yang belum disetor**.
+- Setelah disetor, pembayaran tidak bisa dihapus dari HP petugas. Koreksi dilakukan admin atau bendahara.
 
-Halaman ini dipakai petugas lapangan. Login dengan akun ber-peran **petugas**. Setelah login, Anda langsung masuk ke **Pengumpulan**.
+### 11.4 Jika sinyal hilang
 
-1. Pilih jenis pembayaran: **Paturunan**, **Dudukan**, atau dana lain.
-2. Cari krama dengan nama atau nomor kartu, atau tekan **Scan QR kartu**.
-3. Isi jumlah dan simpan pembayaran.
-4. Opsional: cetak struk. Di Chrome Android atau APK *Kasukretan Petugas*, struk dicetak ke printer thermal lewat Bluetooth.
+Pembayaran tersimpan di HP dan terkirim otomatis begitu online. Jika ada yang gagal terkirim, halaman menampilkan keterangannya.
 
-### Uang yang harus disetor
+### 11.5 Menghubungkan akun petugas
 
-Setiap pembayaran yang dicatat masuk ke daftar **belum disetor**. Tampilkan total ini ke bendahara, lalu serahkan uangnya. Setelah bendahara menerima setoran, pembayaran berpindah ke status sudah disetor.
+Petugas perlu dihubungkan ke nama di *Master → Tim Kasukretan* lewat **Pengaturan → Pengguna**. Tanpa itu, halaman Pengumpulan meminta admin memilihkan nama petugas.
 
-### Jika koneksi terputus
-
-Pembayaran tetap tersimpan di HP dan dikirim otomatis saat koneksi kembali. Jika ada pengiriman yang gagal, halaman akan menampilkan keterangannya.
-
-### Wilayah petugas
-
-Petugas hanya melihat krama di banjar yang ditugaskan kepadanya. Tim Bantuan tidak memiliki pembayaran paturunan.
+Kartu identitas petugas bisa dicetak dari Master → Tim Kasukretan. Warga dapat mengecek keabsahan petugas lewat halaman publik `/cek-petugas`.
 
 ---
 
-## 12. Portal krama
+## 12. Keuangan
 
-Krama bisa melihat data sendiri di portal. Portal hanya baca. Pembayaran tetap dicatat oleh kantor atau petugas.
+**Menu: Keuangan.** Tab: **Semua Transaksi**, **Setoran**, **Transfer**, **Pemasukan**, **Pengeluaran**.
 
-### Untuk admin: mengaktifkan PIN
+| Tab | Fungsi |
+|---|---|
+| **Semua Transaksi** | Saldo tiap akun dan seluruh mutasi (buku kas). Pembayaran paturunan dan dudukan masuk otomatis. Pilih **akun** dan **periode** di sini; pilihan itu berlaku juga untuk tab lain. |
+| **Setoran** | Terima setoran dari petugas, lihat yang belum disetor, riwayat, dan bukti PDF |
+| **Transfer** | Pindah saldo antar akun, misalnya dari tunai ke bank |
+| **Pemasukan** | Catat pemasukan selain iuran (donasi, bantuan, dll.) |
+| **Pengeluaran** | Catat pengeluaran dengan pos biaya dan akun sumber |
 
-1. Buka **Pengaturan → Portal Krama**.
-2. Atur PIN untuk krama, satu per satu atau sekaligus.
-3. Berikan nomor kartu dan PIN kepada krama.
+### Mencatat pemasukan, pengeluaran, atau transfer
 
-### Untuk krama
+1. Buka tab yang sesuai, tekan tombol tambah. Form terbuka sebagai **jendela dialog**.
+2. Isi tanggal, akun, pos, nominal, dan keterangan.
+3. Simpan. Muncul pesan **berhasil disimpan**, dan saldo langsung berubah.
 
-1. Buka `https://<nama-proyek>.vercel.app/portal/login`.
-2. Masukkan **nomor kartu** dan **PIN**. Anda juga bisa memindai QR kartu.
-3. Di portal, Anda dapat melihat:
-   - kartu digital anggota keluarga yang aktif,
-   - tunggakan paturunan (krama mipil),
-   - tunggakan dudukan (krama pemasih).
+Koreksi dilakukan lewat **Edit** atau **Hapus** di riwayat tab terkait. Hanya admin dan bendahara yang boleh menghapus transaksi keuangan.
+
+### Plafon dana dudukan
+
+Alokasi dana dudukan per pos (Tim Banjar, Tim Bantuan) dipantau di Laporan → **Plafon Dana Dudukan**.
 
 ---
 
-## 13. Pengaturan dan database
+## 13. Lembaga dan badan usaha
 
-**Menu:** Pengaturan. Tab yang tampil tergantung peran.
+**Menu: Lembaga.** Pendataan lembaga dan badan usaha di wewidangan desa adat.
+
+- **Tambah** untuk mencatat lembaga/badan usaha baru, **Edit** untuk memperbarui.
+- Kolom **IPMA** menandai yang memiliki surat Mautsaha Adat.
+- Surat **ILIKITA Pemasih Mautsaha Adat** (usaha swasta komersial) diterbitkan lalu diarsipkan; cetak ulang dari Laporan → **Surat IPMA**.
+
+---
+
+## 14. Laporan dan surat
+
+**Menu: Laporan.** Halaman ini menampilkan kartu-kartu laporan. Klik satu kartu, atur filter (periode, banjar, dll.), buka **pratinjau**, lalu **cetak** atau **simpan PDF**.
+
+| Kelompok | Laporan |
+|---|---|
+| **Ringkasan** | Ringkasan Eksekutif |
+| **Krama** | Rekap Krama, Laporan Krama Mipil, Laporan Pemasih, Laporan Paturunan, Laporan Punia, Punia Kasukretan & Dana Kerjasama, Capaian Paturunan per Tempek, Laporan Dudukan |
+| **Keuangan** | Laporan Buku Kas, Rekap Penerimaan Paturunan, Posisi Uang Paturunan, Rekap Penerimaan Dudukan, Posisi Uang Dudukan, Posisi Uang Punia & Dana Kerjasama, Plafon Dana Dudukan, Jejak Hapus Pembayaran |
+| **Penagihan** | Tunggakan Paturunan, Tunggakan Dudukan, Surat Penagihan Dudukan |
+| **Surat** | Surat Keterangan Krama, Surat Keterangan Pindah, Surat IPMA (Mautsaha Adat) |
+| **Keringanan** | Pertimbangan Keringanan, Audit Keringanan |
+
+**Posisi Uang** menjawab pertanyaan "uangnya di mana?": total dibayar krama = yang masih **di tangan petugas** + yang sudah **di bendahara**.
+
+### Membuat surat
+
+- **Surat Keterangan / Surat Pindah:** buka detail krama mipil → pilih surat → pilih anggota, tujuan, tanggal → **Terbitkan**. Nomor surat otomatis dan suratnya diarsipkan; cetak ulang dari Laporan.
+- **Surat Penagihan Dudukan:** untuk pemasih yang menunggak **3 bulan atau lebih**. Laporan → Surat Penagihan Dudukan → atur filter → pilih pemasih → buat surat. Nomor SP otomatis.
+
+Pastikan **Profil Desa** (nama Bandesa, Panyarikan, tanda tangan) sudah terisi agar surat tampil lengkap.
+
+---
+
+## 15. Impor dan ekspor Excel
+
+Tab **Impor/Ekspor** ada di Pipil, Pemasih, Paturunan, Dudukan, dan Master. Cocok untuk memasukkan data awal yang banyak.
+
+1. Tekan **Unduh template**. Isi berkas Excel mengikuti kolom yang tersedia; jangan mengubah judul kolom.
+2. Tekan **Impor Excel**, pilih berkas.
+3. Aplikasi menampilkan **pratinjau**: ringkasan, peringatan, dan daftar baris yang salah. Perbaiki di Excel lalu ulangi bila ada kesalahan.
+4. Jika pratinjau sudah benar, konfirmasi untuk menyimpan.
+5. **Ekspor data** menyimpan data yang ada ke Excel (berguna sebagai arsip tambahan).
+
+Urutan impor yang disarankan: **Master** (wilayah, jenis, akun) → **krama** → **anggota** → baru iuran dan pembayaran.
+
+---
+
+## 16. Pengaturan, pengguna, dan portal krama
+
+**Menu: Pengaturan.** Tab yang tampil tergantung peran.
 
 | Tab | Isi | Siapa |
-|-----|-----|-------|
-| **Umum** | Kode wilayah (ubah: admin). Template pesan WhatsApp (ubah: admin dan keuangan) | Sesuai hak masing-masing |
-| **Akun** | Ganti password sendiri | Semua staf |
+|---|---|---|
+| **Umum** | Kode wilayah; template pesan WhatsApp | Admin (kode wilayah); admin & keuangan (template) |
+| **Akun** | Ganti password sendiri | Semua |
 | **Database** | Backup dan restore | Admin |
-| **Pengguna** | Tambah, ubah, dan nonaktifkan akun staf | Admin |
-| **Portal Krama** | PIN krama | Admin |
+| **Pengguna** | Kelola akun staf | Admin |
+| **Portal Krama** | PIN akses krama | Admin |
 
-### Backup
+### Menambah akun staf
 
-1. Buka **Pengaturan → Database**.
-2. Klik **Unduh backup**. Berkas `.db` tersimpan di perangkat Anda.
+**Pengaturan → Pengguna**:
 
-Lakukan backup minimal sekali seminggu, dan sebelum operasi besar. Aplikasi juga mengingatkan backup setiap bulan.
+1. Tambah pengguna, isi username, nama, dan **peran**.
+2. Untuk peran petugas, pilih **nama petugas** dari Tim Kasukretan.
+3. Berikan username dan password awal kepada orangnya. Pada login pertama mereka diminta mengganti password.
+4. Akun orang yang sudah tidak bertugas: **nonaktifkan**, jangan dibiarkan aktif.
 
-### Restore
+### Portal krama
 
-> **Restore menimpa seluruh data cloud** (krama, keuangan, dan akun). Lakukan hanya jika benar-benar diperlukan.
+Portal adalah halaman **baca saja** untuk warga. Mereka bisa melihat kartu digital keluarga dan tunggakan, tetapi tidak bisa membayar atau mengubah data.
 
-1. Buka **Pengaturan → Database → Restore**.
-2. Pilih berkas `.db`. Aplikasi menampilkan ringkasan isinya (nama desa, jumlah krama, akun admin).
-3. Isi password admin, lalu ketik `RESTORE`.
-4. Aplikasi otomatis mengunduh backup data saat ini (`…-sebelum-restore.db`) sebelum restore dimulai.
-5. Jangan tutup halaman selama proses berjalan.
-6. Setelah selesai, login ulang dengan akun dari berkas backup.
+**Admin menyiapkan:** Pengaturan → **Portal Krama** → atur PIN per krama atau sekaligus untuk banyak krama. Berikan **nomor kartu** dan **PIN** kepada krama.
 
-Jika restore terhenti, kunci akan otomatis kedaluwarsa setelah 30 menit. Anda juga bisa mengulang restore.
+**Warga memakai:**
 
----
+1. Buka `alamat-aplikasi/portal/login`.
+2. Masukkan nomor kartu dan PIN (atau scan QR kartu).
+3. Lihat kartu digital, tunggakan paturunan (mipil), atau tunggakan dudukan (pemasih).
 
-## 14. Pemasangan di HP
-
-Aplikasi bisa dipasang di layar utama HP, lalu dibuka layar penuh.
-
-- **Android (Chrome):** buka alamat aplikasi → tombol **Pasang aplikasi**, atau menu ⋮ → **Instal aplikasi**.
-- **iPhone (Safari):** buka alamat aplikasi → tombol **Bagikan** → **Tambah ke Layar Utama**.
-
-Jika ada versi baru aplikasi, pemberitahuan **Versi baru aplikasi tersedia** muncul. Muat ulang untuk memakai versi terbaru.
-
-Petugas lapangan juga bisa memakai APK *Kasukretan Petugas* (lihat [PETUGAS-APK.md](./PETUGAS-APK.md)).
+Ada juga halaman publik `/cek-tunggakan-paturunan` untuk mengecek tunggakan paturunan.
 
 ---
 
-## 15. Jika ada masalah (FAQ)
+## 17. Backup dan restore
 
-**Login gagal.** Periksa username dan password. Admin dapat memeriksa akun di **Pengaturan → Pengguna**.
+### Backup (rutin)
 
-**Diminta ganti password terus.** Simpan password baru dulu sampai layar berpindah ke Dashboard.
+1. **Pengaturan → Database → Unduh backup**.
+2. Berkas `.db` tersimpan di perangkat Anda. **Salin ke tempat lain** (flashdisk, Google Drive pengurus) dan beri tanggal pada nama berkas.
 
-**Nomor kartu tidak muncul.** Pastikan **Pengaturan → Umum** sudah berstatus **Siap terbit nomor kartu**, dan banjar, tempek, serta arahan sudah dibuat.
+Lakukan **seminggu sekali**, serta **sebelum** impor besar atau perubahan besar. Aplikasi juga menampilkan pengingat backup bulanan.
 
-**Tombol tambah, ubah, atau bayar tidak ada.** Peran Anda tidak punya hak tersebut. Minta admin mengubah peran jika diperlukan.
+### Restore (hanya darurat)
 
-**Filter tempek atau arahan kosong.** Pilih banjar dulu. Tempek muncul setelah banjar dipilih. Arahan muncul setelah tempek dipilih.
+> **Restore menimpa SELURUH data** (krama, keuangan, akun). Jangan dipakai untuk membetulkan satu data. Untuk salah input, cukup edit atau hapus datanya.
 
-**Pembayaran sudah dicatat tapi saldo tidak berubah.** Pastikan akun kas sudah dipilih saat membayar. Lalu buka **Keuangan → Buku Kas** dan refresh.
+1. **Pengaturan → Database → Restore**, pilih berkas `.db`.
+2. Aplikasi menampilkan ringkasan isi berkas (nama desa, jumlah krama, akun admin). Periksa bahwa ini berkas yang benar.
+3. Isi password admin dan ketik `RESTORE`.
+4. Aplikasi **mengunduh otomatis backup kondisi saat ini** (`…-sebelum-restore.db`) sebelum menimpa. Simpan berkas itu.
+5. **Jangan tutup halaman** sampai selesai.
+6. Setelah selesai, login ulang memakai akun dari berkas backup.
 
-**Tagihan paturunan tidak sesuai.** Tagihan = nominal iuran × persen jenis krama mipil. Periksa **Master Data → Jenis Krama** dan iuran yang dipilih.
-
-**Dudukan tidak muncul atau bernilai 0.** Periksa aturan mulai tagihan di [bagian 8](#8-dudukan-iuran-pemasih), nominal dudukan di **Jenis Krama**, dan masa berlaku pemasih.
-
-**Pembayaran petugas belum terkirim.** Periksa koneksi internet. Pembayaran tersimpan di HP dan dikirim saat online.
-
-**Data hilang setelah update aplikasi.** Data tersimpan di cloud, bukan di perangkat. Jika data benar-benar hilang, hubungi admin untuk restore dari backup.
-
-**Perubahan anggota keluarga belum tersimpan.** Perubahan anggota baru tersimpan setelah Anda menekan **Simpan**.
+Jika restore terhenti, kunci sistem kedaluwarsa sendiri setelah 30 menit, lalu bisa diulang.
 
 ---
 
-## 16. Glosarium
+## 18. Memasang di HP
+
+Aplikasi bisa dipasang seperti aplikasi biasa dan dibuka layar penuh.
+
+- **Android (Chrome):** buka alamat aplikasi → **Pasang aplikasi**, atau menu ⋮ → **Instal aplikasi**.
+- **iPhone (Safari):** buka alamat aplikasi → **Bagikan** → **Tambah ke Layar Utama**.
+
+Jika muncul **Versi baru aplikasi tersedia**, muat ulang halaman untuk memakai versi terbaru.
+
+Petugas lapangan dapat memakai APK *Kasukretan Petugas* (untuk cetak struk Bluetooth): [PETUGAS-APK.md](./PETUGAS-APK.md) dan [PANDUAN-PASANG-APK-PETUGAS.md](./PANDUAN-PASANG-APK-PETUGAS.md).
+
+---
+
+## 19. Rutinitas admin
+
+### Setiap hari
+- [ ] Buka **Dashboard**, baca bagian **Perhatian**.
+- [ ] Catat krama baru atau perubahan data (pindah, meninggal, kelahiran).
+- [ ] Catat pembayaran yang diterima di kantor.
+
+### Setiap minggu / setiap petugas selesai turun
+- [ ] Terima **setoran** petugas di **Keuangan → Setoran**.
+- [ ] Cocokkan uang fisik dengan total di aplikasi.
+- [ ] **Unduh backup** dan salin ke tempat aman.
+
+### Setiap bulan (tutup bulan)
+- [ ] Pastikan semua setoran bulan ini sudah diterima.
+- [ ] Periksa **Keuangan → Semua Transaksi** untuk bulan tersebut, cek saldo tiap akun dengan kas/bank sebenarnya.
+- [ ] Cetak **Laporan Buku Kas**, **Rekap Penerimaan Paturunan/Dudukan**, dan **Tunggakan**.
+- [ ] Kirim pengingat tunggakan; terbitkan **Surat Penagihan Dudukan** bagi yang ≥ 3 bulan.
+- [ ] Perpanjang pemasih yang akan habis masa berlakunya.
+- [ ] Presentasikan **Ringkasan Eksekutif** dalam paruman.
+
+### Setiap tahun / awal periode
+- [ ] Buat iuran paturunan baru.
+- [ ] Tinjau persen paturunan dan nominal dudukan di **Master → Jenis Krama**.
+- [ ] Tinjau akun pengguna: nonaktifkan yang tidak bertugas lagi.
+- [ ] Perbarui nama Bandesa/Panyarikan di **Profil Desa** bila ada pergantian.
+
+---
+
+## 20. Jika ada masalah
+
+| Masalah | Penyebab dan solusi |
+|---|---|
+| **Login gagal** | Periksa username dan password. Admin bisa memeriksa/mereset akun di Pengaturan → Pengguna. |
+| **Lupa password admin** | Hubungi pengelola teknis aplikasi desa Anda. |
+| **Diminta ganti password terus** | Simpan password baru sampai layar berpindah ke Dashboard. |
+| **Nomor kartu tidak terbit** | Cek Pengaturan → Umum berstatus **Siap terbit nomor kartu**; pastikan banjar, tempek, dan arahan sudah dibuat. |
+| **Tombol tambah/ubah/bayar tidak ada** | Peran Anda tidak punya hak itu. Minta admin mengubah peran bila perlu. |
+| **Filter tempek/arahan kosong** | Pilih banjar dulu, lalu tempek. |
+| **Pembayaran tercatat tapi saldo tidak berubah** | Pastikan **akun kas** dipilih saat membayar. Cek Keuangan → Semua Transaksi. Pembayaran petugas baru masuk kas setelah **setoran diterima**. |
+| **Tagihan paturunan tidak sesuai** | Periksa persen jenis krama di Master dan iuran yang dipilih. |
+| **Dudukan kosong atau 0** | Cek aturan mulai tagihan ([bagian 10](#10-dudukan--iuran-pemasih)), nominal dudukan di Master → Jenis Krama, dan masa berlaku pemasih. |
+| **Pembayaran petugas belum terkirim** | Periksa internet HP petugas; pembayaran terkirim otomatis saat online. |
+| **Impor Excel ditolak** | Baca daftar kesalahan di pratinjau; perbaiki barisnya, jangan ubah judul kolom, lalu impor ulang. |
+| **PDF tidak bisa disimpan** | Coba muat ulang halaman dan ulangi. Pastikan internet stabil. |
+| **Data tampak hilang** | Data ada di cloud, bukan di perangkat. Muat ulang, cek filter **Aktif/Nonaktif** dan periode. Restore adalah jalan terakhir. |
+
+---
+
+## 21. Istilah penting
 
 | Istilah | Arti |
-|---------|------|
-| **NPK** | Nomor kartu Krama Mipil |
-| **NPKT / NPT** | Nomor kartu Krama Tamiu / Tamiu |
-| **NIKA** | Nomor induk anggota mipil |
-| **Pengarep** | Kepala krama mipil |
-| **Pengajeg** | Kepala krama pemasih |
-| **Pipil** | Lembar data keluarga mipil |
-| **Pemasih** | Krama Tamiu atau Tamiu |
+|---|---|
+| **Krama Mipil** | Warga desa adat yang memiliki pipil (anggota penuh) |
+| **Krama Tamiu / Tamiu** | Warga pendatang; disebut juga **pemasih** |
+| **Pipil** | Lembar data keluarga krama mipil |
+| **Pengarep / Pengajeg** | Kepala krama mipil / kepala krama pemasih |
+| **NPK / NPKT / NPT** | Nomor kartu Krama Mipil / Krama Tamiu / Tamiu |
+| **NIKA** | Nomor induk anggota |
+| **Banjar / Tempek / Arahan** | Tingkatan wilayah desa adat, dari besar ke kecil |
 | **Paturunan** | Iuran krama mipil |
 | **Dudukan** | Iuran bulanan pemasih |
+| **Punia** | Sumbangan sukarela |
+| **Keringanan** | Pengurangan tagihan dudukan, dengan alasan dan keputusan |
+| **Setoran** | Penyerahan uang hasil kutipan petugas kepada bendahara |
 | **ILIKITA** | Instrumen legal internal kasukretan |
-| **IPMA** | Surat mautsaha adat (usaha komersial) |
-| **Banjar / Tempek / Arahan** | Tingkatan wilayah desa adat |
+| **IPMA** | Izin/surat Mautsaha Adat (usaha komersial di wewidangan desa adat) |
+| **Bandesa / Panyarikan** | Ketua desa adat / juru tulis |
+| **Prajuru** | Pengurus desa adat |
 
 Glosarium lengkap: [domain-glossary.md](./domain-glossary.md)
 
@@ -475,12 +622,12 @@ Glosarium lengkap: [domain-glossary.md](./domain-glossary.md)
 ## Dokumen terkait
 
 | Dokumen | Isi |
-|---------|-----|
-| [PANDUAN-PENGGUNA.md](./PANDUAN-PENGGUNA.md) | Referensi modul ringkas |
-| [PETUGAS-APK.md](./PETUGAS-APK.md) | Pemasangan APK petugas lapangan |
-| [PANDUAN-PROYEK-DESA-BARU.md](./PANDUAN-PROYEK-DESA-BARU.md) | Instalasi untuk desa adat baru |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Ringkasan teknis |
+|---|---|
+| [PANDUAN-PENGGUNA.md](./PANDUAN-PENGGUNA.md) | Referensi ringkas per modul |
+| [PETUGAS-APK.md](./PETUGAS-APK.md) | APK petugas lapangan |
+| [PANDUAN-PROYEK-DESA-BARU.md](./PANDUAN-PROYEK-DESA-BARU.md) | Pemasangan untuk desa adat baru (teknis) |
+| [BACKUP.md](./BACKUP.md) | Backup terjadwal otomatis (teknis) |
 
 ---
 
-*Kasukretan Krama — Tutorial Pengguna. Sesuaikan langkah operasional dengan kebijakan dan adat desa adat Anda.*
+*Kasukretan Krama — Tutorial Admin. Sesuaikan langkah dengan awig-awig dan kebijakan desa adat Anda.*

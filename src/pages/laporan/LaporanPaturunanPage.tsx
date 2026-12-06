@@ -56,15 +56,6 @@ function StatChip({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Tanda: tanggal target sudah lewat dan tagihan wajib belum lunas. */
-function LewatTargetTag() {
-  return (
-    <span className="ml-1 inline-block rounded px-1.5 py-0.5 text-[11px] leading-tight font-semibold bg-amber-200 text-amber-900">
-      Lewat target
-    </span>
-  );
-}
-
 const PAGE_ID = "laporan/paturunan";
 
 const STATUS_FILTER_OPTIONS: { value: LaporanPaturunanStatusFilter; label: string }[] = [
@@ -263,7 +254,7 @@ export function LaporanPaturunanPage() {
       r.punia ?? 0,
       r.sisa ?? 0,
       r.tagihan != null
-        ? formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0)
+        ? formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0, Boolean(r.peringatan_telat))
         : "—",
       r.peringatan_telat ? "Ya" : "",
     ]);
@@ -570,8 +561,8 @@ export function LaporanPaturunanPage() {
                           tagihan={r.tagihan}
                           dibayarWajib={r.dibayar ?? 0}
                           punia={r.punia ?? 0}
+                          telat={r.peringatan_telat}
                         />
-                        {r.peringatan_telat && <LewatTargetTag />}
                       </div>
                     )}
                   </li>
@@ -636,8 +627,8 @@ export function LaporanPaturunanPage() {
                                 tagihan={r.tagihan}
                                 dibayarWajib={r.dibayar ?? 0}
                                 punia={r.punia ?? 0}
+                                telat={r.peringatan_telat}
                               />
-                              {r.peringatan_telat && <LewatTargetTag />}
                             </>
                           ) : (
                             "—"

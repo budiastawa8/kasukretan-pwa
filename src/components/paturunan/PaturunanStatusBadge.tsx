@@ -20,13 +20,16 @@ export function PaturunanStatusBadge({
   tagihan,
   dibayarWajib,
   punia,
+  telat = false,
 }: {
   tagihan: number;
   dibayarWajib: number;
   punia: number;
+  /** Sudah lewat jatuh tempo: "Belum" → "Lewat JT", "Cicil" → "Cicil Lwt". */
+  telat?: boolean;
 }) {
   const status = statusBayarPaturunan(tagihan, dibayarWajib, punia);
-  const label = formatStatusBayarPaturunan(tagihan, dibayarWajib, punia);
+  const label = formatStatusBayarPaturunan(tagihan, dibayarWajib, punia, telat);
 
   if (status === "tidak_wajib") {
     return <span className="text-muted">—</span>;

@@ -55,8 +55,7 @@ function resolveTempekNama(rows: PaturunanKramaRow[]): string {
  */
 function statusCellText(r: PaturunanKramaRow): string {
   if (r.tagihan == null) return "—";
-  const label = formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0);
-  return r.peringatan_telat ? `${label} · Lewat target` : label;
+  return formatStatusBayarPaturunan(r.tagihan, r.dibayar ?? 0, r.punia ?? 0, Boolean(r.peringatan_telat));
 }
 
 function rowStatusKey(r: PaturunanKramaRow): LaporanPaturunanStatusKey {
