@@ -137,188 +137,122 @@ async function assertPetugasForKrama(petugasId: string, kramaId: string): Promis
   throw new Error("Petugas harus dari banjar krama yang sama");
 }
 
-export async function getKeringananMapForBulan(
-  tahun: number,
-  bulan: number
-): Promise<Map<string, number>> {
-  const db = await getDb();
-  const rows = await db.select<{ krama_id: string; total: number }[]>(
-    `SELECT krama_id, COALESCE(SUM(jumlah), 0) as total
-     FROM dudukan_keringanan
-     WHERE tahun = $1 AND bulan = $2
-     GROUP BY krama_id`,
-    [parseTahun(tahun), parseBulan(bulan)]
-  );
-  const map = new Map<string, number>();
-  for (const row of rows) {
-    map.set(String(row.krama_id), Math.round(Number(row.total) || 0));
-  }
-  return map;
+const PEMASIH_AKTIF_WHERE = `kk.kode IN ('KRAMA_TAMIU', 'TAMIU') AND kr.status_krama = 'aktif'`;
+
+function normalisasiKeringanan(row: DudukanKeringananRow): DudukanKeringananRow {
+  return {
+    ...row,
+    tahun: Number(row.tahun),
+    bulan: Number(row.bulan),
+    jumlah: Math.round(Number(row.jumlah) || 0),
+  };
 }
 
-export async function getKeringananPeriodeMapForKrama(
-  kramaId: string
-): Promise<Map<string, number>> {
+/** Inti semua pembacaan keringanan per baris; `cakupan` memilih krama yang diambil. */
+async function selectKeringananRows(
+  cakupan: { kramaIds: string[] } | "pemasih-aktif"
+): Promise<DudukanKeringananRow[]> {
   const db = await getDb();
-  const rows = await db.select<{ tahun: number; bulan: number; jumlah: number }[]>(
-    `SELECT tahun, bulan, jumlah
-     FROM dudukan_keringanan
-     WHERE krama_id = $1`,
-    [kramaId]
-  );
-  const map = new Map<string, number>();
-  for (const row of rows) {
-    map.set(
-      periodeKey(row.tahun, row.bulan),
-      Math.round(Number(row.jumlah) || 0)
+  const dasar = `SELECT k.*, t.nama as petugas_nama, t.jabatan as petugas_jabatan
+     FROM dudukan_keringanan k
+     LEFT JOIN tim_kasukretan t ON t.id = k.petugas_id`;
+  if (cakupan === "pemasih-aktif") {
+    return db.select<DudukanKeringananRow[]>(
+      `${dasar}
+       JOIN krama kr ON kr.id = k.krama_id
+       JOIN klasifikasi_krama kk ON kk.id = kr.klasifikasi_krama_id
+       WHERE ${PEMASIH_AKTIF_WHERE}`
     );
   }
-  return map;
+  if (cakupan.kramaIds.length === 0) return [];
+  const ph = cakupan.kramaIds.map((_, i) => `$${i + 1}`).join(", ");
+  return db.select<DudukanKeringananRow[]>(
+    `${dasar} WHERE k.krama_id IN (${ph})`,
+    cakupan.kramaIds
+  );
 }
 
 export type KeringananPeriodeByKrama = Map<string, Map<string, number>>;
+export type KeringananDetailByKrama = Map<string, Map<string, DudukanKeringananRow>>;
 
-function buildKeringananPeriodeMaps(
-  rows: { krama_id: string; tahun: number; bulan: number; jumlah: number }[]
-): KeringananPeriodeByKrama {
-  const result: KeringananPeriodeByKrama = new Map();
-  for (const row of rows) {
+function kelompokkanPerKrama<T>(
+  rows: DudukanKeringananRow[],
+  nilai: (row: DudukanKeringananRow) => T
+): Map<string, Map<string, T>> {
+  const result = new Map<string, Map<string, T>>();
+  for (const raw of rows) {
+    const row = normalisasiKeringanan(raw);
     let map = result.get(row.krama_id);
     if (!map) {
       map = new Map();
       result.set(row.krama_id, map);
     }
-    map.set(
-      periodeKey(row.tahun, row.bulan),
-      Math.round(Number(row.jumlah) || 0)
-    );
+    map.set(periodeKey(row.tahun, row.bulan), nilai(row));
   }
   return result;
 }
 
 export async function getKeringananPeriodeMapsForPemasihAktif(): Promise<KeringananPeriodeByKrama> {
-  const db = await getDb();
-  const rows = await db.select<
-    { krama_id: string; tahun: number; bulan: number; jumlah: number }[]
-  >(
-    `SELECT k.krama_id, k.tahun, k.bulan, k.jumlah
-     FROM dudukan_keringanan k
-     JOIN krama kr ON kr.id = k.krama_id
-     JOIN klasifikasi_krama kk ON kk.id = kr.klasifikasi_krama_id
-     WHERE kk.kode IN ('KRAMA_TAMIU', 'TAMIU') AND kr.status_krama = 'aktif'`
-  );
-  return buildKeringananPeriodeMaps(rows);
+  return kelompokkanPerKrama(await selectKeringananRows("pemasih-aktif"), (r) => r.jumlah);
 }
 
 export async function getKeringananPeriodeMapsForKramaIds(
   kramaIds: string[]
 ): Promise<KeringananPeriodeByKrama> {
-  if (kramaIds.length === 0) return new Map();
-  const db = await getDb();
-  const ph = kramaIds.map((_, i) => `$${i + 1}`).join(", ");
-  const rows = await db.select<
-    { krama_id: string; tahun: number; bulan: number; jumlah: number }[]
-  >(
-    `SELECT krama_id, tahun, bulan, jumlah
-     FROM dudukan_keringanan
-     WHERE krama_id IN (${ph})`,
-    kramaIds
-  );
-  return buildKeringananPeriodeMaps(rows);
-}
-
-export type KeringananDetailByKrama = Map<string, Map<string, DudukanKeringananRow>>;
-
-function buildKeringananDetailMaps(rows: DudukanKeringananRow[]): KeringananDetailByKrama {
-  const result: KeringananDetailByKrama = new Map();
-  for (const row of rows) {
-    let map = result.get(row.krama_id);
-    if (!map) {
-      map = new Map();
-      result.set(row.krama_id, map);
-    }
-    map.set(periodeKey(row.tahun, row.bulan), {
-      ...row,
-      tahun: Number(row.tahun),
-      bulan: Number(row.bulan),
-      jumlah: Math.round(Number(row.jumlah) || 0),
-    });
-  }
-  return result;
+  return kelompokkanPerKrama(await selectKeringananRows({ kramaIds }), (r) => r.jumlah);
 }
 
 export async function getKeringananDetailMapsForPemasihAktif(): Promise<KeringananDetailByKrama> {
-  const db = await getDb();
-  const rows = await db.select<DudukanKeringananRow[]>(
-    `SELECT k.*, t.nama as petugas_nama, t.jabatan as petugas_jabatan
-     FROM dudukan_keringanan k
-     JOIN krama kr ON kr.id = k.krama_id
-     JOIN klasifikasi_krama kk ON kk.id = kr.klasifikasi_krama_id
-     LEFT JOIN tim_kasukretan t ON t.id = k.petugas_id
-     WHERE kk.kode IN ('KRAMA_TAMIU', 'TAMIU') AND kr.status_krama = 'aktif'`
-  );
-  return buildKeringananDetailMaps(rows);
+  return kelompokkanPerKrama(await selectKeringananRows("pemasih-aktif"), (r) => r);
 }
 
 export async function getKeringananDetailMapsForKramaIds(
   kramaIds: string[]
 ): Promise<KeringananDetailByKrama> {
-  if (kramaIds.length === 0) return new Map();
-  const db = await getDb();
-  const ph = kramaIds.map((_, i) => `$${i + 1}`).join(", ");
-  const rows = await db.select<DudukanKeringananRow[]>(
-    `SELECT k.*, t.nama as petugas_nama, t.jabatan as petugas_jabatan
-     FROM dudukan_keringanan k
-     LEFT JOIN tim_kasukretan t ON t.id = k.petugas_id
-     WHERE k.krama_id IN (${ph})`,
-    kramaIds
-  );
-  return buildKeringananDetailMaps(rows);
+  return kelompokkanPerKrama(await selectKeringananRows({ kramaIds }), (r) => r);
 }
 
-export async function getKeringananMapForBulanForKramaIds(
+export async function getKeringananPeriodeMapForKrama(
+  kramaId: string
+): Promise<Map<string, number>> {
+  return (await getKeringananPeriodeMapsForKramaIds([kramaId])).get(kramaId) ?? new Map();
+}
+
+export async function getKeringananDetailMapForKrama(
+  kramaId: string
+): Promise<Map<string, DudukanKeringananRow>> {
+  return (await getKeringananDetailMapsForKramaIds([kramaId])).get(kramaId) ?? new Map();
+}
+
+/** Total keringanan per krama untuk satu bulan; `kramaIds` membatasi cakupan bila diisi. */
+export async function getKeringananMapForBulan(
   tahun: number,
   bulan: number,
-  kramaIds: string[]
+  kramaIds?: string[]
 ): Promise<Map<string, number>> {
-  if (kramaIds.length === 0) return new Map();
+  const map = new Map<string, number>();
+  if (kramaIds && kramaIds.length === 0) return map;
   const db = await getDb();
-  const ph = kramaIds.map((_, i) => `$${i + 3}`).join(", ");
+  const ph = kramaIds?.map((_, i) => `$${i + 3}`).join(", ");
   const rows = await db.select<{ krama_id: string; total: number }[]>(
     `SELECT krama_id, COALESCE(SUM(jumlah), 0) as total
      FROM dudukan_keringanan
-     WHERE tahun = $1 AND bulan = $2 AND krama_id IN (${ph})
+     WHERE tahun = $1 AND bulan = $2${ph ? ` AND krama_id IN (${ph})` : ""}
      GROUP BY krama_id`,
-    [parseTahun(tahun), parseBulan(bulan), ...kramaIds]
+    [parseTahun(tahun), parseBulan(bulan), ...(kramaIds ?? [])]
   );
-  const map = new Map<string, number>();
   for (const row of rows) {
     map.set(String(row.krama_id), Math.round(Number(row.total) || 0));
   }
   return map;
 }
 
-export async function getKeringananDetailMapForKrama(
-  kramaId: string
-): Promise<Map<string, DudukanKeringananRow>> {
-  const db = await getDb();
-  const rows = await db.select<DudukanKeringananRow[]>(
-    `SELECT k.*, t.nama as petugas_nama, t.jabatan as petugas_jabatan
-     FROM dudukan_keringanan k
-     LEFT JOIN tim_kasukretan t ON t.id = k.petugas_id
-     WHERE k.krama_id = $1`,
-    [kramaId]
-  );
-  const map = new Map<string, DudukanKeringananRow>();
-  for (const row of rows) {
-    map.set(periodeKey(row.tahun, row.bulan), {
-      ...row,
-      tahun: Number(row.tahun),
-      bulan: Number(row.bulan),
-      jumlah: Math.round(Number(row.jumlah) || 0),
-    });
-  }
-  return map;
+export function getKeringananMapForBulanForKramaIds(
+  tahun: number,
+  bulan: number,
+  kramaIds: string[]
+): Promise<Map<string, number>> {
+  return getKeringananMapForBulan(tahun, bulan, kramaIds);
 }
 
 export async function listKeringananDudukanKrama(
@@ -354,10 +288,7 @@ export async function createKeringananDudukan(params: {
   return ids[0]!;
 }
 
-/** Jumlah placeholder bind per baris keringanan (created_at memakai datetime('now')). */
-const DUDUKAN_KERINGANAN_INSERT_COLS = 8;
-
-/** Simpan keringanan untuk beberapa bulan sekaligus (validasi batch, satu INSERT multi-row). */
+/** Simpan keringanan untuk beberapa bulan sekaligus (validasi batch, satu batch transaksi). */
 export async function createKeringananDudukanMulti(params: {
   kramaId: string;
   tanggal: string;
@@ -383,7 +314,7 @@ export async function createKeringananDudukanMulti(params: {
     getExistingKeringananKeysForKrama(params.kramaId),
   ]);
 
-  const rows: { id: string; args: unknown[] }[] = [];
+  const rows: { id: string; tagihan: number; args: unknown[] }[] = [];
 
   for (const item of params.items) {
     const tahun = parseTahun(item.tahun);
@@ -420,6 +351,7 @@ export async function createKeringananDudukanMulti(params: {
     const id = uuid();
     rows.push({
       id,
+      tagihan,
       args: [
         id,
         params.kramaId,
@@ -434,25 +366,39 @@ export async function createKeringananDudukanMulti(params: {
     existingKeys.add(key);
   }
 
-  const valueParts: string[] = [];
-  const bindArgs: unknown[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const base = i * DUDUKAN_KERINGANAN_INSERT_COLS;
-    const ph = Array.from(
-      { length: DUDUKAN_KERINGANAN_INSERT_COLS },
-      (_, j) => `$${base + j + 1}`
-    ).join(", ");
-    valueParts.push(`(${ph}, datetime('now'))`);
-    bindArgs.push(...rows[i]!.args);
-  }
-
+  // Tiap baris disisipkan hanya bila sisa tagihan di database MASIH cukup saat INSERT
+  // (pembayaran yang masuk bersamaan dari petugas lain ikut dihitung). Semua baris
+  // dikirim dalam satu transaksi batch.
   const db = await getDb();
-  await db.execute(
-    `INSERT INTO dudukan_keringanan
-      (id, krama_id, tahun, bulan, jumlah, tanggal, petugas_id, keterangan, created_at)
-     VALUES ${valueParts.join(", ")}`,
-    bindArgs
+  const results = await db.batch(
+    rows.map((r) => ({
+      sql: `INSERT INTO dudukan_keringanan
+        (id, krama_id, tahun, bulan, jumlah, tanggal, petugas_id, keterangan, created_at)
+        SELECT $1, $2, $3, $4, $5, $6, $7, $8, datetime('now')
+        WHERE $5 <= $9 - COALESCE((
+          SELECT SUM(jumlah) FROM dudukan_pembayaran
+          WHERE krama_id = $2 AND tahun = $3 AND bulan = $4
+        ), 0)`,
+      bind: [...r.args, r.tagihan],
+    }))
   );
+
+  const gagal = results.findIndex((res) => res.rowsAffected < 1);
+  if (gagal >= 0) {
+    // Batalkan baris yang sempat masuk agar penyimpanan semua-atau-tidak-sama-sekali.
+    const idMasuk = rows.filter((_, i) => results[i]!.rowsAffected >= 1).map((r) => r.id);
+    if (idMasuk.length) {
+      await db.batch(
+        idMasuk.map((id) => ({
+          sql: `DELETE FROM dudukan_keringanan WHERE id = $1`,
+          bind: [id],
+        }))
+      );
+    }
+    throw new Error(
+      "Sisa tagihan berubah (ada pembayaran baru). Muat ulang lalu coba lagi."
+    );
+  }
 
   return rows.map((r) => r.id);
 }

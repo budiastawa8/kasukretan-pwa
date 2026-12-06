@@ -82,3 +82,19 @@ describe("authorizeSql — petugas lapangan", () => {
     expect(authorizeSql("keuangan", INSERT_PATURUNAN)).toEqual({ allow: true });
   });
 });
+
+describe("keringanan dudukan: INSERT ... SELECT bersyarat", () => {
+  const sql = `INSERT INTO dudukan_keringanan (id, krama_id, tahun, bulan, jumlah, tanggal, petugas_id, keterangan, created_at)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8, datetime('now')
+    WHERE $5 <= $9 - COALESCE((SELECT SUM(jumlah) FROM dudukan_pembayaran WHERE krama_id = $2 AND tahun = $3 AND bulan = $4), 0)`;
+  it("diizinkan untuk admin dan keuangan", () => {
+    for (const role of ["admin", "keuangan"] as const) {
+      expect(authorizeSql(role, sql).allow).toBe(true);
+    }
+  });
+  it("ditolak untuk operator, prajuru, dan petugas", () => {
+    expect(authorizeSql("operator", sql).allow).toBe(false);
+    expect(authorizeSql("prajuru", sql).allow).toBe(false);
+    expect(authorizeSql("petugas", sql).allow).toBe(false);
+  });
+});

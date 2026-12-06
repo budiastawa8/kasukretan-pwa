@@ -14,6 +14,11 @@ import {
   validasiPinBaruPortal,
   type PortalSessionUser,
 } from "./portal-auth.js";
+import {
+  hitungSisaDudukan,
+  hitungTagihanDudukanPeriode,
+  statusBayarDudukan,
+} from "../src/lib/dudukan-hitung.js";
 
 type Send = (status: number, data: unknown) => void;
 
@@ -35,12 +40,20 @@ function formatBulanLabel(tahun: number, bulan: number): string {
   return `${names[bulan - 1] ?? bulan} ${tahun}`;
 }
 
+/** Label portal dari status bersama (`statusBayarDudukan`), agar sama dengan aplikasi staf. */
 function statusTagihan(tagihan: number, dibayar: number, keringanan = 0): string {
-  const sisa = Math.max(0, tagihan - keringanan - dibayar);
-  if (tagihan <= 0) return "Tidak wajib";
-  if (sisa <= 0) return "Lunas";
-  if (dibayar > 0 || keringanan > 0) return "Sebagian";
-  return "Belum bayar";
+  switch (statusBayarDudukan(tagihan, dibayar, keringanan)) {
+    case "tidak_wajib":
+      return "Tidak wajib";
+    case "lunas":
+    case "lunas_keringanan":
+      return "Lunas";
+    case "cicil":
+      return "Sebagian";
+    default:
+      // Belum ada pembayaran; keringanan sebagian tetap "Sebagian".
+      return keringanan > 0 ? "Sebagian" : "Belum bayar";
+  }
 }
 
 /** Batas jendela dudukan portal: 12 bulan terakhir (termasuk bulan ini). */
@@ -150,7 +163,7 @@ async function loadPortalPaturunan(kramaId: string) {
 
 async function loadPortalDudukan(kramaId: string) {
   const kramaRows = await dbSelect(
-    `SELECT k.id,
+    `SELECT k.id, k.tanggal_terdaftar,
             COALESCE(jkt.dudukan_nominal, jt.dudukan_nominal, 0) AS tarif
      FROM krama k
      JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
@@ -162,6 +175,7 @@ async function loadPortalDudukan(kramaId: string) {
   if (!kramaRows[0]) throw new HttpError(403, "Dudukan hanya untuk Pemasih");
 
   const tarif = Number(kramaRows[0].tarif) || 0;
+  const tanggalTerdaftar = String(kramaRows[0].tanggal_terdaftar ?? "");
   const win = dudukanWindowStart();
 
   const bayarRows = await dbSelect(
@@ -208,8 +222,8 @@ async function loadPortalDudukan(kramaId: string) {
     const key = `${tahun}-${bln}`;
     const dibayar = bayarMap.get(key) ?? 0;
     const keringanan = keringananMap.get(key) ?? 0;
-    const tagihan = tarif;
-    const sisa = Math.max(0, tagihan - keringanan - dibayar);
+    const tagihan = hitungTagihanDudukanPeriode(tarif, tanggalTerdaftar, tahun, bln);
+    const sisa = hitungSisaDudukan(tagihan, dibayar, keringanan);
     bulan.push({
       tahun,
       bulan: bln,

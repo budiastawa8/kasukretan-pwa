@@ -36,7 +36,6 @@ import {
   getKeringananMapForBulan,
   getKeringananMapForBulanForKramaIds,
   getKeringananPeriodeMapForKrama,
-  getKeringananPeriodeMapsForKramaIds,
   getKeringananPeriodeMapsForPemasihAktif,
   type KeringananDetailByKrama,
   type KeringananPeriodeByKrama,
@@ -501,6 +500,19 @@ type TunggakanBatchData = {
   lastPembayaranTanggalByKrama?: LastPembayaranTanggalByKrama;
 };
 
+/** Peta jumlah per periode diturunkan dari peta detail (satu query, bukan dua). */
+function periodeDariDetailKeringanan(
+  detail: KeringananDetailByKrama
+): KeringananPeriodeByKrama {
+  const out: KeringananPeriodeByKrama = new Map();
+  for (const [kramaId, map] of detail) {
+    const periode = new Map<string, number>();
+    for (const [key, row] of map) periode.set(key, row.jumlah);
+    out.set(kramaId, periode);
+  }
+  return out;
+}
+
 const EMPTY_PERIODE_MAP = new Map<string, number>();
 const EMPTY_KERINGANAN_DETAIL_MAP = new Map<string, DudukanKeringananRow>();
 const EMPTY_TANGGAL_MAP = new Map<string, string>();
@@ -508,16 +520,15 @@ const EMPTY_TANGGAL_MAP = new Map<string, string>();
 async function loadTunggakanBatchData(
   includeLastPembayaran = false
 ): Promise<TunggakanBatchData> {
-  const [dibayarByKrama, keringananByKrama, keringananDetailByKrama, lastPembayaranTanggalByKrama] =
+  const [dibayarByKrama, keringananDetailByKrama, lastPembayaranTanggalByKrama] =
     await Promise.all([
       getDibayarPeriodeMapsForPemasihAktif(),
-      getKeringananPeriodeMapsForPemasihAktif(),
       getKeringananDetailMapsForPemasihAktif(),
       includeLastPembayaran ? getLastPembayaranTanggalMapsForPemasihAktif() : Promise.resolve(undefined),
     ]);
   return {
     dibayarByKrama,
-    keringananByKrama,
+    keringananByKrama: periodeDariDetailKeringanan(keringananDetailByKrama),
     keringananDetailByKrama,
     lastPembayaranTanggalByKrama,
   };
@@ -532,12 +543,15 @@ async function loadTunggakanBatchDataForKramaIds(kramaIds: string[]): Promise<Tu
       keringananDetailByKrama: new Map(),
     };
   }
-  const [dibayarByKrama, keringananByKrama, keringananDetailByKrama] = await Promise.all([
+  const [dibayarByKrama, keringananDetailByKrama] = await Promise.all([
     getDibayarPeriodeMapsForKramaIds(kramaIds),
-    getKeringananPeriodeMapsForKramaIds(kramaIds),
     getKeringananDetailMapsForKramaIds(kramaIds),
   ]);
-  return { dibayarByKrama, keringananByKrama, keringananDetailByKrama };
+  return {
+    dibayarByKrama,
+    keringananByKrama: periodeDariDetailKeringanan(keringananDetailByKrama),
+    keringananDetailByKrama,
+  };
 }
 
 function hasDudukanListFilter(params: {
