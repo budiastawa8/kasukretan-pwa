@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CreditCard, HandCoins, Wallet } from "lucide-react";
+import { AlertTriangle, CreditCard, HandCoins, KeyRound, Wallet } from "lucide-react";
 import { fetchPortalProfil, type PortalProfil } from "../../lib/api/portal";
 import { usePortalAuth } from "../../context/PortalAuthContext";
 import { Card } from "../../components/ui/Card";
@@ -91,10 +91,20 @@ export function PortalHomePage() {
             </div>
           </Link>
         )}
+        <Link
+          to="/portal/ganti-pin"
+          className="flex items-center gap-3 rounded-xl border border-copper-200 bg-copper-50/60 px-4 py-4 hover:border-copper-400 transition-colors"
+        >
+          <KeyRound className="text-copper-700 shrink-0" size={28} />
+          <div>
+            <p className="font-semibold text-copper-900">Ganti PIN</p>
+            <p className="text-xs text-muted">Ubah PIN login portal Anda</p>
+          </div>
+        </Link>
       </div>
 
       <p className="text-[11px] text-muted text-center px-2">
-        Tampilan hanya baca — pembayaran tetap melalui petugas atau kantor.
+        Data tagihan hanya baca — pembayaran tetap melalui petugas atau kantor.
       </p>
     </div>
   );

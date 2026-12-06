@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchPortalDudukan, type PortalDudukanData } from "../../lib/api/portal";
 import { formatRupiah } from "../../lib/dudukan-hitung";
+import { formatTanggalLahir } from "../../lib/utils";
 import { Card } from "../../components/ui/Card";
 
 export function PortalDudukanPage() {
@@ -52,7 +53,12 @@ export function PortalDudukanPage() {
               <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs text-muted mt-2">
                 <dt>Tagihan</dt>
                 <dd className="text-right text-copper-900">{formatRupiah(b.tagihan)}</dd>
-                <dt>Dibayar</dt>
+                <dt>
+                  Dibayar
+                  {b.dibayar > 0 && b.tanggal_bayar.length > 0
+                    ? ` (${b.tanggal_bayar.map(formatTanggalLahir).join(", ")})`
+                    : ""}
+                </dt>
                 <dd className="text-right text-copper-900">{formatRupiah(b.dibayar)}</dd>
                 {b.keringanan > 0 && (
                   <>
@@ -85,7 +91,7 @@ export function PortalDudukanPage() {
                   <span className="font-medium text-copper-900">{r.label}</span>
                   <span className="text-copper-900">{formatRupiah(r.jumlah)}</span>
                 </div>
-                <p className="text-muted mt-0.5">{new Date(r.tanggal).toLocaleDateString("id-ID")}</p>
+                <p className="text-muted mt-0.5">{formatTanggalLahir(r.tanggal)}</p>
               </li>
             ))}
           </ul>

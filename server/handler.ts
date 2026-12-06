@@ -205,7 +205,16 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
     return;
   }
 
-  if (await handlePortalAuthedRoute(path, method, req, (status, data) => send(res, status, data))) {
+  if (
+    await handlePortalAuthedRoute(
+      path,
+      method,
+      req,
+      (status, data) => send(res, status, data),
+      () => readBody(req),
+      clientIp(req.headers, req.socket?.remoteAddress)
+    )
+  ) {
     return;
   }
 

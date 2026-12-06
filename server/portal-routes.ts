@@ -7,9 +7,11 @@ import {
   kunciLoginPortal,
 } from "./login-throttle.js";
 import {
+  portalGantiPin,
   portalLoginWithPin,
   requirePortalAuth,
   signPortalToken,
+  validasiPinBaruPortal,
   type PortalSessionUser,
 } from "./portal-auth.js";
 
@@ -163,7 +165,7 @@ async function loadPortalDudukan(kramaId: string) {
   const win = dudukanWindowStart();
 
   const bayarRows = await dbSelect(
-    `SELECT tahun, bulan, COALESCE(SUM(jumlah), 0) AS dibayar
+    `SELECT tahun, bulan, COALESCE(SUM(jumlah), 0) AS dibayar, GROUP_CONCAT(DISTINCT tanggal) AS tanggal_bayar
      FROM dudukan_pembayaran
      WHERE krama_id = ?
        AND (tahun > ? OR (tahun = ? AND bulan >= ?))
@@ -171,8 +173,17 @@ async function loadPortalDudukan(kramaId: string) {
     [kramaId, win.tahun, win.tahun, win.bulan]
   );
   const bayarMap = new Map<string, number>();
+  const tanggalBayarMap = new Map<string, string[]>();
   for (const b of bayarRows) {
     bayarMap.set(`${b.tahun}-${b.bulan}`, Number(b.dibayar) || 0);
+    if (b.tanggal_bayar) {
+      const tgl = String(b.tanggal_bayar)
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .sort();
+      tanggalBayarMap.set(`${b.tahun}-${b.bulan}`, tgl);
+    }
   }
 
   const keringananRows = await dbSelect(
@@ -205,6 +216,8 @@ async function loadPortalDudukan(kramaId: string) {
       label: formatBulanLabel(tahun, bln),
       tagihan,
       dibayar,
+      /** Semua tanggal pembayaran untuk bulan itu (urut naik); kosong jika belum dibayar. */
+      tanggal_bayar: dibayar > 0 ? (tanggalBayarMap.get(key) ?? []) : [],
       keringanan,
       sisa,
       status: statusTagihan(tagihan, dibayar, keringanan),
@@ -431,10 +444,32 @@ export async function handlePortalAuthedRoute(
   path: string,
   method: string,
   req: { headers: { authorization?: string | string[] } },
-  send: Send
+  send: Send,
+  readBody: () => Promise<Record<string, unknown>> = async () => ({}),
+  ip = "unknown"
 ): Promise<boolean> {
   if (!path.startsWith("portal/") || path === "portal/login") return false;
   const user = requirePortalAuth(req);
+
+  if (path === "portal/ganti-pin" && method === "POST") {
+    const body = await readBody();
+    const pinLama = String(body.pin_lama ?? "").trim();
+    const pinBaru = String(body.pin_baru ?? "").trim();
+    if (!pinLama || !pinBaru) throw new HttpError(400, "PIN saat ini dan PIN baru wajib.");
+    const err = validasiPinBaruPortal(pinLama, pinBaru);
+    if (err) throw new HttpError(400, err);
+    // Batas percobaan sama dengan login: PIN saat ini tidak boleh ditebak berulang.
+    const kunci = kunciLoginPortal(user.nomorKartu, ip);
+    await cekBolehLogin(kunci);
+    const ok = await portalGantiPin(user.kramaId, pinLama, pinBaru);
+    if (!ok) {
+      await catatLoginGagal(kunci);
+      throw new HttpError(400, "PIN saat ini salah");
+    }
+    await catatLoginBerhasil(kunci);
+    send(200, { ok: true });
+    return true;
+  }
 
   if (path === "portal/me" && method === "GET") {
     send(200, { ok: true, data: await loadPortalProfil(user.kramaId) });

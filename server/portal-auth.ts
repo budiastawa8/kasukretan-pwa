@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { dbSelect } from "./db.js";
+import { dbExecute, dbSelect } from "./db.js";
 import { HttpError } from "./auth.js";
 
 const SESSION_IDLE_SEC = 7 * 24 * 60 * 60;
@@ -115,4 +115,41 @@ export function requirePortalAuth(req: { headers: { authorization?: string | str
   const user = token ? verifyPortalToken(token) : null;
   if (!user) throw new HttpError(401, "Sesi portal berakhir. Silakan masuk ulang.");
   return user;
+}
+
+const PIN_RE = /^\d{4,8}$/;
+
+/** Pesan galat jika PIN baru tidak memenuhi aturan; null jika valid. */
+export function validasiPinBaruPortal(pinLama: string, pinBaru: string): string | null {
+  if (!PIN_RE.test(pinBaru)) return "PIN baru harus 4–8 digit angka";
+  if (pinBaru === pinLama) return "PIN baru harus berbeda dari PIN saat ini";
+  return null;
+}
+
+/**
+ * Krama mengganti PIN-nya sendiri. Mengembalikan false jika PIN saat ini salah.
+ * Baris ditandai `pin_diubah_sendiri` agar tidak ditimpa PIN massal admin.
+ */
+export async function portalGantiPin(
+  kramaId: string,
+  pinLama: string,
+  pinBaru: string
+): Promise<boolean> {
+  const rows = (await dbSelect(
+    `SELECT kp.password_hash AS password_hash
+     FROM krama_portal kp
+     JOIN krama k ON k.id = kp.krama_id
+     WHERE kp.krama_id = ? AND kp.aktif = 1 AND k.status_krama = 'aktif'`,
+    [kramaId]
+  )) as { password_hash: string }[];
+  const row = rows[0];
+  if (!row) return false;
+  if (!(await bcrypt.compare(pinLama, String(row.password_hash)))) return false;
+  const hash = await bcrypt.hash(pinBaru, 10);
+  await dbExecute(
+    `UPDATE krama_portal SET password_hash = ?, pin_diubah_sendiri = 1, updated_at = ?
+     WHERE krama_id = ?`,
+    [hash, new Date().toISOString(), kramaId]
+  );
+  return true;
 }

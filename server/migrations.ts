@@ -307,11 +307,17 @@ async function indeksTanggalDashboard(db: MigrationDb): Promise<void> {
   for (const idx of indexes) await db.execute(`CREATE INDEX IF NOT EXISTS ${idx}`);
 }
 
+/** Penanda PIN portal yang diganti sendiri oleh krama (tidak ditimpa PIN massal admin). */
+async function pinPortalDiubahSendiri(db: MigrationDb): Promise<void> {
+  await ensureColumn(db, "krama_portal", "pin_diubah_sendiri", "INTEGER NOT NULL DEFAULT 0");
+}
+
 /** Urutan tetap. Tambahkan migrasi baru HANYA di akhir. */
 export const MIGRATIONS: readonly Migration[] = [
   { id: "0001-cloud-baseline", up: cloudBaseline },
   { id: "0002-paritas-skema-desktop", up: paritasSkemaDesktop },
   { id: "0003-indeks-tanggal-dashboard", up: indeksTanggalDashboard },
+  { id: "0004-pin-portal-diubah-sendiri", up: pinPortalDiubahSendiri },
 ];
 
 const CREATE_TRACKING_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (

@@ -36,12 +36,13 @@ export async function setKramaPortalPin(
   const now = new Date().toISOString();
   const db = await getDb();
   await db.execute(
-    `INSERT INTO krama_portal (krama_id, password_hash, aktif, updated_at)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO krama_portal (krama_id, password_hash, aktif, updated_at, pin_diubah_sendiri)
+     VALUES (?, ?, ?, ?, 0)
      ON CONFLICT(krama_id) DO UPDATE SET
        password_hash = excluded.password_hash,
        aktif = excluded.aktif,
-       updated_at = excluded.updated_at`,
+       updated_at = excluded.updated_at,
+       pin_diubah_sendiri = 0`,
     [kramaId, hash, aktif ? 1 : 0, now]
   );
 }
@@ -102,7 +103,10 @@ export async function bulkSetPortalPinForActiveKrama(
 
   const db = await getDb();
   const kramaRows = await db.select<{ id: string }[]>(
-    `SELECT id FROM krama WHERE status_krama = 'aktif' ORDER BY nomor_kartu`
+    `SELECT k.id AS id FROM krama k
+     WHERE k.status_krama = 'aktif'
+       AND NOT EXISTS (SELECT 1 FROM krama_portal kp WHERE kp.krama_id = k.id AND kp.pin_diubah_sendiri = 1)
+     ORDER BY k.nomor_kartu`
   );
   if (kramaRows.length === 0) return { updated: 0 };
 
@@ -152,6 +156,7 @@ export async function bulkSetPortalPinDariTanggalLahir(opts?: {
      FROM krama k
      LEFT JOIN penduduk p ON p.id = k.kepala_penduduk_id
      WHERE k.status_krama = 'aktif'
+       AND NOT EXISTS (SELECT 1 FROM krama_portal kp WHERE kp.krama_id = k.id AND kp.pin_diubah_sendiri = 1)
        ${opts?.hanyaYangBelumPunyaPin ? "AND NOT EXISTS (SELECT 1 FROM krama_portal kp WHERE kp.krama_id = k.id)" : ""}
      ORDER BY k.nomor_kartu`
   );

@@ -92,7 +92,7 @@ export function PortalBulkPinPanel() {
 Format PIN: ddmmyyyy, mis. 12031975. Krama yang sudah punya PIN tidak diubah. Krama tanpa tanggal lahir dilewati.`
         : `Atur PIN ${activeCount} krama aktif (Pipil, Krama Tamiu, Tamiu) dari tanggal lahir Pengarep/Pengajeg?
 
-Format PIN: ddmmyyyy, mis. 12031975. PIN lama (termasuk PIN seragam dan PIN manual) akan diganti. Krama tanpa tanggal lahir dilewati.`,
+Format PIN: ddmmyyyy, mis. 12031975. PIN lama (termasuk PIN seragam dan PIN manual) akan diganti, kecuali krama yang sudah mengganti PIN sendiri di portal. Krama tanpa tanggal lahir dilewati.`,
       {
         title: "PIN dari tanggal lahir",
         confirmLabel: hanyaBaru ? "Isi yang belum punya PIN" : "Ganti semua PIN",
@@ -173,7 +173,7 @@ Format PIN: ddmmyyyy, mis. 12031975. PIN lama (termasuk PIN seragam dan PIN manu
         <p className="text-xs text-copper-900 leading-relaxed">
           <strong>Atau otomatis dari tanggal lahir:</strong> PIN tiap krama = tanggal lahir
           Pengarep/Pengajeg berformat <code className="text-[10px]">ddmmyyyy</code> (mis. 12031975).
-          Berlaku untuk Pipil, Krama Tamiu, dan Tamiu. "Isi yang belum punya PIN" tidak mengubah PIN yang sudah ada (cocok setelah ada krama baru); "Ganti semua PIN" menimpa semuanya.
+          Berlaku untuk Pipil, Krama Tamiu, dan Tamiu. "Isi yang belum punya PIN" tidak mengubah PIN yang sudah ada (cocok setelah ada krama baru); "Ganti semua PIN" menimpa PIN lain. Krama yang sudah mengganti PIN sendiri di portal selalu dilewati; atur ulang lewat detail krama.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button

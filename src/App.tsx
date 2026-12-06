@@ -15,6 +15,7 @@ import { PortalHomePage } from "./pages/portal/PortalHomePage";
 import { PortalKartuPage } from "./pages/portal/PortalKartuPage";
 import { PortalPaturunanPage } from "./pages/portal/PortalPaturunanPage";
 import { PortalDudukanPage } from "./pages/portal/PortalDudukanPage";
+import { PortalGantiPinPage } from "./pages/portal/PortalGantiPinPage";
 import { CekTunggakanPaturunanPage } from "./pages/publik/CekTunggakanPaturunanPage";
 import { CekPetugasPage } from "./pages/publik/CekPetugasPage";
 import { KramaMipilListPage } from "./pages/KramaMipilListPage";
@@ -130,6 +131,7 @@ export default function App() {
             <Route path="kartu" element={<PortalKartuPage />} />
             <Route path="paturunan" element={<PortalPaturunanPage />} />
             <Route path="dudukan" element={<PortalDudukanPage />} />
+            <Route path="ganti-pin" element={<PortalGantiPinPage />} />
           </Route>
           {/* Legacy Mode Petugas (API Postgres) — alihkan ke login staf → /pengumpulan */}
           <Route path="/petugas/*" element={<Navigate to="/login" replace />} />

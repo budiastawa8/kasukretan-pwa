@@ -113,6 +113,8 @@ export type PortalDudukanData = {
     label: string;
     tagihan: number;
     dibayar: number;
+    /** Semua tanggal bayar bulan itu (yyyy-mm-dd, urut naik); kosong jika belum dibayar. */
+    tanggal_bayar: string[];
     keringanan: number;
     sisa: number;
     status: string;
@@ -205,4 +207,12 @@ export async function fetchPortalDudukan(): Promise<PortalDudukanData> {
 export async function fetchPortalKartu(): Promise<PortalKartuData> {
   const res = await portalAuthFetch<{ ok: boolean; data: PortalKartuData }>("/portal/kartu");
   return res.data;
+}
+
+/** Krama mengganti PIN portal-nya sendiri (PIN saat ini wajib benar). */
+export async function gantiPinPortal(pinLama: string, pinBaru: string): Promise<void> {
+  await portalAuthFetch<{ ok: boolean }>("/portal/ganti-pin", {
+    method: "POST",
+    body: JSON.stringify({ pin_lama: pinLama, pin_baru: pinBaru }),
+  });
 }
