@@ -5,10 +5,6 @@ import {
   getDemografiKrama,
   type LaporanEksekutifDemografi,
 } from "../lib/services/laporan-eksekutif";
-import {
-  getDashboardRingkasan,
-  type DashboardRingkasan,
-} from "../lib/services/dashboard-ringkasan";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { cn } from "../lib/utils";
@@ -19,14 +15,13 @@ import { DashboardKomposisiBanjarChart } from "../components/dashboard/Dashboard
 import { DashboardMenuGrid } from "../components/dashboard/DashboardMenuGrid";
 import { DashboardSetupChecklist } from "../components/dashboard/DashboardSetupChecklist";
 import { DashboardPerhatian } from "../components/dashboard/DashboardPerhatian";
-import { DashboardAktivitasTerbaru } from "../components/dashboard/DashboardAktivitasTerbaru";
+import { DashboardKomposisiPie } from "../components/dashboard/DashboardKomposisiPie";
 import { DashboardSkeleton } from "../components/dashboard/DashboardSkeleton";
 import { susunPerhatian } from "../lib/dashboard-perhatian";
-import { formatRupiah } from "../lib/paturunan-hitung";
 import { canAccessPath, canViewLaporan, isAdmin } from "../lib/auth-roles";
 import { JenisKramaBreakdownTable } from "../components/laporan/JenisKramaBreakdownTable";
 import { useAuth } from "../context/AuthContext";
-import { ArrowRight, ChevronDown, Landmark, RefreshCw, TrendingDown, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Landmark, RefreshCw, Users } from "lucide-react";
 
 function greetingJam(): string {
   const h = new Date().getHours();
@@ -43,12 +38,6 @@ function tanggalHariIni(): string {
     month: "long",
     year: "numeric",
   }).format(new Date());
-}
-
-function namaBulan(tahun: number, bulan: number): string {
-  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(
-    new Date(tahun, bulan - 1, 1)
-  );
 }
 
 function DashboardDesaLogo({ logoUrl }: { logoUrl: string }) {
@@ -71,54 +60,9 @@ function DashboardDesaLogo({ logoUrl }: { logoUrl: string }) {
   );
 }
 
-/** Pemasukan & pengeluaran bulan berjalan dalam satu kartu ringkas. */
-function KartuBulanIni({
-  ringkasan,
-  href,
-}: {
-  ringkasan: DashboardRingkasan;
-  href?: string;
-}) {
-  const isi = (
-    <Card className="!p-0 h-full">
-      <div className="border-b border-copper-200/70 px-3.5 py-2">
-        <h3 className="text-sm font-semibold text-copper-950">
-          {namaBulan(ringkasan.periode.tahun, ringkasan.periode.bulan)}
-        </h3>
-        <p className="text-[11px] text-muted">Kas bulan berjalan</p>
-      </div>
-      <div className="divide-y divide-copper-100">
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5">
-          <TrendingUp size={18} className="shrink-0 text-emerald-700" />
-          <span className="flex-1 text-sm text-copper-900">Pemasukan</span>
-          <span className="text-base font-bold tabular-nums text-emerald-800">
-            {formatRupiah(ringkasan.pemasukan_bulan)}
-          </span>
-        </div>
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5">
-          <TrendingDown size={18} className="shrink-0 text-rose-700" />
-          <span className="flex-1 text-sm text-copper-900">Pengeluaran</span>
-          <span className="text-base font-bold tabular-nums text-rose-800">
-            {formatRupiah(ringkasan.pengeluaran_bulan)}
-          </span>
-        </div>
-      </div>
-    </Card>
-  );
-  return href ? (
-    <Link to={href} className="block hover:opacity-95">
-      {isi}
-    </Link>
-  ) : (
-    isi
-  );
-}
-
 export function DashboardPage() {
   const { user } = useAuth();
   const [data, setData] = useState<LaporanEksekutifDemografi | null>(null);
-  const [ringkasan, setRingkasan] = useState<DashboardRingkasan | null>(null);
-  const [ringkasanError, setRingkasanError] = useState("");
   const [desaNama, setDesaNama] = useState("");
   const [desaLogoUrl, setDesaLogoUrl] = useState("");
   const [desaOk, setDesaOk] = useState(true);
@@ -129,14 +73,13 @@ export function DashboardPage() {
 
   const isPhone = useIsPhoneClient();
   const peran = user?.peran;
-  const lihatKeuangan = canViewLaporan(peran);
+  const lihatPerhatian = canViewLaporan(peran);
 
   const load = useCallback(
     async (paksaMuatUlang = false) => {
       setLoading(true);
       setError("");
       setConnectError("");
-      setRingkasanError("");
       try {
         if (!isStaffApiReady()) {
           const ok = await probeStaffApi(true);
@@ -154,22 +97,11 @@ export function DashboardPage() {
           await initStaffDatabase();
         }
 
-        // Ringkasan keuangan gagal tidak boleh menghalangi demografi.
-        const ringkasanTask = lihatKeuangan
-          ? getDashboardRingkasan({ paksaMuatUlang }).then(
-              (r) => ({ r, err: "" }),
-              (e) => ({ r: null as DashboardRingkasan | null, err: String(e) })
-            )
-          : Promise.resolve({ r: null as DashboardRingkasan | null, err: "" });
-
-        const [demografi, desa, ring] = await Promise.all([
+        const [demografi, desa] = await Promise.all([
           getDemografiKrama({ paksaMuatUlang }),
           getDesaAdatWithMedia(),
-          ringkasanTask,
         ]);
         setData(demografi);
-        setRingkasan(ring.r);
-        setRingkasanError(ring.err);
         setDesaNama(desa?.nama_desa_adat?.trim() ?? "");
         setDesaLogoUrl(desa?.logo_url?.trim() ?? "");
         setDesaOk(isDesaConfigured(desa));
@@ -180,7 +112,7 @@ export function DashboardPage() {
         setLoading(false);
       }
     },
-    [lihatKeuangan]
+    []
   );
 
   useEffect(() => {
@@ -281,8 +213,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {isAdmin(peran) ? <DashboardSetupChecklist /> : null}
-
       {isPhone ? <DashboardMenuGrid peran={peran} /> : null}
 
       {error && (
@@ -295,55 +225,38 @@ export function DashboardPage() {
         <DashboardSkeleton />
       ) : data ? (
         <>
-          {lihatKeuangan ? <DashboardPerhatian items={perhatian} /> : null}
-
-          {lihatKeuangan && ringkasanError ? (
-            <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              Ringkasan keuangan belum dapat dimuat. Data krama tetap ditampilkan.
-            </p>
-          ) : null}
-
-          {lihatKeuangan && ringkasan ? (
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-copper-950 tracking-tight">Komposisi krama</h3>
             <div className="grid gap-3 lg:grid-cols-2">
-              <KartuBulanIni
-                ringkasan={ringkasan}
-                href={canAccessPath(peran, "/laporan/buku-kas") ? "/laporan/buku-kas" : undefined}
+              <DashboardKomposisiPie
+                mipil={mipilCount}
+                kramaTamiu={kramaTamiuCount}
+                tamiu={tamiuCount}
               />
-              <DashboardAktivitasTerbaru items={ringkasan.aktivitas} />
-            </div>
-          ) : null}
-
-          <details className="group rounded-lg border border-copper-300/75 bg-card shadow-sm shadow-copper-900/8">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-copper-950">Komposisi krama</span>
-                <span className="block truncate text-[11px] text-muted tabular-nums">
-                  Mipil {mipilCount} · Krama Tamiu {kramaTamiuCount} · Tamiu {tamiuCount}
-                </span>
-              </span>
-              <ChevronDown size={16} className="shrink-0 text-copper-700 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="space-y-3 border-t border-copper-200/70 p-3">
               <DashboardKomposisiBanjarChart items={data.per_banjar ?? []} />
-              <div className="grid gap-3 lg:grid-cols-3">
-                <JenisKramaBreakdownTable
-                  title="Jenis Krama Mipil"
-                  total={data.mipil}
-                  rows={data.per_jenis.mipil}
-                />
-                <JenisKramaBreakdownTable
-                  title="Jenis Krama Tamiu"
-                  total={data.krama_tamiu}
-                  rows={data.per_jenis.krama_tamiu}
-                />
-                <JenisKramaBreakdownTable
-                  title="Jenis Tamiu"
-                  total={data.tamiu}
-                  rows={data.per_jenis.tamiu}
-                />
-              </div>
             </div>
-          </details>
+            <div className="grid gap-3 lg:grid-cols-3">
+              <JenisKramaBreakdownTable
+                title="Jenis Krama Mipil"
+                total={data.mipil}
+                rows={data.per_jenis.mipil}
+              />
+              <JenisKramaBreakdownTable
+                title="Jenis Krama Tamiu"
+                total={data.krama_tamiu}
+                rows={data.per_jenis.krama_tamiu}
+              />
+              <JenisKramaBreakdownTable
+                title="Jenis Tamiu"
+                total={data.tamiu}
+                rows={data.per_jenis.tamiu}
+              />
+            </div>
+          </section>
+
+          {lihatPerhatian ? <DashboardPerhatian items={perhatian} /> : null}
+
+          {isAdmin(peran) ? <DashboardSetupChecklist /> : null}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-1 text-xs text-copper-800">
             <Link to="/laporan/eksekutif" className="hover:underline inline-flex items-center gap-1">
