@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, ChevronRight, Circle, ListChecks, X } from "lucide-react";
 import { DESA_ADAT_UPDATED_EVENT, getDesaAdat, isDesaConfigured } from "../../lib/services/desa";
 import { listBanjar, listJenisMipil } from "../../lib/services/master";
-import { listIuranPaturunan } from "../../lib/services/iuran-paturunan";
 import { listAkunKeuangan } from "../../lib/services/akun-keuangan";
 import { listUsers } from "../../lib/services/users";
 import { settingsPath } from "../../lib/settings-routes";
@@ -14,8 +13,8 @@ type Step = { id: string; label: string; hint: string; to: string; done: boolean
 const HIDE_KEY = "kasukretan_setup_checklist_hidden";
 
 /**
- * Panduan penyiapan desa baru (admin). Pengaturan tersebar di Pengaturan, Master
- * dan Paturunan — daftar ini menunjukkan urutannya dan mana yang sudah beres.
+ * Panduan penyiapan desa baru (admin). Pengaturan tersebar di Pengaturan dan
+ * Master (iuran paturunan tidak wajib, jadi tidak disertakan) — daftar ini menunjukkan urutannya dan mana yang sudah beres.
  * Hilang sendiri bila semua langkah selesai; bisa disembunyikan manual.
  */
 export function DashboardSetupChecklist() {
@@ -27,11 +26,10 @@ export function DashboardSetupChecklist() {
     let cancelled = false;
     const load = async () => {
       const safe = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
-      const [desa, banjar, jenis, iuran, akun, users] = await Promise.all([
+      const [desa, banjar, jenis, akun, users] = await Promise.all([
         getDesaAdat().catch(() => null),
         safe(listBanjar()),
         safe(listJenisMipil()),
-        safe(listIuranPaturunan()),
         safe(listAkunKeuangan()),
         safe(listUsers()),
       ]);
@@ -57,13 +55,6 @@ export function DashboardSetupChecklist() {
           hint: "Jenis Krama Mipil/Tamiu beserta nominal dudukan.",
           to: "/master?tab=jenis",
           done: jenis.length > 0,
-        },
-        {
-          id: "iuran",
-          label: "Iuran paturunan",
-          hint: "Jenis iuran wajib krama Mipil yang akan ditagih.",
-          to: "/paturunan",
-          done: iuran.length > 0,
         },
         {
           id: "akun",
