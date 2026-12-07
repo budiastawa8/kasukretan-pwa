@@ -57,7 +57,7 @@ export function stikerRumahPdfFilename(label: string, tanggal: string): string {
 export async function generateStikerRumahPdf(
   items: StikerRumahItem[],
   opsi: StikerRumahOpsi = STIKER_OPSI_DEFAULT,
-  desa: Pick<DesaAdat, "nama_desa_adat" | "logo_url"> | null = null
+  desa: Pick<DesaAdat, "nama_desa_adat" | "logo_url" | "nama_kecamatan" | "nama_kabupaten"> | null = null
 ): Promise<Uint8Array> {
   const grid = hitungGridStiker(opsi);
   if (grid.perHalaman < 1) throw new Error("Ukuran stiker terlalu besar untuk kertas A4.");
@@ -66,6 +66,9 @@ export async function generateStikerRumahPdf(
   const fonts = await createPdfFonts(pdf);
   const logo = await embedDataUrlImage(pdf, desa?.logo_url);
   const namaDesa = desa?.nama_desa_adat?.trim() ? `DESA ADAT ${desa.nama_desa_adat.trim().replace(/^desa\s+adat\s+/i, "")}`.toUpperCase() : "";
+  const kec = desa?.nama_kecamatan?.trim();
+  const kab = desa?.nama_kabupaten?.trim();
+  const wilayah = [kec ? `Kec. ${kec}` : "", kab ? `Kab. ${kab}` : ""].filter(Boolean).join(", ");
   const sisi = opsi.ukuranMm * MM;
   const sel = (opsi.ukuranMm + opsi.jarakMm) * MM;
   const pageH = A4_H * MM;
@@ -76,10 +79,10 @@ export async function generateStikerRumahPdf(
 
   // Blok teks (atas→bawah): nomor kartu (selebar QR), nama, jenis krama, banjar/tempek.
   const nomorMax = sisi * 0.13;
-  const lain = sisi * 0.055;
+  const lain = sisi * 0.045;
   const pitch = lain * 1.08;
   const teksH = pad / 2 + nomorMax * 1.05 + 3 * pitch;
-  const headH = namaDesa || logo ? sisi * 0.12 : 0; // header identitas desa adat
+  const headH = namaDesa || wilayah || logo ? sisi * 0.185 : 0; // header identitas desa adat
   const qrSisi = sisi - 2 * pad - teksH - headH;
 
   /** Ukuran font terbesar (≤ maks) agar teks muat dalam lebar. */
@@ -103,16 +106,50 @@ export async function generateStikerRumahPdf(
     page.drawImage(qr, { x: x + (sisi - qrSisi) / 2, y: yBawah + teksH + pad, width: qrSisi, height: qrSisi });
 
     if (headH > 0) {
+      // Logo + nama desa + kecamatan/kabupaten: satu kelompok, dipusatkan bersama.
       const logoSisi = headH - pad;
-      const yHead = yBawah + sisi - headH;
-      const xTeks = logo ? x + pad + logoSisi + pad / 2 : x;
-      const lebarTeks = logo ? sisi - (xTeks - x) - pad : sisi;
-      if (logo) page.drawImage(logo, { x: x + pad, y: yHead + (headH - logoSisi) / 2, width: logoSisi, height: logoSisi });
-      if (namaDesa) {
-        let ukuran = Math.max(4, opsi.ukuranMm * 0.07);
-        while (ukuran > 3 && fonts.bold.widthOfTextAtSize(pdfSafeText(namaDesa), ukuran) > lebarTeks) ukuran -= 0.25;
-        drawCenteredText(page, namaDesa, xTeks, lebarTeks, yHead + (headH - ukuran) / 2, ukuran, fonts.bold, COLOR_TEXT);
+      const gap = pad * 0.6;
+      const lebarMax = sisi - 2 * pad - (logo ? logoSisi + gap : 0);
+      // Nama desa: satu baris bila muat di ukuran ≥ minimum; kalau terlalu panjang, dua baris seimbang.
+      const maksDesa = sisi * 0.055;
+      const minDesa = sisi * 0.045;
+      const kata = pdfSafeText(namaDesa).split(" ").filter(Boolean);
+      let barisDesa = namaDesa ? [pdfSafeText(namaDesa)] : [];
+      if (barisDesa.length && muat(fonts.bold, barisDesa[0]!, lebarMax, maksDesa) < minDesa && kata.length > 1) {
+        let terbaik = barisDesa;
+        let selisih = Infinity;
+        for (let k = 1; k < kata.length; k++) {
+          const dua = [kata.slice(0, k).join(" "), kata.slice(k).join(" ")];
+          const d = Math.abs(fonts.bold.widthOfTextAtSize(dua[0]!, 1) - fonts.bold.widthOfTextAtSize(dua[1]!, 1));
+          if (d < selisih) {
+            selisih = d;
+            terbaik = dua;
+          }
+        }
+        barisDesa = terbaik;
       }
+      const ukDesa = barisDesa.length
+        ? Math.min(...barisDesa.map((t) => muat(fonts.bold, t, lebarMax, maksDesa)))
+        : 0;
+      const ukWil = wilayah ? muat(fonts.regular, pdfSafeText(wilayah), lebarMax, sisi * 0.042) : 0;
+      const lebarTeks = Math.max(
+        ...barisDesa.map((t) => fonts.bold.widthOfTextAtSize(t, ukDesa)),
+        ukWil ? fonts.regular.widthOfTextAtSize(pdfSafeText(wilayah), ukWil) : 0
+      );
+      const lebarGrup = (logo ? logoSisi + (lebarTeks ? gap : 0) : 0) + lebarTeks;
+      const xGrup = x + (sisi - lebarGrup) / 2;
+      const yHead = yBawah + sisi - headH;
+      if (logo) page.drawImage(logo, { x: xGrup, y: yHead + (headH - logoSisi) / 2, width: logoSisi, height: logoSisi });
+      const xTeks = xGrup + (logo ? logoSisi + gap : 0);
+      const pitchDesa = ukDesa * 1.05;
+      const tinggiTeks = barisDesa.length * pitchDesa + (ukWil ? ukWil * 1.1 : 0);
+      let yT = yHead + (headH + tinggiTeks) / 2 - ukDesa * 0.85;
+      for (const t of barisDesa) {
+        drawCenteredText(page, t, xTeks, lebarTeks, yT, ukDesa, fonts.bold, COLOR_TEXT);
+        yT -= pitchDesa;
+      }
+      yT -= ukWil * 0.1;
+      if (ukWil) drawCenteredText(page, wilayah, xTeks, lebarTeks, yT, ukWil, fonts.regular, COLOR_TEXT);
     }
 
     const lebar = sisi - 2 * pad;

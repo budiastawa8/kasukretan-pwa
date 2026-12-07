@@ -34,6 +34,8 @@ describe("stiker-rumah-pdf", () => {
     const bytes = await generateStikerRumahPdf([item(1)], STIKER_OPSI_DEFAULT, {
       nama_desa_adat: "Desa Adat Ubud",
       logo_url: null,
+      nama_kecamatan: "Ubud",
+      nama_kabupaten: "Gianyar",
     });
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
   });
