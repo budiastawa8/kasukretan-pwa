@@ -3,6 +3,7 @@ import { clearPagePersistedState, usePersistedScalar } from "../lib/page-filter-
 import {
   Eye,
   FilePlus,
+  QrCode,
   FileSpreadsheet,
   List,
   Pencil,
@@ -320,9 +321,16 @@ export function KramaMipilListPage() {
           <p className="text-[11px] text-muted mt-0.5">Daftar pipil aktif dan nonaktif.</p>
         </div>
         {pageTab === "daftar" && !isNonaktifTab && (
-          <IconLink to="/krama-mipil/baru" icon={FilePlus}>
-            Pipil Baru
-          </IconLink>
+          <div className="flex flex-wrap gap-1.5 shrink-0">
+            {canEdit && (
+              <IconLink to="/krama-mipil/stiker" icon={QrCode}>
+                Stiker QR
+              </IconLink>
+            )}
+            <IconLink to="/krama-mipil/baru" icon={FilePlus}>
+              Pipil Baru
+            </IconLink>
+          </div>
         )}
       </div>
 

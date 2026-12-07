@@ -33,14 +33,17 @@ export async function getKlasifikasiList() {
 export async function listRtBtnPemasih(params?: {
   banjarId?: string;
   statusKrama?: "aktif" | "nonaktif";
+  /** Default Krama Tamiu + Tamiu. */
+  klasifikasi?: ("KRAMA_TAMIU" | "TAMIU" | "MIPIL")[];
 }): Promise<string[]> {
   const db = await getDb();
   const status = params?.statusKrama ?? "aktif";
+  const kode = params?.klasifikasi?.length ? params.klasifikasi : ["KRAMA_TAMIU", "TAMIU"];
   let sql = `
     SELECT DISTINCT TRIM(k.rt_btn) as rt_btn
     FROM krama k
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
-      AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
+      AND kk.kode IN (${kode.map((c) => `'${c}'`).join(", ")})
     WHERE k.status_krama = $1
       AND k.rt_btn IS NOT NULL AND TRIM(k.rt_btn) <> ''
   `;

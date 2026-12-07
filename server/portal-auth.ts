@@ -90,8 +90,10 @@ export async function portalLoginWithPin(
      JOIN krama_portal kp ON kp.krama_id = k.id
      JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
      JOIN penduduk p ON p.id = k.kepala_penduduk_id
-     WHERE k.nomor_kartu = ? AND k.status_krama = 'aktif'`,
-    [kartu]
+     WHERE COALESCE(NULLIF(TRIM(k.nomor_kartu_norm), ''), lower(replace(k.nomor_kartu, '-', ''))) = ?
+       AND k.status_krama = 'aktif'`,
+    // Hasil scan QR (stiker/kartu) tanpa tanda "-" dan huruf kecil; ketik manual tetap diterima.
+    [kartu.replace(/-/g, "").toLowerCase()]
   )) as PortalLoginRow[];
 
   const row = rows[0];

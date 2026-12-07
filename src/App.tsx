@@ -242,6 +242,7 @@ export default function App() {
             <Route path="/krama-mipil/:id" element={<KramaDetailPage />} />
             <Route path="/krama-pemasih" element={<KramaPemasihListPage />} />
             <Route path="/krama-pemasih/stiker" element={<StikerRumahPage />} />
+            <Route path="/krama-mipil/stiker" element={<StikerRumahPage mode="pipil" />} />
             <Route path="/dudukan" element={<DudukanPage />} />
             <Route path="/pengumpulan" element={<PengumpulanPage />} />
             <Route path="/pengumpulan/rekap" element={<PengumpulanRekapPage />} />

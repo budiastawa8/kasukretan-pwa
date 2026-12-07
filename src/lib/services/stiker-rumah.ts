@@ -1,12 +1,14 @@
 import { getDb } from "../db/client";
 import type { StikerRumahItem } from "../stiker-rumah-pdf";
 
-export type StikerKlasifikasi = "KRAMA_TAMIU" | "TAMIU";
+export type StikerKlasifikasi = "KRAMA_TAMIU" | "TAMIU" | "MIPIL";
 
-/** Krama Tamiu/Tamiu aktif untuk dicetak jadi stiker rumah. */
+/** Krama (Mipil/Tamiu/Krama Tamiu) aktif untuk dicetak jadi stiker rumah. */
 export async function listKramaUntukStiker(params: {
   klasifikasi: StikerKlasifikasi[];
   banjarId?: string;
+  tempekId?: string;
+  rtBtn?: string;
 }): Promise<StikerRumahItem[]> {
   if (params.klasifikasi.length === 0) return [];
   const db = await getDb();
@@ -14,8 +16,16 @@ export async function listKramaUntukStiker(params: {
   const args: string[] = [...params.klasifikasi];
   let banjarSql = "";
   if (params.banjarId) {
-    banjarSql = " AND k.banjar_id = ?";
+    banjarSql += " AND k.banjar_id = ?";
     args.push(params.banjarId);
+  }
+  if (params.tempekId) {
+    banjarSql += " AND k.tempek_id = ?";
+    args.push(params.tempekId);
+  }
+  if (params.rtBtn) {
+    banjarSql += " AND TRIM(k.rt_btn) = ?";
+    args.push(params.rtBtn.trim());
   }
   return db.select<StikerRumahItem[]>(
     `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama,
