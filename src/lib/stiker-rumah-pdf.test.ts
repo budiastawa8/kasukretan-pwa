@@ -12,11 +12,12 @@ const item = (n: number) => ({
   kepala_nama: `Kepala ${n}`,
   banjar_nama: "Banjar A",
   tempek_nama: null,
+  jenis_nama: "Krama Tamiu Rajeg",
 });
 
 describe("stiker-rumah-pdf", () => {
-  it("grid 5 cm di A4 = 3 x 5", () => {
-    expect(hitungGridStiker(STIKER_OPSI_DEFAULT)).toEqual({ kolom: 3, baris: 5, perHalaman: 15 });
+  it("grid 6 cm di A4 = 3 x 4", () => {
+    expect(hitungGridStiker(STIKER_OPSI_DEFAULT)).toEqual({ kolom: 3, baris: 4, perHalaman: 12 });
   });
 
   it("ukuran terlalu besar → 0 per halaman", () => {
@@ -29,8 +30,16 @@ describe("stiker-rumah-pdf", () => {
     );
   });
 
-  it("16 stiker → 2 halaman", async () => {
-    const bytes = await generateStikerRumahPdf(Array.from({ length: 16 }, (_, i) => item(i + 1)));
+  it("header desa adat tanpa logo tidak error", async () => {
+    const bytes = await generateStikerRumahPdf([item(1)], STIKER_OPSI_DEFAULT, {
+      nama_desa_adat: "Desa Adat Ubud",
+      logo_url: null,
+    });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
+
+  it("13 stiker → 2 halaman", async () => {
+    const bytes = await generateStikerRumahPdf(Array.from({ length: 13 }, (_, i) => item(i + 1)));
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(2);
   });

@@ -18,12 +18,16 @@ export async function listKramaUntukStiker(params: {
     args.push(params.banjarId);
   }
   return db.select<StikerRumahItem[]>(
-    `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama
+    `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama,
+            COALESCE(NULLIF(TRIM(jm.nama), ''), jkt.nama, jt.nama) as jenis_nama
      FROM krama k
      JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
      JOIN banjar b ON b.id = k.banjar_id
      JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
      LEFT JOIN tempek t ON t.id = k.tempek_id
+     LEFT JOIN jenis_krama_mipil jm ON jm.id = k.jenis_krama_mipil_id
+     LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
+     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
      WHERE k.status_krama = 'aktif' AND kk.kode IN (${ph})${banjarSql}
      ORDER BY b.kode ASC, t.nama ASC, k.nomor_kartu ASC`,
     args

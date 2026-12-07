@@ -5,6 +5,7 @@ import { Card } from "../components/ui/Card";
 import { Label, Select } from "../components/ui/Input";
 import { PdfPreviewView } from "../components/pdf/PdfPreviewView";
 import { listBanjar } from "../lib/services/master";
+import { getDesaAdatWithMedia } from "../lib/services/desa";
 import { listKramaUntukStiker, type StikerKlasifikasi } from "../lib/services/stiker-rumah";
 import {
   STIKER_OPSI_DEFAULT,
@@ -60,7 +61,8 @@ export function StikerRumahPage() {
         return;
       }
       const opsi = { ...STIKER_OPSI_DEFAULT, ukuranMm };
-      const bytes = await generateStikerRumahPdf(items, opsi);
+      const desa = await getDesaAdatWithMedia().catch(() => null);
+      const bytes = await generateStikerRumahPdf(items, opsi, desa);
       const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
       if (blobRef.current) URL.revokeObjectURL(blobRef.current);
       blobRef.current = url;
@@ -130,7 +132,7 @@ export function StikerRumahPage() {
         <div>
           <Label>Ukuran stiker</Label>
           <Select value={ukuranMm} onChange={(e) => setUkuranMm(Number(e.target.value))}>
-            {[40, 50, 60, 70].map((u) => (
+            {[50, 60, 70].map((u) => (
               <option key={u} value={u}>
                 {u} × {u} mm
               </option>
