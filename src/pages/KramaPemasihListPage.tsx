@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Trash2,
   Plus,
+  QrCode,
   UserCheck,
   UserX,
 } from "lucide-react";
@@ -332,6 +333,9 @@ export function KramaPemasihListPage() {
         </div>
         {pageTab === "daftar" && !isNonaktifTab && canEdit && (
           <div className="flex flex-wrap gap-1.5 shrink-0">
+            <IconLink to="/krama-pemasih/stiker" icon={QrCode} className="h-8 text-xs">
+              Stiker QR
+            </IconLink>
             <IconLink to="/krama-pemasih/baru" icon={Plus} className="h-8 text-xs">
               Pemasih
             </IconLink>

@@ -46,3 +46,7 @@ Modul **generasi** (mis. `surat-keterangan-mautsaha-adat-pdf.ts`, `laporan-patur
 ## Belum dikonsolidasi (sengaja)
 
 Laporan tabel generik memakai `laporan-pdf.ts` (orkestrasi) + `pdf-laporan-layout.ts` + `pdf-laporan-table.ts`. Kartu Paturunan/Dudukan → `pdf-kartu-pembayaran-table.ts`; bukti setoran → `pdf-setoran-table.ts`; tunggakan dudukan → `pdf-grid-table.ts`.
+
+## Stiker rumah (QR)
+
+`src/lib/stiker-rumah-pdf.ts` — lembar stiker A4 (40–70 mm persegi) untuk Krama Tamiu/Tamiu, dibuka dari **Pemasih → Stiker QR** (`/krama-pemasih/stiker`). QR memakai payload kartu yang sama (`kasukretan:kartu:<nomor>`) dengan error correction H, sehingga dipindai lewat menu Pengumpulan tanpa perubahan. Stiker sengaja tanpa NIK/alamat.

@@ -1,0 +1,31 @@
+import { getDb } from "../db/client";
+import type { StikerRumahItem } from "../stiker-rumah-pdf";
+
+export type StikerKlasifikasi = "KRAMA_TAMIU" | "TAMIU";
+
+/** Krama Tamiu/Tamiu aktif untuk dicetak jadi stiker rumah. */
+export async function listKramaUntukStiker(params: {
+  klasifikasi: StikerKlasifikasi[];
+  banjarId?: string;
+}): Promise<StikerRumahItem[]> {
+  if (params.klasifikasi.length === 0) return [];
+  const db = await getDb();
+  const ph = params.klasifikasi.map(() => "?").join(",");
+  const args: string[] = [...params.klasifikasi];
+  let banjarSql = "";
+  if (params.banjarId) {
+    banjarSql = " AND k.banjar_id = ?";
+    args.push(params.banjarId);
+  }
+  return db.select<StikerRumahItem[]>(
+    `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama
+     FROM krama k
+     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
+     JOIN banjar b ON b.id = k.banjar_id
+     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
+     LEFT JOIN tempek t ON t.id = k.tempek_id
+     WHERE k.status_krama = 'aktif' AND kk.kode IN (${ph})${banjarSql}
+     ORDER BY b.kode ASC, t.nama ASC, k.nomor_kartu ASC`,
+    args
+  );
+}

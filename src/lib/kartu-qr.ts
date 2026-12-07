@@ -24,14 +24,17 @@ export function normalizeNomorKartuKey(nomor: string): string {
   return nomor.trim().replace(/-/g, "").toLowerCase();
 }
 
+export type KartuQrEcl = "L" | "M" | "Q" | "H";
+
 export async function generateKartuQrDataUrl(
   nomorKartu: string,
-  size = 120
+  size = 120,
+  ecl: KartuQrEcl = "M"
 ): Promise<string> {
   return QRCode.toDataURL(kartuQrPayload(nomorKartu), {
     margin: 0,
     width: size,
-    errorCorrectionLevel: "M",
+    errorCorrectionLevel: ecl,
   });
 }
 
@@ -45,8 +48,9 @@ export function qrDataUrlToBytes(dataUrl: string): Uint8Array {
 
 export async function generateKartuQrPngBytes(
   nomorKartu: string,
-  size = 160
+  size = 160,
+  ecl: KartuQrEcl = "M"
 ): Promise<Uint8Array> {
-  const dataUrl = await generateKartuQrDataUrl(nomorKartu, size);
+  const dataUrl = await generateKartuQrDataUrl(nomorKartu, size, ecl);
   return qrDataUrlToBytes(dataUrl);
 }

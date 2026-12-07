@@ -20,6 +20,7 @@ import { CekTunggakanPaturunanPage } from "./pages/publik/CekTunggakanPaturunanP
 import { CekPetugasPage } from "./pages/publik/CekPetugasPage";
 import { KramaMipilListPage } from "./pages/KramaMipilListPage";
 import { KramaPemasihListPage } from "./pages/KramaPemasihListPage";
+import { StikerRumahPage } from "./pages/StikerRumahPage";
 import { PemasihPerhatianPage } from "./pages/PemasihPerhatianPage";
 import { KramaDetailPage } from "./pages/KramaDetailPage";
 import {
@@ -240,6 +241,7 @@ export default function App() {
             <Route path="/krama-mipil/:id/edit" element={<KramaEditPage klasifikasi="MIPIL" />} />
             <Route path="/krama-mipil/:id" element={<KramaDetailPage />} />
             <Route path="/krama-pemasih" element={<KramaPemasihListPage />} />
+            <Route path="/krama-pemasih/stiker" element={<StikerRumahPage />} />
             <Route path="/dudukan" element={<DudukanPage />} />
             <Route path="/pengumpulan" element={<PengumpulanPage />} />
             <Route path="/pengumpulan/rekap" element={<PengumpulanRekapPage />} />
