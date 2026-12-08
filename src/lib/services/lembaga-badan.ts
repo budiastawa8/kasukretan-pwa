@@ -111,6 +111,22 @@ export async function listLembagaBadan(filter?: LembagaBadanFilter): Promise<Lem
   return result;
 }
 
+/** Pencarian ringan untuk autocomplete (tanpa query surat Mautsaha per baris). */
+export async function cariLembagaBadan(
+  q: string,
+  limit = 8
+): Promise<{ id: string; nama: string; sektor_utama: string | null }[]> {
+  const kata = q.trim();
+  if (kata.length < 2) return [];
+  const db = await getDb();
+  return db.select<{ id: string; nama: string; sektor_utama: string | null }[]>(
+    `SELECT id, nama, sektor_utama FROM lembaga_badan
+     WHERE aktif = 1 AND nama LIKE ?
+     ORDER BY nama COLLATE NOCASE LIMIT ?`,
+    [`%${kata}%`, limit]
+  );
+}
+
 export async function getLembagaBadanById(id: string): Promise<LembagaBadanRow | null> {
   const db = await getDb();
   const rows = await db.select<LembagaBadanRow[]>(

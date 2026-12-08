@@ -17,6 +17,7 @@ import {
   isPetugasTimBantuanAktif,
 } from "../../lib/services/akun-keuangan";
 import { listTimKasukretan } from "../../lib/services/master";
+import { cariLembagaBadan } from "../../lib/services/lembaga-badan";
 import {
   MITRA_JENIS_OPTIONS,
   SUMBER_TIPE_KRAMA,
@@ -88,6 +89,10 @@ export function PenerimaanDanaLainDialog({
     { id: string; kepala_nama: string; nomor_kartu: string; banjar_nama: string }[]
   >([]);
   const [cariBusy, setCariBusy] = useState(false);
+  const [lembagaId, setLembagaId] = useState<string | null>(null);
+  const [lembagaQ, setLembagaQ] = useState("");
+  const [lembagaHasil, setLembagaHasil] = useState<{ id: string; nama: string; sektor_utama: string | null }[]>([]);
+  const [lembagaGagal, setLembagaGagal] = useState(false);
   const [mitraJenis, setMitraJenis] = useState("");
   const [jumlahOrang, setJumlahOrang] = useState("");
   const [satuanWaktu, setSatuanWaktu] = useState<PenerimaanDanaLainSatuanWaktu>("hari");
@@ -111,6 +116,7 @@ export function PenerimaanDanaLainDialog({
     }
     return base;
   }, [jenis, isEdit, sumberTipe]);
+  const bolehCariLembaga = sumberTipe === "lembaga" || sumberTipe === "pelaku_usaha";
   const bolehCariKrama =
     isLapangan && !isKerjasama && SUMBER_TIPE_KRAMA.has(sumberTipe);
 
@@ -131,10 +137,33 @@ export function PenerimaanDanaLainDialog({
   }, [jumlah, hitungOtomatis]);
 
   useEffect(() => {
+    if (!bolehCariLembaga || lembagaQ.trim().length < 2) {
+      setLembagaHasil([]);
+      setLembagaGagal(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      cariLembagaBadan(lembagaQ)
+        .then((rows) => {
+          setLembagaHasil(rows);
+          setLembagaGagal(false);
+        })
+        .catch(() => {
+          setLembagaHasil([]);
+          setLembagaGagal(true);
+        });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [lembagaQ, bolehCariLembaga]);
+
+  useEffect(() => {
     if (!open) return;
     setError("");
     setCariQ("");
     setCariHasil([]);
+    setLembagaQ("");
+    setLembagaHasil([]);
+    setLembagaGagal(false);
     void (async () => {
       try {
         const petugasUntukAkun = isLapangan ? petugasLapangan?.id : null;
@@ -165,6 +194,7 @@ export function PenerimaanDanaLainDialog({
           setSumberNama(row.sumber_nama || "");
           setKramaId(row.krama_id || null);
           setKramaLabel(row.krama_id ? row.sumber_nama || "" : "");
+          setLembagaId(row.lembaga_badan_id || null);
           setMitraJenis(row.mitra_jenis || "");
           setJumlahOrang(row.jumlah_orang != null ? String(row.jumlah_orang) : "");
           setSatuanWaktu(row.satuan_waktu === "bulan" ? "bulan" : "hari");
@@ -185,6 +215,7 @@ export function PenerimaanDanaLainDialog({
         setSumberNama("");
         setKramaId(null);
         setKramaLabel("");
+        setLembagaId(null);
         setMitraJenis("");
         setJumlahOrang("");
         setSatuanWaktu("hari");
@@ -233,7 +264,7 @@ export function PenerimaanDanaLainDialog({
       const nominal = Number(digits) || (hitungOtomatis != null ? hitungOtomatis : 0);
       if (nominal <= 0) throw new Error("Jumlah harus lebih dari 0");
       const nama = sumberNama.trim() || kramaLabel.trim();
-      if (!kramaId && !nama) throw new Error("Isi nama pemberi/mitra");
+      if (!kramaId && !lembagaId && !nama) throw new Error("Isi nama pemberi/mitra");
 
       const payload = {
         jenis,
@@ -244,6 +275,7 @@ export function PenerimaanDanaLainDialog({
         keterangan,
         sumberTipe,
         kramaId,
+        lembagaBadanId: bolehCariLembaga ? lembagaId : null,
         sumberNama: nama || null,
         kegiatan: kegiatan || null,
         mitraJenis: isKerjasama ? mitraJenis || null : null,
@@ -376,6 +408,11 @@ export function PenerimaanDanaLainDialog({
                 onChange={(e) => {
                   const next = e.target.value as PenerimaanDanaLainSumberTipe;
                   setSumberTipe(next);
+                  if (next !== "lembaga" && next !== "pelaku_usaha") {
+                    setLembagaId(null);
+                    setLembagaQ("");
+                    setLembagaHasil([]);
+                  }
                   if (!SUMBER_TIPE_KRAMA.has(next)) {
                     setKramaId(null);
                     setKramaLabel("");
@@ -402,13 +439,24 @@ export function PenerimaanDanaLainDialog({
                     setKramaId(null);
                     setKramaLabel("");
                   }
+                  if (lembagaId) setLembagaId(null);
                 }}
                 placeholder={
                   bolehCariKrama
                     ? "Ketik nama, atau cari krama di bawah"
-                    : "Nama pemberi / mitra"
+                    : bolehCariLembaga
+                      ? "Ketik nama, atau cari lembaga terdaftar di bawah"
+                      : "Nama pemberi / mitra"
                 }
               />
+              {lembagaId && (
+                <p className="text-[11px] text-emerald-800 mt-0.5">
+                  Terhubung ke modul Lembaga: {sumberNama}{" "}
+                  <button type="button" className="underline" onClick={() => setLembagaId(null)}>
+                    lepas
+                  </button>
+                </p>
+              )}
               {kramaLabel && (
                 <p className="text-[11px] text-emerald-800 mt-0.5">
                   Terpilih: {kramaLabel}{" "}
@@ -425,6 +473,43 @@ export function PenerimaanDanaLainDialog({
                 </p>
               )}
             </div>
+
+            {bolehCariLembaga && (
+              <div>
+                <Label>Cari lembaga terdaftar (opsional)</Label>
+                <Input
+                  value={lembagaQ}
+                  onChange={(e) => setLembagaQ(e.target.value)}
+                  placeholder="Ketik min. 2 huruf nama lembaga"
+                />
+                {lembagaGagal && (
+                  <p className="text-[11px] text-muted mt-1">
+                    Pencarian lembaga butuh koneksi — ketik nama secara manual.
+                  </p>
+                )}
+                {lembagaHasil.length > 0 && (
+                  <ul className="mt-1 max-h-32 overflow-y-auto divide-y border rounded-md text-xs">
+                    {lembagaHasil.map((l) => (
+                      <li key={l.id}>
+                        <button
+                          type="button"
+                          className="w-full text-left px-2 py-1.5 hover:bg-copper-50"
+                          onClick={() => {
+                            setLembagaId(l.id);
+                            setSumberNama(l.nama);
+                            setLembagaHasil([]);
+                            setLembagaQ("");
+                          }}
+                        >
+                          <span className="font-medium">{l.nama}</span>
+                          {l.sektor_utama ? <span className="block text-muted">{l.sektor_utama}</span> : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             {bolehCariKrama && (
               <div>
