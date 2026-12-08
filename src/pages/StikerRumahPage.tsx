@@ -40,6 +40,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
   const [jenisIds, setJenisIds] = useState<string[]>([]);
   const [pilihan, setPilihan] = useState<Pilihan>("SEMUA");
   const [ukuranMm, setUkuranMm] = useState(STIKER_OPSI_DEFAULT.ukuranMm);
+  const [jarakMm, setJarakMm] = useState(6);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -92,7 +93,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         setError(isPipil ? "Tidak ada Pipil aktif untuk filter ini." : "Tidak ada Krama Tamiu/Tamiu aktif untuk filter ini.");
         return;
       }
-      const opsi = { ...STIKER_OPSI_DEFAULT, ukuranMm };
+      const opsi = { ...STIKER_OPSI_DEFAULT, ukuranMm, jarakMm };
       const desa = await getDesaAdatWithMedia().catch(() => null);
       const bytes = await generateStikerRumahPdf(items, opsi, desa);
       const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
@@ -104,14 +105,14 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         .filter(Boolean)
         .join("-");
       setFilename(stikerRumahPdfFilename(label, new Date().toISOString().slice(0, 10)));
-      setSubtitle(`${items.length} stiker · ${ukuranMm} mm · A4`);
+      setSubtitle(`${items.length} stiker · ${ukuranMm} mm · jarak ${jarakMm} mm · A4`);
       setPdfUrl(url);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  }, [pilihan, isPipil, klasifikasiAktif, banjarId, tempekId, rtBtn, jenisIds, ukuranMm, banjar, tempekList]);
+  }, [pilihan, isPipil, klasifikasiAktif, banjarId, tempekId, rtBtn, jenisIds, ukuranMm, jarakMm, banjar, tempekList]);
 
   if (pdfUrl) {
     return (
@@ -134,7 +135,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
     );
   }
 
-  const grid = hitungGridStiker({ ...STIKER_OPSI_DEFAULT, ukuranMm });
+  const grid = hitungGridStiker({ ...STIKER_OPSI_DEFAULT, ukuranMm, jarakMm });
 
   return (
     <div className="space-y-4 max-w-xl">
@@ -230,6 +231,16 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
           <p className="text-[11px] text-muted mt-1">
             {grid.perHalaman} stiker per lembar A4 ({grid.kolom} × {grid.baris}).
           </p>
+        </div>
+        <div>
+          <Label>Jarak antar stiker</Label>
+          <Select value={jarakMm} onChange={(e) => setJarakMm(Number(e.target.value))}>
+            {[3, 5, 6, 8, 10, 12].map((u) => (
+              <option key={u} value={u}>
+                {u} mm
+              </option>
+            ))}
+          </Select>
         </div>
         {error ? (
           <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1.5">{error}</p>
