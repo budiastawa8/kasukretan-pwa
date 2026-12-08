@@ -11,6 +11,7 @@ import { dbBatchWrite, dbExecute, dbSelect, getClient, type DbTiming } from "./d
 import { ensureServerMigrations, resetServerMigrations } from "./ensure-migrations.js";
 import { executePetugasPaymentWrite } from "./petugas-guard.js";
 import { authorizeSql, type PetugasGuard } from "./policy.js";
+import { samarkanBaris } from "./pii-mask.js";
 import {
   SCHEMA_OBJECTS_SQL,
   assertNotLocked,
@@ -325,7 +326,7 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
     const timing: DbTiming = { ms: 0, attempts: 0 };
     const rows = await dbSelect(sql, bind, timing);
     res.setHeader("Server-Timing", `db;dur=${timing.ms};desc="${timing.attempts}x"`);
-    send(res, 200, rows);
+    send(res, 200, samarkanBaris(user.peran, rows));
     return;
   }
 
@@ -354,7 +355,7 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
     const results = await Promise.all(
       prepared.map(async (item, i) => {
         if (item.kind === "noop") return [];
-        return dbSelect(item.sql, item.bind, perQueryTiming[i]);
+        return samarkanBaris(user.peran, await dbSelect(item.sql, item.bind, perQueryTiming[i]));
       })
     );
     const timing: DbTiming = {
