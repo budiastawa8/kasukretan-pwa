@@ -279,7 +279,8 @@ async function loadPortalKartu(kramaId: string) {
   const desaRows = await dbSelect(
     `SELECT nama_desa_adat, nama_kecamatan, nama_kabupaten,
             bandesa_nama, bandesa_jabatan,
-            COALESCE(enforce_masa_berlaku_pipil, 1) AS enforce_masa_berlaku_pipil
+            COALESCE(enforce_masa_berlaku_pipil, 1) AS enforce_masa_berlaku_pipil,
+            COALESCE(portal_unduh_salinan, 1) AS portal_unduh_salinan
      FROM desa_adat
      LIMIT 1`
   );
@@ -325,6 +326,7 @@ async function loadPortalKartu(kramaId: string) {
           bandesa_jabatan: desa.bandesa_jabatan != null ? String(desa.bandesa_jabatan) : null,
           bandesa_ttd_url: null,
           enforce_masa_berlaku_pipil: Number(desa.enforce_masa_berlaku_pipil) === 1 ? 1 : 0,
+          portal_unduh_salinan: Number(desa.portal_unduh_salinan) === 0 ? 0 : 1,
         }
       : null,
     krama: {

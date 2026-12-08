@@ -29,7 +29,7 @@ const DESA_CORE_COLUMNS = `
   panyarikan_nama, panyarikan_jabatan, patengen_nama, patengen_jabatan,
   pararem_nomor, pararem_tahun, pararem_judul,
   auto_perpanjang_pemasih, auto_perpanjang_pemasih_tamiu,
-  enforce_masa_berlaku_pipil, charge_biaya_admin_pemasih,
+  enforce_masa_berlaku_pipil, charge_biaya_admin_pemasih, portal_unduh_salinan,
   tim_bantuan_aktif, cek_tunggakan_paturunan_publik
 `.replace(/\s+/g, " ").trim();
 

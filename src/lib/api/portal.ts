@@ -165,6 +165,7 @@ export type PortalKartuData = {
     bandesa_jabatan: string | null;
     bandesa_ttd_url: string | null;
     enforce_masa_berlaku_pipil: number;
+    portal_unduh_salinan: number;
   } | null;
   krama: {
     id: string;

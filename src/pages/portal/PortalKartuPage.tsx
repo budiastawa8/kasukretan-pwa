@@ -161,6 +161,7 @@ export function PortalKartuPage() {
       : data.kind === "krama_tamiu"
         ? "Ilikita Pemasih Krama Tamiu"
         : "Ilikita Pemasih Tamiu";
+  const bolehUnduh = data.desa?.portal_unduh_salinan !== 0;
   const doc = portalIlikitaDocFromKind(data.kind);
   const downloadLabel = portalIlikitaDownloadLabel(doc);
 
@@ -193,18 +194,20 @@ export function PortalKartuPage() {
             <h2 className="text-sm font-semibold text-copper-900">{lembarLabel}</h2>
             <p className="text-[11px] text-muted">Lembar keluarga (mirip Kartu Keluarga).</p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            icon={Download}
-            disabled={downloading}
-            onClick={() => void handleDownloadPdf()}
-            className="shrink-0"
-          >
-            {downloading ? "Menyiapkan PDF…" : downloadLabel}
-          </Button>
+          {bolehUnduh && (
+            <Button
+              type="button"
+              variant="secondary"
+              icon={Download}
+              disabled={downloading}
+              onClick={() => void handleDownloadPdf()}
+              className="shrink-0"
+            >
+              {downloading ? "Menyiapkan PDF…" : downloadLabel}
+            </Button>
+          )}
         </div>
-        {downloadError && <p className="text-xs text-red-600">{downloadError}</p>}
+        {bolehUnduh && downloadError &&<p className="text-xs text-red-600">{downloadError}</p>}
         <div className="portal-pipil-frame">
           <div className="portal-pipil-scale">
             <LembarKeluarga kind={data.kind} krama={krama} desa={desa} />
@@ -235,8 +238,9 @@ export function PortalKartuPage() {
       </section>
 
       <p className="text-[11px] text-muted text-center px-2">
-        PDF dari portal adalah salinan digital (ber-watermark). Cetak resmi tetap melalui
-        kantor desa adat.
+        {bolehUnduh
+          ? "PDF dari portal adalah salinan digital (ber-watermark). Cetak resmi tetap melalui kantor desa adat."
+          : "Tampilan ini hanya untuk dilihat. Pencetakan atau pengambilan salinan melalui kantor desa adat."}
       </p>
     </div>
   );
