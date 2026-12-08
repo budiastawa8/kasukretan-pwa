@@ -4,7 +4,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Label, Select } from "../components/ui/Input";
 import { PdfPreviewView } from "../components/pdf/PdfPreviewView";
-import { listBanjar, listTempek } from "../lib/services/master";
+import { listBanjar, listJenisMipil, listTempek } from "../lib/services/master";
 import { listRtBtnPemasih } from "../lib/services/krama-query";
 import { getDesaAdatWithMedia } from "../lib/services/desa";
 import { listKramaUntukStiker, type StikerKlasifikasi } from "../lib/services/stiker-rumah";
@@ -14,7 +14,7 @@ import {
   hitungGridStiker,
   stikerRumahPdfFilename,
 } from "../lib/stiker-rumah-pdf";
-import type { Banjar, Tempek } from "../lib/types";
+import type { Banjar, JenisKramaMipilRow, Tempek } from "../lib/types";
 
 type Pilihan = "SEMUA" | StikerKlasifikasi;
 
@@ -36,6 +36,8 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
   const [tempekId, setTempekId] = useState("");
   const [rtBtnOptions, setRtBtnOptions] = useState<string[]>([]);
   const [rtBtn, setRtBtn] = useState("");
+  const [jenisMipil, setJenisMipil] = useState<JenisKramaMipilRow[]>([]);
+  const [jenisIds, setJenisIds] = useState<string[]>([]);
   const [pilihan, setPilihan] = useState<Pilihan>("SEMUA");
   const [ukuranMm, setUkuranMm] = useState(STIKER_OPSI_DEFAULT.ukuranMm);
   const [error, setError] = useState("");
@@ -47,10 +49,11 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
 
   useEffect(() => {
     void listBanjar().then(setBanjar).catch(() => setBanjar([]));
+    if (isPipil) void listJenisMipil().then(setJenisMipil).catch(() => setJenisMipil([]));
     return () => {
       if (blobRef.current) URL.revokeObjectURL(blobRef.current);
     };
-  }, []);
+  }, [isPipil]);
 
   useEffect(() => {
     setTempekId("");
@@ -82,7 +85,8 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         klasifikasi: klasifikasiAktif ?? KLASIFIKASI[pilihan],
         banjarId: banjarId || undefined,
         tempekId: tempekId || undefined,
-        rtBtn: rtBtn || undefined,
+        rtBtn: isPipil ? undefined : rtBtn || undefined,
+        jenisMipilIds: isPipil ? jenisIds : undefined,
       });
       if (items.length === 0) {
         setError(isPipil ? "Tidak ada Pipil aktif untuk filter ini." : "Tidak ada Krama Tamiu/Tamiu aktif untuk filter ini.");
@@ -96,7 +100,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
       blobRef.current = url;
       const nmBanjar = banjar.find((b) => b.id === banjarId)?.nama ?? "semua banjar";
       const nmTempek = tempekList.find((t) => t.id === tempekId)?.nama;
-      const label = [nmBanjar, nmTempek, rtBtn, isPipil ? "pipil" : pilihan === "SEMUA" ? "tamiu" : pilihan]
+      const label = [nmBanjar, nmTempek, isPipil ? "" : rtBtn, isPipil ? "pipil" : pilihan === "SEMUA" ? "tamiu" : pilihan]
         .filter(Boolean)
         .join("-");
       setFilename(stikerRumahPdfFilename(label, new Date().toISOString().slice(0, 10)));
@@ -107,7 +111,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
     } finally {
       setBusy(false);
     }
-  }, [pilihan, isPipil, klasifikasiAktif, banjarId, tempekId, rtBtn, ukuranMm, banjar, tempekList]);
+  }, [pilihan, isPipil, klasifikasiAktif, banjarId, tempekId, rtBtn, jenisIds, ukuranMm, banjar, tempekList]);
 
   if (pdfUrl) {
     return (
@@ -174,17 +178,46 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
             ))}
           </Select>
         </div>
+        {isPipil ? (
+          <div>
+            <Label>Jenis Krama (boleh lebih dari satu)</Label>
+            <div className="rounded-md border border-border p-2 space-y-1 max-h-44 overflow-y-auto">
+              {jenisMipil.length === 0 ? (
+                <p className="text-xs text-muted">Belum ada jenis krama mipil.</p>
+              ) : (
+                jenisMipil.map((j) => (
+                  <label key={j.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={jenisIds.includes(j.id)}
+                      onChange={(e) =>
+                        setJenisIds((prev) =>
+                          e.target.checked ? [...prev, j.id] : prev.filter((x) => x !== j.id)
+                        )
+                      }
+                    />
+                    {j.nama}
+                  </label>
+                ))
+              )}
+            </div>
+            <p className="text-[11px] text-muted mt-1">
+              {jenisIds.length === 0 ? "Tidak ada yang dipilih = semua jenis." : `${jenisIds.length} jenis dipilih.`}
+            </p>
+          </div>
+        ) : (
         <div>
-          <Label>RT/BTN</Label>
-          <Select value={rtBtn} onChange={(e) => setRtBtn(e.target.value)}>
-            <option value="">Semua RT/BTN</option>
-            {rtBtnOptions.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </div>
+            <Label>RT/BTN</Label>
+            <Select value={rtBtn} onChange={(e) => setRtBtn(e.target.value)}>
+              <option value="">Semua RT/BTN</option>
+              {rtBtnOptions.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
         <div>
           <Label>Ukuran stiker</Label>
           <Select value={ukuranMm} onChange={(e) => setUkuranMm(Number(e.target.value))}>

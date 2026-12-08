@@ -9,6 +9,8 @@ export async function listKramaUntukStiker(params: {
   banjarId?: string;
   tempekId?: string;
   rtBtn?: string;
+  /** Hanya untuk Krama Mipil; kosong = semua jenis. */
+  jenisMipilIds?: string[];
 }): Promise<StikerRumahItem[]> {
   if (params.klasifikasi.length === 0) return [];
   const db = await getDb();
@@ -22,6 +24,10 @@ export async function listKramaUntukStiker(params: {
   if (params.tempekId) {
     banjarSql += " AND k.tempek_id = ?";
     args.push(params.tempekId);
+  }
+  if (params.jenisMipilIds?.length) {
+    banjarSql += ` AND k.jenis_krama_mipil_id IN (${params.jenisMipilIds.map(() => "?").join(",")})`;
+    args.push(...params.jenisMipilIds);
   }
   if (params.rtBtn) {
     banjarSql += " AND TRIM(k.rt_btn) = ?";
