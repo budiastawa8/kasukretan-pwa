@@ -62,6 +62,7 @@ import { LaporanRekapPenerimaanPaturunanPage } from "./pages/laporan/LaporanReka
 import { LaporanPosisiUangPaturunanPage } from "./pages/laporan/LaporanPosisiUangPaturunanPage";
 import { LaporanPosisiUangDudukanPage } from "./pages/laporan/LaporanPosisiUangDudukanPage";
 import { LaporanRekapPenerimaanDudukanPage } from "./pages/laporan/LaporanRekapPenerimaanDudukanPage";
+import { LaporanRekapPembayaranDudukanPage } from "./pages/laporan/LaporanRekapPembayaranDudukanPage";
 import { LaporanPlafonDanaDudukanPage } from "./pages/laporan/LaporanPlafonDanaDudukanPage";
 import { LaporanEksekutifPage } from "./pages/laporan/LaporanEksekutifPage";
 import { LaporanRekapKramaPage } from "./pages/laporan/LaporanRekapKramaPage";
@@ -264,6 +265,10 @@ export default function App() {
             <Route
               path="/laporan/rekap-penerimaan-dudukan"
               element={<LaporanRekapPenerimaanDudukanPage />}
+            />
+            <Route
+              path="/laporan/rekap-pembayaran-dudukan"
+              element={<LaporanRekapPembayaranDudukanPage />}
             />
             <Route
               path="/laporan/posisi-uang-dudukan"

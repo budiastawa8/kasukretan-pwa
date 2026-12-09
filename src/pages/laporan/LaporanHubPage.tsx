@@ -208,6 +208,18 @@ const keuanganItems: LaporanItem[] = [
 
   {
 
+    to: "/laporan/rekap-pembayaran-dudukan",
+
+    icon: HandCoins,
+
+    title: "Rekap Pembayaran Dudukan",
+
+    desc: "Pembayaran dudukan per pemasih: tarif, periode bayar, total — filter tanggal, banjar, tempek, RT/BTN.",
+
+  },
+
+  {
+
     to: "/laporan/posisi-uang-dudukan",
 
     icon: HandCoins,
