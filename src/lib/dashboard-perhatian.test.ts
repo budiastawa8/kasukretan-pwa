@@ -37,6 +37,18 @@ describe("susunPerhatian", () => {
     expect(r[0].href).toBeUndefined();
   });
 
+  it("memuat Pipil habis dan akan habis, tertaut ke tab Perlu Perhatian Pipil", () => {
+    const r = susunPerhatian({
+      demografi: demografi(),
+      bisaBuka: () => true,
+      pipil: { tidakAktif: 1, akanHabis: 4 },
+    });
+    expect(r.map((x) => x.href)).toEqual([
+      "/krama-mipil?tab=perhatian&filter=tidak-aktif",
+      "/krama-mipil?tab=perhatian&filter=akan-habis",
+    ]);
+  });
+
   it("memuat Pemasih tidak aktif dan akan habis, tertaut ke tab Perlu Perhatian", () => {
     const r = susunPerhatian({
       demografi: demografi(),

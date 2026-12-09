@@ -71,6 +71,7 @@ export function DashboardPage() {
   const [error, setError] = useState("");
   const [connectError, setConnectError] = useState("");
   const [pemasihRingkasan, setPemasihRingkasan] = useState<{ tidakAktif: number; akanHabis: number } | null>(null);
+  const [pipilRingkasan, setPipilRingkasan] = useState<{ tidakAktif: number; akanHabis: number } | null>(null);
   const [diperbarui, setDiperbarui] = useState<Date | null>(null);
 
   const isPhone = useIsPhoneClient();
@@ -107,6 +108,9 @@ export function DashboardPage() {
         getPemasihPerhatianRingkasan()
           .then(setPemasihRingkasan)
           .catch(() => setPemasihRingkasan(null));
+        getPemasihPerhatianRingkasan("mipil")
+          .then(setPipilRingkasan)
+          .catch(() => setPipilRingkasan(null));
         setDesaNama(desa?.nama_desa_adat?.trim() ?? "");
         setDesaLogoUrl(desa?.logo_url?.trim() ?? "");
         setDesaOk(isDesaConfigured(desa));
@@ -138,8 +142,9 @@ export function DashboardPage() {
         demografi: data,
         bisaBuka: (path) => canAccessPath(peran, path),
         pemasih: pemasihRingkasan,
+        pipil: pipilRingkasan,
       }),
-    [data, peran, pemasihRingkasan]
+    [data, peran, pemasihRingkasan, pipilRingkasan]
   );
 
   if (connectError) {

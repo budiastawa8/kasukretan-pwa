@@ -231,8 +231,8 @@ export function LaporanPemasihPage() {
             <StatChip label="Total" value={String(ringkasan.total_krama)} />
             <StatChip label="Krama Tamiu" value={String(ringkasan.jumlah_kt)} />
             <StatChip label="Tamiu" value={String(ringkasan.jumlah_t)} />
-            <StatChip label="Aktif" value={String(ringkasan.jumlah_aktif)} />
-            <StatChip label="Tidak aktif" value={String(ringkasan.jumlah_tidak_aktif)} />
+            <StatChip label="Berlaku" value={String(ringkasan.jumlah_aktif)} />
+            <StatChip label="Habis" value={String(ringkasan.jumlah_tidak_aktif)} />
             {ringkasan.jumlah_akan_habis > 0 && (
               <StatChip
                 label={`Akan habis ≤${PEMASIH_PERINGATAN_HARI} hr`}
@@ -326,8 +326,8 @@ export function LaporanPemasihPage() {
               onChange={(e) => setStatusPemasih(e.target.value)}
             >
               <option value="">Semua</option>
-              <option value="aktif">Aktif</option>
-              <option value="tidak_aktif">Tidak aktif</option>
+              <option value="aktif">Berlaku</option>
+              <option value="tidak_aktif">Habis / krama nonaktif</option>
             </Select>
           </div>
           <div className="min-w-[120px]">
@@ -339,7 +339,7 @@ export function LaporanPemasihPage() {
             >
               <option value="">Semua</option>
               <option value="akan_habis">Akan habis</option>
-              <option value="tidak_aktif">Tidak aktif</option>
+              <option value="tidak_aktif">Habis</option>
             </Select>
           </div>
           <Button

@@ -54,8 +54,8 @@ export function KramaWizardDataCard({ m }: { m: KramaWizardModel }) {
 
       {kramaNonaktifEfektif && (
         <p className="text-xs text-copper-800 bg-copper-50 border border-copper-200 rounded px-2.5 py-1 mt-2 leading-snug">
-          Status aktif krama <strong>Nonaktif</strong> — Status Pipil dan Status Pemasih ikut{" "}
-          <strong>Tidak Aktif</strong> (total). Tidak ada peringatan perpanjangan atau perpanjangan
+          Status aktif krama <strong>Nonaktif</strong> — Kartu Pipil dan Pemasih ditandai{" "}
+          <strong>Krama nonaktif</strong>. Tidak ada peringatan perpanjangan atau perpanjangan
           otomatis.
         </p>
       )}
@@ -73,7 +73,7 @@ export function KramaWizardDataCard({ m }: { m: KramaWizardModel }) {
         ilikitaPerpanjanganRelevan &&
         statusIlikitaEfektif(klasifikasi, krama) === "tidak_aktif" && (
           <p className="text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded px-2.5 py-1 mt-2 leading-snug">
-            Status Pemasih tidak aktif. Buka halaman detail kartu untuk melakukan perpanjangan.
+            Masa berlaku Pemasih habis. Buka halaman detail kartu untuk melakukan perpanjangan.
           </p>
         )}
     </Card>

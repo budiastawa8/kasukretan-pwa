@@ -11,7 +11,7 @@ import {
   type KramaDetailLocationState,
 } from "../lib/krama-routes";
 import type { DesaAdat, KramaDetail } from "../lib/types";
-import { isAutoPerpanjangPemasihUntuk } from "../lib/ilikita-kebijakan";
+import { isAutoPerpanjangPemasihUntuk, isEnforceMasaBerlakuPipil } from "../lib/ilikita-kebijakan";
 import { formatBerlakuSdKrama, hasMasaBerlakuTahun } from "../lib/masa-berlaku";
 import {
   formatStatusIlikitaEfektif,
@@ -51,13 +51,19 @@ export function KramaDetailPage() {
     krama?.klasifikasi_kode === "KRAMA_TAMIU" || krama?.klasifikasi_kode === "TAMIU";
   const kramaNonaktifTotal = krama ? isKramaNonaktifTotal(krama) : false;
   const ilikitaRelevan = krama ? isIlikitaPerpanjanganRelevan(krama) : false;
+  const pipilBermasa =
+    krama?.klasifikasi_kode === "MIPIL" &&
+    hasMasaBerlakuTahun(krama.masa_berlaku_tahun) &&
+    isEnforceMasaBerlakuPipil(desa);
+  const kartuBermasa = isPemasih || pipilBermasa;
+  const namaKartu = isPemasih ? "Pemasih" : "Pipil";
   const pemasihTidakAktif =
-    isPemasih &&
+    kartuBermasa &&
     krama &&
     ilikitaRelevan &&
     statusIlikitaEfektif(krama.klasifikasi_kode, krama) === "tidak_aktif";
   const pemasihAkanHabis =
-    krama && isPemasih && ilikitaRelevan ? isPemasihAkanHabis(krama) : false;
+    krama && kartuBermasa && ilikitaRelevan ? isPemasihAkanHabis(krama) : false;
 
   const load = useCallback(() => {
     if (!id) return;
@@ -123,7 +129,7 @@ export function KramaDetailPage() {
               className={cn(isPhone && "h-11 w-full justify-center")}
               onClick={() => setPerpanjangOpen(true)}
             >
-              Perpanjang Pemasih
+              Perpanjang {namaKartu}
             </Button>
           )}
           {canEdit && (
@@ -147,12 +153,12 @@ export function KramaDetailPage() {
         <div className="rounded-lg border border-copper-300 bg-copper-50 px-4 py-3 text-sm text-copper-900">
           <p className="font-medium">Krama nonaktif (meninggal/pindah/pawanengan)</p>
           <p className="mt-1">
-            Status Pipil dan Status Pemasih tidak aktif total. Peringatan perpanjangan dan
+            Kartu Pipil dan Pemasih ditandai Krama nonaktif. Peringatan perpanjangan dan
             perpanjangan Pemasih tidak berlaku.
           </p>
         </div>
       )}
-      {isPemasih && ilikitaRelevan && (pemasihAkanHabis || pemasihTidakAktif) && (
+      {kartuBermasa && ilikitaRelevan && (pemasihAkanHabis || pemasihTidakAktif) && (
         <div
           className={
             pemasihTidakAktif
@@ -161,7 +167,7 @@ export function KramaDetailPage() {
           }
         >
           <p className="font-medium">
-            Status Pemasih: {formatStatusIlikitaEfektif(krama.klasifikasi_kode, krama)}
+            Status {namaKartu}: {formatStatusIlikitaEfektif(krama.klasifikasi_kode, krama)}
             {hasMasaBerlakuTahun(krama.masa_berlaku_tahun) && (
               <>
                 {" "}
@@ -172,9 +178,11 @@ export function KramaDetailPage() {
           {pemasihAkanHabis && !pemasihTidakAktif && (
             <p className="mt-1">
               Masa berlaku akan habis dalam {PEMASIH_PERINGATAN_HARI} hari.
-              {isAutoPerpanjangPemasihUntuk(krama, desa)
-                ? " Pemasih akan diperpanjang otomatis pada tanggal berlaku akhir sesuai pengaturan jenis ini."
-                : " Pemasih tidak diperpanjang otomatis untuk jenis ini."}
+              {!isPemasih
+                ? " Perpanjang manual setelah masa berlaku habis."
+                : isAutoPerpanjangPemasihUntuk(krama, desa)
+                  ? " Pemasih akan diperpanjang otomatis pada tanggal berlaku akhir sesuai pengaturan jenis ini."
+                  : " Pemasih tidak diperpanjang otomatis untuk jenis ini."}
             </p>
           )}
           {pemasihTidakAktif && (
@@ -187,6 +195,7 @@ export function KramaDetailPage() {
         <PemasihPerpanjangDialog
           kramaId={krama.id}
           nomorKartu={krama.nomor_kartu}
+          kelompok={isPemasih ? "pemasih" : "mipil"}
           open={perpanjangOpen}
           onClose={() => setPerpanjangOpen(false)}
           onSuccess={load}

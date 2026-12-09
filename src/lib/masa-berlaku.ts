@@ -19,7 +19,7 @@ function isPemasihKode(kode?: KlasifikasiKode | string | null): boolean {
 
 /**
  * Tanggal mulai masa berlaku: Pemasih memakai tanggal perpanjangan terakhir bila ada;
- * kartu/Pipil memakai tanggal pencatatan anggota.
+ * Pipil memakai yang lebih akhir antara perpanjangan terakhir dan tanggal pencatatan anggota.
  */
 export function tanggalBerlakuMulaiIso(
   krama: BerlakuKramaInput,
@@ -29,7 +29,14 @@ export function tanggalBerlakuMulaiIso(
     const perpanjang = krama.tanggal_berlaku_mulai_pemasih?.trim().slice(0, 10);
     if (perpanjang) return perpanjang;
   }
-  return tanggalPencatatanIso(krama, anggota);
+  const pencatatan = tanggalPencatatanIso(krama, anggota);
+  if (krama.klasifikasi_kode === "MIPIL") {
+    // Pipil: kolom tanggal_berlaku_mulai_pemasih menyimpan tanggal perpanjangan terakhir.
+    // Anggota yang dicatat setelah perpanjangan tetap memakai tanggal pencatatannya.
+    const perpanjang = krama.tanggal_berlaku_mulai_pemasih?.trim().slice(0, 10);
+    if (perpanjang && (!pencatatan || perpanjang > pencatatan)) return perpanjang;
+  }
+  return pencatatan;
 }
 
 /** Tanggal pencatatan ISO (YYYY-MM-DD) untuk perhitungan berlaku. */

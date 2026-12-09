@@ -547,9 +547,9 @@ export function LaporanMipilPage() {
         <Card className={LAPORAN_CARD}>
           <div className="flex flex-wrap items-center gap-1">
             <StatChip label="Krama aktif" value={String(ringkasan.total_krama)} />
-            <StatChip label="Pipil aktif" value={String(ringkasan.jumlah_pipil_aktif)} />
+            <StatChip label="Pipil berlaku" value={String(ringkasan.jumlah_pipil_aktif)} />
             <StatChip
-              label="Pipil tidak aktif"
+              label="Pipil habis"
               value={String(ringkasan.jumlah_pipil_tidak_aktif)}
             />
           </div>
@@ -733,8 +733,8 @@ export function LaporanMipilPage() {
                   onChange={(e) => setStatusPipil(e.target.value)}
                 >
                   <option value="">Semua</option>
-                  <option value="aktif">Aktif</option>
-                  <option value="tidak_aktif">Tidak aktif</option>
+                  <option value="aktif">Berlaku</option>
+                  <option value="tidak_aktif">Habis / krama nonaktif</option>
                 </Select>
               </div>
             </>

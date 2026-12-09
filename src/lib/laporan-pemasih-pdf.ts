@@ -154,7 +154,7 @@ export function buildLaporanPemasihPdfInput(opts: {
   const summary = ringkasan
     ? [
         `Total: ${ringkasan.total_krama} (KT ${ringkasan.jumlah_kt} · Tamiu ${ringkasan.jumlah_t})`,
-        `Aktif: ${ringkasan.jumlah_aktif} · Tidak aktif: ${ringkasan.jumlah_tidak_aktif}`,
+        `Berlaku: ${ringkasan.jumlah_aktif} · Habis/krama nonaktif: ${ringkasan.jumlah_tidak_aktif}`,
       ]
     : undefined;
   const noDigits = rows.length > 0 ? String(rows.length).length : 1;

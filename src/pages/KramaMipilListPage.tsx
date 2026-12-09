@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { clearPagePersistedState, usePersistedScalar } from "../lib/page-filter-state";
 import {
   Eye,
   FilePlus,
   QrCode,
   FileSpreadsheet,
+  AlertTriangle,
   List,
   Pencil,
   RotateCcw,
@@ -40,6 +42,8 @@ import { PhoneFilterToggle } from "../components/ui/PhoneFilterToggle";
 import { AnggotaImportExportPanel } from "../components/krama/AnggotaImportExportPanel";
 import { KramaImportExportPanel } from "../components/krama/KramaImportExportPanel";
 import { KramaMipilWhatsAppButton } from "../components/krama/KramaMipilWhatsAppButton";
+import { PemasihPerhatianPanel, parseFilter as parsePerhatianFilter, type FilterValue as PerhatianFilterValue } from "./PemasihPerhatianPage";
+import { getPemasihPerhatianRingkasan } from "../lib/services/krama";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
@@ -61,7 +65,7 @@ import {
 import { appAlert, appConfirm } from "../components/ui/AppDialogHost";
 
 type ListTab = "aktif" | "nonaktif";
-type PageTab = "daftar" | "impor";
+type PageTab = "daftar" | "perhatian" | "impor";
 
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
@@ -107,6 +111,22 @@ export function KramaMipilListPage() {
   );
   const [listTab, setListTab] = usePersistedScalar<ListTab>(PAGE_ID, "listTab", "aktif");
   const [pageTab, setPageTab] = usePersistedScalar<PageTab>(PAGE_ID, "pageTab", "daftar");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [perhatianFilter, setPerhatianFilter] = useState<PerhatianFilterValue>(() =>
+    parsePerhatianFilter(searchParams.get("filter"))
+  );
+  const [perhatianCount, setPerhatianCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (searchParams.get("tab") !== "perhatian") return;
+    setPageTab("perhatian");
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    getPemasihPerhatianRingkasan("mipil")
+      .then((r) => setPerhatianCount(r.tidakAktif + r.akanHabis))
+      .catch(() => setPerhatianCount(null));
+  }, []);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(LIST_PAGE_SIZE);
   const [exportBusy, setExportBusy] = useState(false);
@@ -359,6 +379,15 @@ export function KramaMipilListPage() {
           Daftar
         </Button>
         <Button
+          variant={pageTab === "perhatian" ? "primary" : "secondary"}
+          icon={AlertTriangle}
+          type="button"
+          className="h-8 text-xs"
+          onClick={() => setPageTab("perhatian")}
+        >
+          Perlu Perhatian{perhatianCount ? ` (${perhatianCount})` : ""}
+        </Button>
+        <Button
           variant={pageTab === "impor" ? "primary" : "secondary"}
           icon={FileSpreadsheet}
           type="button"
@@ -368,6 +397,14 @@ export function KramaMipilListPage() {
           Impor/Ekspor
         </Button>
       </div>
+
+      {pageTab === "perhatian" && (
+        <PemasihPerhatianPanel
+          kelompok="mipil"
+          filter={perhatianFilter}
+          onFilterChange={setPerhatianFilter}
+        />
+      )}
 
       {pageTab === "impor" && (
         <div className="space-y-2">

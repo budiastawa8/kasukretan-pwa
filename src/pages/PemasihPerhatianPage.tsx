@@ -5,7 +5,7 @@ import { PEMASIH_PERHATIAN_SORT } from "../lib/table-sort-accessors";
 import { SortableTableHead } from "../components/ui/SortableTableHead";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { listPemasihPerhatian } from "../lib/services/krama";
-import { type PemasihPerhatianFilter } from "../lib/pemasih-perhatian";
+import { keteranganPemasihPerhatian, type PemasihPerhatianFilter, type PerhatianKelompok } from "../lib/pemasih-perhatian";
 import { formatTanggalLahir } from "../lib/utils";
 import { Card } from "../components/ui/Card";
 import {
@@ -30,20 +30,24 @@ export function parseFilter(raw: string | null): FilterValue {
 export function PemasihPerhatianPanel({
   filter,
   onFilterChange,
+  kelompok = "pemasih",
 }: {
   filter: FilterValue;
   onFilterChange: (f: FilterValue) => void;
+  kelompok?: PerhatianKelompok;
 }) {
+  const basePath = kelompok === "mipil" ? "/krama-mipil" : "/krama-pemasih";
+  const namaKelompok = kelompok === "mipil" ? "Pipil" : "Pemasih";
   const isPhone = useIsPhoneClient();
   const [items, setItems] = useState<Awaited<ReturnType<typeof listPemasihPerhatian>>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    listPemasihPerhatian()
+    listPemasihPerhatian(undefined, kelompok)
       .then(setItems)
       .finally(() => setLoading(false));
-  }, []);
+  }, [kelompok]);
 
   const { sortKey, sortDir, toggleSort } = useTableSort();
   const filtered = useMemo(() => {
@@ -88,7 +92,7 @@ export function PemasihPerhatianPanel({
             isPhone && "inline-flex h-10 items-center px-2"
           )}
         >
-          Tidak aktif
+          Habis
         </button>
         <span className="text-muted self-center">·</span>
         <button
@@ -109,7 +113,7 @@ export function PemasihPerhatianPanel({
         {loading ? (
           <p className="text-sm text-muted">Memuat...</p>
         ) : !sorted.length ? (
-          <p className="text-sm text-muted">Tidak ada Pemasih dalam kategori ini.</p>
+          <p className="text-sm text-muted">Tidak ada {namaKelompok} dalam kategori ini.</p>
         ) : isPhone ? (
           <ul className="space-y-2">
             {sorted.map((r) => (
@@ -131,15 +135,12 @@ export function PemasihPerhatianPanel({
                 </p>
                 <p className="mt-0.5 text-[11px] text-copper-700">
                   Berlaku {r.berlaku_sampai ? formatTanggalLahir(r.berlaku_sampai) : "—"}
-                  {r.alasan === "akan_habis" && r.hari_tersisa != null
-                    ? ` · ${r.hari_tersisa} hari lagi`
-                    : r.alasan === "tidak_aktif"
-                      ? " · Perlu perpanjangan"
-                      : ""}
+                  {" · "}
+                  {keteranganPemasihPerhatian(r)}
                 </p>
                 <div className="mt-2.5 border-t border-copper-100 pt-2">
                   <Link
-                    to={`/krama-pemasih/${r.id}`}
+                    to={`${basePath}/${r.id}`}
                     className="inline-flex h-10 w-full items-center justify-center rounded-md border border-copper-200 bg-copper-50 text-xs font-medium text-copper-900"
                   >
                     Detail
@@ -182,7 +183,7 @@ export function PemasihPerhatianPanel({
                     onSort={toggleSort}
                   />
                   <SortableTableHead
-                    label="Status Pemasih"
+                    label={`Status ${namaKelompok}`}
                     columnKey="status_label"
                     activeKey={sortKey}
                     direction={sortDir}
@@ -211,15 +212,11 @@ export function PemasihPerhatianPanel({
                       {r.berlaku_sampai ? formatTanggalLahir(r.berlaku_sampai) : "—"}
                     </td>
                     <td>
-                      {r.alasan === "akan_habis" && r.hari_tersisa != null
-                        ? `${r.hari_tersisa} hari lagi`
-                        : r.alasan === "tidak_aktif"
-                          ? "Perlu perpanjangan"
-                          : "—"}
+                      {keteranganPemasihPerhatian(r)}
                     </td>
                     <td>
                       <Link
-                        to={`/krama-pemasih/${r.id}`}
+                        to={`${basePath}/${r.id}`}
                         className="text-copper-800 font-medium hover:underline"
                       >
                         Detail

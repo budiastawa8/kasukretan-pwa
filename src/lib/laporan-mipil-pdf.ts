@@ -217,7 +217,7 @@ export function buildLaporanMipilPdfInput(opts: {
   const summary = ringkasan
     ? [
         `Total krama: ${ringkasan.total_krama}`,
-        `Pipil aktif: ${ringkasan.jumlah_pipil_aktif} · Tidak aktif: ${ringkasan.jumlah_pipil_tidak_aktif}`,
+        `Pipil berlaku: ${ringkasan.jumlah_pipil_aktif} · Habis/krama nonaktif: ${ringkasan.jumlah_pipil_tidak_aktif}`,
       ]
     : undefined;
   const maxNomorUrut = (() => {

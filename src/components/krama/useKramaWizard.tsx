@@ -1385,11 +1385,14 @@ export function useKramaWizard({
 
   const kramaNonaktifEfektif =
     statusKrama === "nonaktif" || (isEdit && krama ? isKramaNonaktifTotal(krama) : false);
+  const labelPemasih = klasifikasi === "KRAMA_TAMIU" || klasifikasi === "TAMIU";
   const statusIlikitaLabel = kramaNonaktifEfektif
-    ? "Tidak Aktif"
+    ? "Krama nonaktif"
     : isEdit && krama
       ? formatStatusIlikitaEfektif(klasifikasi, krama)
-      : "Aktif";
+      : labelPemasih
+        ? "Berlaku"
+        : "Aktif";
   const ilikitaPerpanjanganRelevan = statusKrama === "aktif";
 
   const masaBerlakuTahunPreview = useMemo(() => {

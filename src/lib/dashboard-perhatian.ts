@@ -11,8 +11,10 @@ export function susunPerhatian(opts: {
   bisaBuka: (path: string) => boolean;
   /** Ringkasan masa berlaku Pemasih; dihilangkan bila belum dimuat. */
   pemasih?: { tidakAktif: number; akanHabis: number } | null;
+  /** Ringkasan masa berlaku Pipil; dihilangkan bila belum dimuat atau tidak diberlakukan. */
+  pipil?: { tidakAktif: number; akanHabis: number } | null;
 }): PerhatianItem[] {
-  const { demografi, bisaBuka, pemasih } = opts;
+  const { demografi, bisaBuka, pemasih, pipil } = opts;
   if (!demografi) return [];
 
   const items: PerhatianItem[] = [];
@@ -46,6 +48,20 @@ export function susunPerhatian(opts: {
     };
     tambah(pemasih.tidakAktif, "tidak aktif, perlu diperpanjang", "tidak-aktif");
     tambah(pemasih.akanHabis, "akan habis masa berlakunya", "akan-habis");
+  }
+  if (pipil) {
+    const bisa = bisaBuka("/krama-mipil");
+    const tambah = (n: number, teks: string, filter: string) => {
+      if (n > 0) {
+        items.push({
+          id: `pipil-${filter}`,
+          teks: `${n} Pipil ${teks}`,
+          href: bisa ? `/krama-mipil?tab=perhatian&filter=${filter}` : undefined,
+        });
+      }
+    };
+    tambah(pipil.tidakAktif, "habis masa berlakunya, perlu diperpanjang", "tidak-aktif");
+    tambah(pipil.akanHabis, "akan habis masa berlakunya", "akan-habis");
   }
   return items;
 }

@@ -43,7 +43,7 @@ function PemasihPerpanjanganRiwayatCard({
 
   return (
     <Card
-      title="Riwayat perpanjangan Pemasih"
+      title="Riwayat perpanjangan Pemasih dan Pipil"
       className={cn(MASTER_CARD_TITLED, isPhone && MASTER_CARD_PHONE)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">

@@ -11,12 +11,14 @@ import { Modal } from "../ui/Modal";
 export function PemasihPerpanjangDialog({
   kramaId,
   nomorKartu,
+  kelompok = "pemasih",
   open,
   onClose,
   onSuccess,
 }: {
   kramaId: string;
   nomorKartu: string;
+  kelompok?: "pemasih" | "mipil";
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -25,15 +27,20 @@ export function PemasihPerpanjangDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tarifLabel, setTarifLabel] = useState("");
+  const namaKartu = kelompok === "mipil" ? "Pipil" : "Pemasih";
 
   useEffect(() => {
     if (!open) return;
     setTanggal(today());
     setError("");
+    if (kelompok === "mipil") {
+      setTarifLabel("Gratis");
+      return;
+    }
     void shouldChargeBiayaAdmin("pemasih_perpanjangan").then(({ charge, nominal }) => {
       setTarifLabel(charge ? formatRupiah(nominal) : "Gratis");
     });
-  }, [open]);
+  }, [open, kelompok]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,11 +58,11 @@ export function PemasihPerpanjangDialog({
   }
 
   return (
-    <Modal open={open} title="Perpanjang Pemasih" onClose={onClose}>
+    <Modal open={open} title={`Perpanjang ${namaKartu}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted">
           Nomor {nomorKartu}. Masa berlaku berikutnya dihitung dari tanggal perpanjangan; status
-          Pemasih menjadi <strong>Aktif</strong>.
+          {namaKartu} menjadi <strong>Aktif</strong>.
         </p>
         <div>
           <Label>Tanggal perpanjangan</Label>

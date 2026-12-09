@@ -22,9 +22,9 @@ export type PemasihPerpanjanganKrama = Pick<
   | "anggota_aktif"
   | "kepala"
   | "status_krama"
-> & { status_pemasih?: string | null };
+> & { status_pemasih?: string | null; status_pipil?: string | null };
 
-/** Perpanjang Pemasih: masa berlaku baru dihitung dari tanggal perpanjangan. */
+/** Perpanjang Pemasih/Pipil: masa berlaku baru dihitung dari tanggal perpanjangan. */
 export async function applyPerpanjangPemasih(
   krama: PemasihPerpanjanganKrama,
   tanggalPerpanjangan: string,
@@ -35,7 +35,8 @@ export async function applyPerpanjangPemasih(
 
   let tarifNominal: number | null = null;
   let transaksiPemasukanId: string | null = null;
-  if (jenis === "manual") {
+  // Biaya administrasi hanya untuk Pemasih; Pipil belum punya tarif perpanjangan.
+  if (jenis === "manual" && krama.klasifikasi_kode !== "MIPIL") {
     const biaya = await catatBiayaAdministrasiIlikita({
       jenis: "pemasih_perpanjangan",
       tanggal: tgl,
@@ -47,9 +48,10 @@ export async function applyPerpanjangPemasih(
     }
   }
 
+  const kolomStatus = krama.klasifikasi_kode === "MIPIL" ? "status_pipil" : "status_pemasih";
   const db = await getDb();
   await db.execute(
-    `UPDATE krama SET tanggal_berlaku_mulai_pemasih = $1, status_pemasih = 'aktif', updated_at = datetime('now') WHERE id = $2`,
+    `UPDATE krama SET tanggal_berlaku_mulai_pemasih = $1, ${kolomStatus} = 'aktif', updated_at = datetime('now') WHERE id = $2`,
     [tgl, krama.id]
   );
   await insertPemasihPerpanjanganRiwayat({
@@ -62,7 +64,8 @@ export async function applyPerpanjangPemasih(
     transaksiPemasukanId,
   });
   krama.tanggal_berlaku_mulai_pemasih = tgl;
-  krama.status_pemasih = "aktif";
+  if (krama.klasifikasi_kode === "MIPIL") krama.status_pipil = "aktif";
+  else krama.status_pemasih = "aktif";
 }
 
 async function loadKramaUntukPerpanjangan(
@@ -73,13 +76,14 @@ async function loadKramaUntukPerpanjangan(
     (PemasihPerpanjanganKrama & { kepala_nama: string; jenis_kelamin: string })[]
   >(
     `SELECT k.id, k.nomor_kartu, k.tanggal_terdaftar, k.tanggal_berlaku_mulai_pemasih,
-            k.status_krama, k.status_pemasih,
+            k.status_krama, k.status_pemasih, k.status_pipil,
             kk.kode as klasifikasi_kode,
-            COALESCE(jkt.masa_berlaku_tahun, jt.masa_berlaku_tahun) as masa_berlaku_tahun,
+            COALESCE(jm.masa_berlaku_tahun, jkt.masa_berlaku_tahun, jt.masa_berlaku_tahun) as masa_berlaku_tahun,
             p.nama_lengkap as kepala_nama, p.jenis_kelamin
      FROM krama k
      JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
      JOIN penduduk p ON p.id = k.kepala_penduduk_id
+     LEFT JOIN jenis_krama_mipil jm ON jm.id = k.jenis_krama_mipil_id
      LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
      LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
      WHERE k.id = $1`,
@@ -96,6 +100,7 @@ async function loadKramaUntukPerpanjangan(
     tanggal_berlaku_mulai_pemasih: row.tanggal_berlaku_mulai_pemasih,
     status_krama: row.status_krama,
     status_pemasih: row.status_pemasih,
+    status_pipil: row.status_pipil,
     anggota_aktif: [],
     kepala: {
       id: "",
@@ -111,11 +116,11 @@ export async function perpanjangPemasih(
 ): Promise<void> {
   const existing = await loadKramaUntukPerpanjangan(kramaId);
   if (!existing) throw new Error("Krama tidak ditemukan");
-  if (existing.klasifikasi_kode === "MIPIL") {
-    throw new Error("Perpanjangan hanya untuk Pemasih (Krama Tamiu / Tamiu)");
-  }
   if (isKramaNonaktifTotal(existing)) {
-    throw new Error("Krama nonaktif — perpanjangan Pemasih tidak berlaku");
+    throw new Error("Krama nonaktif — perpanjangan tidak berlaku");
+  }
+  if (!existing.masa_berlaku_tahun || existing.masa_berlaku_tahun < 1) {
+    throw new Error("Jenis krama ini tidak memiliki masa berlaku");
   }
 
   const tgl = (tanggalPerpanjangan?.trim() || today()).slice(0, 10);

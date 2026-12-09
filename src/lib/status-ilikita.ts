@@ -18,6 +18,18 @@ export function formatStatusIlikitaLabel(status?: string | null): string {
   return normalizeStatusIlikita(status) === "aktif" ? "Aktif" : "Tidak Aktif";
 }
 
+/**
+ * Label status kartu yang punya masa berlaku (Pemasih, Pipil). Sengaja berbeda dari status keanggotaan krama
+ * (Aktif/Nonaktif) agar tidak tertukar: "Berlaku" / "Habis" menyangkut masa berlaku kartu.
+ */
+export function formatStatusMasaBerlakuLabel(
+  status?: string | null,
+  kramaNonaktif = false
+): string {
+  if (kramaNonaktif) return "Krama nonaktif";
+  return normalizeStatusIlikita(status) === "aktif" ? "Berlaku" : "Habis";
+}
+
 /** Status aktif krama dinonaktifkan (meninggal/pindah) → Pipil & Pemasih ikut nonaktif total. */
 export function isKramaNonaktifTotal(krama: { status_krama?: string | null }): boolean {
   return normalizeKramaStatus(krama.status_krama) === "nonaktif";
@@ -27,6 +39,7 @@ export type StatusIlikitaRow = {
   status_krama?: string | null;
   status_pipil?: string | null;
   status_pemasih?: string | null;
+  masa_berlaku_tahun?: number | null;
 };
 
 /** Status Pipil/Pemasih yang ditampilkan dan dipakai logika perpanjangan. */
@@ -42,6 +55,12 @@ export function formatStatusIlikitaEfektif(
   kode: KlasifikasiKode,
   row: StatusIlikitaRow
 ): string {
+  if (isKramaNonaktifTotal(row)) return "Krama nonaktif";
+  const pemasih = kode === "KRAMA_TAMIU" || kode === "TAMIU";
+  const pipilBermasa = kode === "MIPIL" && (row.masa_berlaku_tahun ?? 0) >= 1;
+  if (pemasih || pipilBermasa) {
+    return formatStatusMasaBerlakuLabel(statusIlikitaEfektif(kode, row));
+  }
   return formatStatusIlikitaLabel(statusIlikitaEfektif(kode, row));
 }
 
