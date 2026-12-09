@@ -55,7 +55,7 @@ function fmtRp(n: number): string {
 
 export function LaporanRekapPembayaranDudukanPage() {
   const isPhone = useIsPhoneClient();
-  const openPdfPreview = useLaporanPdfPreview("Kembali ke Rekap Pembayaran Dudukan");
+  const openPdfPreview = useLaporanPdfPreview("Kembali ke Rincian Pembayaran Dudukan");
   const [dari, setDari] = usePersistedScalar(PAGE_ID, "dari", "");
   const [sampai, setSampai] = usePersistedScalar(PAGE_ID, "sampai", "");
   const [banjarId, setBanjarId] = usePersistedScalar(PAGE_ID, "banjarId", "");
@@ -164,7 +164,7 @@ export function LaporanRekapPembayaranDudukanPage() {
           </IconLink>
           <h2 className="text-xl font-bold flex items-center gap-1.5 mt-1">
             <HandCoins className="text-copper-700 shrink-0" size={22} />
-            Rekap Pembayaran Dudukan
+            Rincian Pembayaran Dudukan per Pemasih
           </h2>
           <p className="text-xs text-muted mt-0.5">
             Pembayaran dudukan per pemasih pada rentang tanggal bayar, dapat difilter banjar, tempek,

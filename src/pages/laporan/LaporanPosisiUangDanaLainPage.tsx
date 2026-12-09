@@ -160,8 +160,8 @@ export function LaporanPosisiUangDanaLainPage() {
             Bukan saldo kas setelah pengeluaran.
           </p>
         </div>
-        <IconLink to="/laporan" icon={ArrowLeft}>
-          Kembali ke Laporan
+        <IconLink to="/laporan" icon={ArrowLeft} variant="secondary">
+          Laporan
         </IconLink>
       </div>
 

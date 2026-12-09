@@ -537,7 +537,7 @@ export function LaporanRekapPenerimaanPaturunanPage() {
                   onChange={(e) => setTempekId(e.target.value)}
                   disabled={!banjarId}
                 >
-                  <option value="">Semua tempek</option>
+                  <option value="">{banjarId ? "Semua tempek" : "Pilih banjar dulu"}</option>
                   {tempek.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.nama}
@@ -552,7 +552,7 @@ export function LaporanRekapPenerimaanPaturunanPage() {
                   onChange={(e) => setArahanId(e.target.value)}
                   disabled={!tempekId}
                 >
-                  <option value="">Semua arahan</option>
+                  <option value="">{tempekId ? "Semua arahan" : "Pilih tempek dulu"}</option>
                   {arahan.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.nama}

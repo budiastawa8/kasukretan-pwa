@@ -142,7 +142,9 @@ export function SuratMautsahaAdatPage() {
   return (
     <div className={LAPORAN_PAGE}>
       <div className="flex items-center gap-2 mb-3">
-        <IconLink to="/laporan" icon={ArrowLeft} variant="secondary" iconOnly title="Kembali" />
+        <IconLink to="/laporan" icon={ArrowLeft} variant="secondary">
+          Laporan
+        </IconLink>
         <div>
           <h1 className="text-lg font-semibold text-copper-950">Arsip Surat IPMA</h1>
           <p className="text-sm text-muted">ILIKITA Pemasih Mautsaha Adat — riwayat penerbitan.</p>

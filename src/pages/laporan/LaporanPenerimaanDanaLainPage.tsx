@@ -167,8 +167,8 @@ export function LaporanPenerimaanDanaLainPage() {
   return (
     <div className={LAPORAN_PAGE}>
       <div className="flex items-center gap-2 flex-wrap">
-        <IconLink to="/laporan" icon={ArrowLeft}>
-          Hub Laporan
+        <IconLink to="/laporan" icon={ArrowLeft} variant="secondary">
+          Laporan
         </IconLink>
         <h1 className="text-lg font-semibold text-copper-950 flex items-center gap-1.5">
           <Gift size={18} className="text-copper-700" />

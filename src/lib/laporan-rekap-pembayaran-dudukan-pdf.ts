@@ -71,7 +71,7 @@ export function buildRekapPembayaranDudukanPdfInput(opts: {
 
   return {
     filename: `rekap-pembayaran-dudukan-${rekapPembayaranDudukanSlug(dari, sampai)}`,
-    judul: "Rekap Pembayaran Dudukan",
+    judul: "Rincian Pembayaran Dudukan per Pemasih",
     subjudul: wilayahLabel || "Semua wilayah",
     periode: formatPeriodeLabel(dari, sampai),
     summaryLines: [

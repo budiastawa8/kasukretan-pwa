@@ -130,7 +130,7 @@ export function LaporanPembayaranHapusPage() {
   return (
     <div className={cn(LAPORAN_PAGE, "w-full max-w-full")}>
       <div className={LAPORAN_HEAD_ROW}>
-        <IconLink to="/laporan" icon={ArrowLeft} className="shrink-0">
+        <IconLink to="/laporan" icon={ArrowLeft} variant="secondary" className="shrink-0">
           Laporan
         </IconLink>
         <div className="min-w-0 flex-1">

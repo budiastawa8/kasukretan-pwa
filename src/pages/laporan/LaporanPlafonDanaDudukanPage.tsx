@@ -209,8 +209,8 @@ export function LaporanPlafonDanaDudukanPage() {
             {timBantuanAktif ? ` (${labelPlafonPool(pool)})` : ""}.
           </p>
         </div>
-        <IconLink to="/laporan" icon={ArrowLeft}>
-          Kembali ke Laporan
+        <IconLink to="/laporan" icon={ArrowLeft} variant="secondary">
+          Laporan
         </IconLink>
       </div>
 

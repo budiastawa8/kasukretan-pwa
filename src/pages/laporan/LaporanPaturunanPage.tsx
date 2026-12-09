@@ -293,14 +293,9 @@ export function LaporanPaturunanPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
-          <IconLink
-            to="/laporan"
-            icon={ArrowLeft}
-            variant="secondary"
-            iconOnly
-            title="Kembali ke Laporan"
-            aria-label="Kembali ke Laporan"
-          />
+          <IconLink to="/laporan" icon={ArrowLeft} variant="secondary">
+            Laporan
+          </IconLink>
           <IconLink
             to="/paturunan"
             icon={Coins}
@@ -432,7 +427,7 @@ export function LaporanPaturunanPage() {
                   onChange={(e) => setTempekId(e.target.value)}
                   disabled={!banjarId}
                 >
-                  <option value="">{banjarId ? "Semua" : "Pilih banjar"}</option>
+                  <option value="">{banjarId ? "Semua" : "Pilih banjar dulu"}</option>
                   {tempek.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.nama}
