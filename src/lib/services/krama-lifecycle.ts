@@ -61,21 +61,38 @@ export async function nonaktifkanKramaPindah(
   if (refreshed) await syncStatusIlikitaStored(refreshed);
 }
 
-/** Hapus krama beserta anggota dan riwayat keuangan terkait (desktop). */
+export const PESAN_KRAMA_PUNYA_RIWAYAT =
+  "Krama ini sudah memiliki riwayat pembayaran sehingga tidak dapat dihapus. Nonaktifkan krama agar riwayat tetap tersimpan.";
+
+/** Satu query ringan, hanya dipanggil saat user akan menghapus (bukan per baris daftar). */
+export async function kramaPunyaRiwayatBayar(kramaId: string): Promise<boolean> {
+  const db = await getDb();
+  const rows = await db.select<{ ada: number }[]>(
+    `SELECT (EXISTS (SELECT 1 FROM dudukan_pembayaran WHERE krama_id = $1)
+          OR EXISTS (SELECT 1 FROM paturunan_lunas_krama WHERE krama_id = $1)
+          OR EXISTS (SELECT 1 FROM dudukan_keringanan WHERE krama_id = $1)
+          OR EXISTS (SELECT 1 FROM paturunan_pembayaran WHERE krama_id = $1)) AS ada`,
+    [kramaId]
+  );
+  return Number(rows[0]?.ada ?? 0) > 0;
+}
+
+/**
+ * Hapus krama beserta anggotanya. Krama yang sudah punya riwayat pembayaran
+ * tidak dihapus (riwayat keuangan harus tetap utuh); gunakan nonaktifkan.
+ */
 export async function deleteKrama(kramaId: string): Promise<void> {
   const krama = await getKramaDetail(kramaId);
   if (!krama) throw new Error("Krama tidak ditemukan");
+
+  if (await kramaPunyaRiwayatBayar(kramaId)) throw new Error(PESAN_KRAMA_PUNYA_RIWAYAT);
+  const db = await getDb();
 
   const pendudukIds = new Set<string>([krama.kepala.id]);
   for (const a of krama.anggota_aktif) {
     pendudukIds.add(a.penduduk_id);
   }
 
-  const db = await getDb();
-  await db.execute(`DELETE FROM paturunan_pembayaran WHERE krama_id = $1`, [kramaId]);
-  await db.execute(`DELETE FROM paturunan_lunas_krama WHERE krama_id = $1`, [kramaId]);
-  await db.execute(`DELETE FROM dudukan_pembayaran WHERE krama_id = $1`, [kramaId]);
-  await db.execute(`DELETE FROM dudukan_keringanan WHERE krama_id = $1`, [kramaId]);
   await db.execute(`DELETE FROM krama_riwayat_klasifikasi WHERE krama_id = $1`, [kramaId]);
   await db.execute(`DELETE FROM anggota_keluarga WHERE krama_id = $1`, [kramaId]);
   await db.execute(`DELETE FROM krama WHERE id = $1`, [kramaId]);

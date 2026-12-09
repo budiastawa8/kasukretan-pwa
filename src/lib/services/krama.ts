@@ -42,7 +42,13 @@ export {
 
 export type { CreateKramaInput, UpdateKramaInput, KramaKepalaInput } from "./krama-input";
 
-export { reaktivasiKrama, nonaktifkanKramaPindah, deleteKrama } from "./krama-lifecycle";
+export {
+  reaktivasiKrama,
+  nonaktifkanKramaPindah,
+  deleteKrama,
+  kramaPunyaRiwayatBayar,
+  PESAN_KRAMA_PUNYA_RIWAYAT,
+} from "./krama-lifecycle";
 export { createKrama, updateKrama, type CreateKramaResult } from "./krama-crud";
 
 export { previewStatusIlikita } from "../status-ilikita";

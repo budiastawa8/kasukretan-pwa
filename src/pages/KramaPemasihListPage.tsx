@@ -20,6 +20,8 @@ import { formatAlasanTidakAktif } from "../lib/krama-status";
 import { downloadPemasihExport } from "../lib/import/pemasih-template";
 import {
   deleteKrama,
+  kramaPunyaRiwayatBayar,
+  PESAN_KRAMA_PUNYA_RIWAYAT,
   listKrama,
   listKramaPage,
   listRtBtnPemasih,
@@ -307,6 +309,18 @@ export function KramaPemasihListPage() {
       void appAlert(e instanceof Error ? e.message : "Gagal mengaktifkan kembali");
     } finally {
       setReactivatingId(null);
+    }
+  }
+
+  async function requestDelete(r: KramaListItem) {
+    try {
+      if (await kramaPunyaRiwayatBayar(r.id)) {
+        void appAlert(PESAN_KRAMA_PUNYA_RIWAYAT);
+        return;
+      }
+      setDeleteTarget(r);
+    } catch (e) {
+      void appAlert(e instanceof Error ? e.message : "Gagal memeriksa riwayat pembayaran");
     }
   }
 
@@ -629,7 +643,7 @@ export function KramaPemasihListPage() {
                                 reactivatingId === r.id ||
                                 deleteTarget?.id === r.id
                               }
-                              onClick={() => setDeleteTarget(r)}
+                              onClick={() => void requestDelete(r)}
                             >
                               Hapus
                             </Button>
@@ -804,7 +818,7 @@ export function KramaPemasihListPage() {
                               disabled={
                                 deleteBusy || reactivatingId === r.id || deleteTarget?.id === r.id
                               }
-                              onClick={() => setDeleteTarget(r)}
+                              onClick={() => void requestDelete(r)}
                             />
                           )}
                         </div>
@@ -832,7 +846,7 @@ export function KramaPemasihListPage() {
         title="Hapus krama?"
         message={
           deleteTarget
-            ? `Hapus krama ${deleteTarget.nomor_kartu} (${deleteTarget.kepala_nama})? Semua anggota keluarga dan riwayat pembayaran ikut terhapus.`
+            ? `Hapus krama ${deleteTarget.nomor_kartu} (${deleteTarget.kepala_nama})? Semua anggota keluarga ikut terhapus. Krama yang sudah memiliki riwayat pembayaran tidak dapat dihapus.`
             : ""
         }
         confirmLabel="Ya, hapus krama"
