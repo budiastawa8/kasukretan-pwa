@@ -17,6 +17,7 @@ import { DashboardSetupChecklist } from "../components/dashboard/DashboardSetupC
 import { DashboardPerhatian } from "../components/dashboard/DashboardPerhatian";
 import { DashboardKomposisiPie } from "../components/dashboard/DashboardKomposisiPie";
 import { DashboardSkeleton } from "../components/dashboard/DashboardSkeleton";
+import { getPemasihPerhatianRingkasan } from "../lib/services/krama";
 import { susunPerhatian } from "../lib/dashboard-perhatian";
 import { canAccessPath, canViewLaporan, isAdmin } from "../lib/auth-roles";
 import { JenisKramaBreakdownTable } from "../components/laporan/JenisKramaBreakdownTable";
@@ -69,6 +70,7 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [connectError, setConnectError] = useState("");
+  const [pemasihRingkasan, setPemasihRingkasan] = useState<{ tidakAktif: number; akanHabis: number } | null>(null);
   const [diperbarui, setDiperbarui] = useState<Date | null>(null);
 
   const isPhone = useIsPhoneClient();
@@ -102,6 +104,9 @@ export function DashboardPage() {
           getDesaAdatWithMedia(),
         ]);
         setData(demografi);
+        getPemasihPerhatianRingkasan()
+          .then(setPemasihRingkasan)
+          .catch(() => setPemasihRingkasan(null));
         setDesaNama(desa?.nama_desa_adat?.trim() ?? "");
         setDesaLogoUrl(desa?.logo_url?.trim() ?? "");
         setDesaOk(isDesaConfigured(desa));
@@ -132,8 +137,9 @@ export function DashboardPage() {
       susunPerhatian({
         demografi: data,
         bisaBuka: (path) => canAccessPath(peran, path),
+        pemasih: pemasihRingkasan,
       }),
-    [data, peran]
+    [data, peran, pemasihRingkasan]
   );
 
   if (connectError) {

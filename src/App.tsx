@@ -21,7 +21,7 @@ import { CekPetugasPage } from "./pages/publik/CekPetugasPage";
 import { KramaMipilListPage } from "./pages/KramaMipilListPage";
 import { KramaPemasihListPage } from "./pages/KramaPemasihListPage";
 import { StikerRumahPage } from "./pages/StikerRumahPage";
-import { PemasihPerhatianPage } from "./pages/PemasihPerhatianPage";
+import { PemasihPerhatianRedirect } from "./pages/PemasihPerhatianPage";
 import { KramaDetailPage } from "./pages/KramaDetailPage";
 import {
   KramaNewPage,
@@ -305,7 +305,7 @@ export default function App() {
               element={<LaporanPertimbanganKeringananDudukanPage />}
             />
             <Route path="/laporan/keringanan-dudukan" element={<LaporanKeringananDudukanPage />} />
-            <Route path="/krama-pemasih/perhatian" element={<PemasihPerhatianPage />} />
+            <Route path="/krama-pemasih/perhatian" element={<PemasihPerhatianRedirect />} />
             <Route path="/krama-pemasih/baru" element={<KramaPemasihNewPage />} />
             <Route path="/krama-pemasih/:jenis/baru" element={<KramaPemasihNewRoute />} />
             <Route path="/krama-pemasih/:id/edit" element={<KramaPemasihEditRoute />} />

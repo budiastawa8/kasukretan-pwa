@@ -3,33 +3,37 @@ import { useTableSort } from "../hooks/useTableSort";
 import { sortTableRows } from "../lib/table-sort";
 import { PEMASIH_PERHATIAN_SORT } from "../lib/table-sort-accessors";
 import { SortableTableHead } from "../components/ui/SortableTableHead";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { listPemasihPerhatian } from "../lib/services/krama";
-import { PEMASIH_PERINGATAN_HARI, type PemasihPerhatianFilter } from "../lib/pemasih-perhatian";
+import { type PemasihPerhatianFilter } from "../lib/pemasih-perhatian";
 import { formatTanggalLahir } from "../lib/utils";
-import { BackLink } from "../components/ui/BackLink";
 import { Card } from "../components/ui/Card";
 import {
   LIST_BODY_ROW,
   LIST_CARD,
   LIST_CARD_PHONE,
   LIST_HEAD_ROW,
-  LIST_PAGE,
   LIST_TABLE,
   LIST_TABLE_ELEMENT,
 } from "../components/ui/list-compact";
 import { cn } from "../lib/utils";
 import { useIsPhoneClient } from "../hooks/useClientFormFactor";
 
-function parseFilter(raw: string | null): PemasihPerhatianFilter | "semua" {
+export type FilterValue = PemasihPerhatianFilter | "semua";
+
+export function parseFilter(raw: string | null): FilterValue {
   if (raw === "tidak-aktif" || raw === "tidak_aktif") return "tidak_aktif";
   if (raw === "akan-habis" || raw === "akan_habis") return "akan_habis";
   return "semua";
 }
 
-export function PemasihPerhatianPage() {
-  const [searchParams] = useSearchParams();
-  const filter = parseFilter(searchParams.get("filter"));
+export function PemasihPerhatianPanel({
+  filter,
+  onFilterChange,
+}: {
+  filter: FilterValue;
+  onFilterChange: (f: FilterValue) => void;
+}) {
   const isPhone = useIsPhoneClient();
   const [items, setItems] = useState<Awaited<ReturnType<typeof listPemasihPerhatian>>>([]);
   const [loading, setLoading] = useState(true);
@@ -52,19 +56,8 @@ export function PemasihPerhatianPage() {
     [filtered, sortKey, sortDir]
   );
 
-  const title =
-    filter === "tidak_aktif"
-      ? "Pemasih tidak aktif"
-      : filter === "akan_habis"
-        ? `Pemasih akan habis (≤ ${PEMASIH_PERINGATAN_HARI} hari)`
-        : "Pemasih perlu perhatian";
-
   return (
-    <div className={LIST_PAGE}>
-      <BackLink to="/" className={cn(isPhone && "h-11 justify-center text-sm")}>
-        Kembali ke Dashboard
-      </BackLink>
-      <h2 className={cn("font-bold", isPhone ? "text-xl" : "text-2xl")}>{title}</h2>
+    <div className="space-y-3">
 
       <div
         className={cn(
@@ -72,8 +65,9 @@ export function PemasihPerhatianPage() {
           isPhone && "rounded-lg border border-copper-200 bg-copper-50/60 p-2"
         )}
       >
-        <Link
-          to="/krama-pemasih/perhatian"
+        <button
+          type="button"
+          onClick={() => onFilterChange("semua")}
           className={cn(
             filter === "semua"
               ? "font-semibold text-copper-900 underline"
@@ -82,10 +76,11 @@ export function PemasihPerhatianPage() {
           )}
         >
           Semua
-        </Link>
+        </button>
         <span className="text-muted self-center">·</span>
-        <Link
-          to="/krama-pemasih/perhatian?filter=tidak-aktif"
+        <button
+          type="button"
+          onClick={() => onFilterChange("tidak_aktif")}
           className={cn(
             filter === "tidak_aktif"
               ? "font-semibold text-copper-900 underline"
@@ -94,10 +89,11 @@ export function PemasihPerhatianPage() {
           )}
         >
           Tidak aktif
-        </Link>
+        </button>
         <span className="text-muted self-center">·</span>
-        <Link
-          to="/krama-pemasih/perhatian?filter=akan-habis"
+        <button
+          type="button"
+          onClick={() => onFilterChange("akan_habis")}
           className={cn(
             filter === "akan_habis"
               ? "font-semibold text-copper-900 underline"
@@ -106,7 +102,7 @@ export function PemasihPerhatianPage() {
           )}
         >
           Akan habis
-        </Link>
+        </button>
       </div>
 
       <Card className={cn(LIST_CARD, isPhone && LIST_CARD_PHONE, LIST_TABLE)}>
@@ -238,4 +234,10 @@ export function PemasihPerhatianPage() {
       </Card>
     </div>
   );
+}
+
+export function PemasihPerhatianRedirect() {
+  const [searchParams] = useSearchParams();
+  const f = searchParams.get("filter");
+  return <Navigate to={`/krama-pemasih?tab=perhatian${f ? `&filter=${encodeURIComponent(f)}` : ""}`} replace />;
 }

@@ -9,8 +9,10 @@ import type { LaporanEksekutifDemografi } from "./services/laporan-eksekutif";
 export function susunPerhatian(opts: {
   demografi: LaporanEksekutifDemografi | null;
   bisaBuka: (path: string) => boolean;
+  /** Ringkasan masa berlaku Pemasih; dihilangkan bila belum dimuat. */
+  pemasih?: { tidakAktif: number; akanHabis: number } | null;
 }): PerhatianItem[] {
-  const { demografi, bisaBuka } = opts;
+  const { demografi, bisaBuka, pemasih } = opts;
   if (!demografi) return [];
 
   const items: PerhatianItem[] = [];
@@ -31,5 +33,19 @@ export function susunPerhatian(opts: {
   kosong(demografi.per_jenis.mipil, "Krama Mipil", "/krama-mipil");
   kosong(demografi.per_jenis.krama_tamiu, "Krama Tamiu", "/krama-pemasih");
   kosong(demografi.per_jenis.tamiu, "Tamiu", "/krama-pemasih");
+  if (pemasih) {
+    const bisa = bisaBuka("/krama-pemasih");
+    const tambah = (n: number, teks: string, filter: string) => {
+      if (n > 0) {
+        items.push({
+          id: `pemasih-${filter}`,
+          teks: `${n} Pemasih ${teks}`,
+          href: bisa ? `/krama-pemasih?tab=perhatian&filter=${filter}` : undefined,
+        });
+      }
+    };
+    tambah(pemasih.tidakAktif, "tidak aktif, perlu diperpanjang", "tidak-aktif");
+    tambah(pemasih.akanHabis, "akan habis masa berlakunya", "akan-habis");
+  }
   return items;
 }

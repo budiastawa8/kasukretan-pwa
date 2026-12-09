@@ -36,4 +36,17 @@ describe("susunPerhatian", () => {
     expect(r).toHaveLength(1);
     expect(r[0].href).toBeUndefined();
   });
+
+  it("memuat Pemasih tidak aktif dan akan habis, tertaut ke tab Perlu Perhatian", () => {
+    const r = susunPerhatian({
+      demografi: demografi(),
+      bisaBuka: () => true,
+      pemasih: { tidakAktif: 3, akanHabis: 2 },
+    });
+    expect(r.map((x) => x.href)).toEqual([
+      "/krama-pemasih?tab=perhatian&filter=tidak-aktif",
+      "/krama-pemasih?tab=perhatian&filter=akan-habis",
+    ]);
+    expect(susunPerhatian({ demografi: demografi(), bisaBuka: () => true, pemasih: { tidakAktif: 0, akanHabis: 0 } })).toEqual([]);
+  });
 });
