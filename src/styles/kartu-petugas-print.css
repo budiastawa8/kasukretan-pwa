@@ -93,13 +93,13 @@
   justify-content: flex-start;
   flex: 1;
   min-height: 0;
-  margin-top: calc(18mm - 7pt);
+  margin-top: calc(17.8mm - 7pt);
   gap: 1.6mm;
 }
 
 .kartu-petugas-photo {
-  width: 22mm;
-  height: 22mm;
+  width: 25mm;
+  height: 25mm;
   flex-shrink: 0;
   border: 0.4mm solid var(--kp-gold);
   border-radius: 1mm;
@@ -213,12 +213,12 @@
   align-items: center;
   justify-content: center;
   /* Sedikit ke atas agar tidak menabrak teks "Scan QR Code" */
-  margin-top: -10mm;
+  margin-top: -10.5mm;
 }
 
 .kartu-petugas-qr-frame {
-  width: 18mm;
-  height: 18mm;
+  width: 21mm;
+  height: 21mm;
   padding: 1mm;
   box-sizing: border-box;
   background: #fff;

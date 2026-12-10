@@ -373,6 +373,17 @@ export function TimKasukretanMasterTab({
 
       <Card title="Daftar Tim Kasukretan" compact className={cn(cardClass, MASTER_TABLE)}>
         {rows.length > 0 && (
+          <div className="mb-2 flex justify-end">
+            <Link
+              to="/master/tim-kasukretan/cetak-massal"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-copper-300 bg-white px-3 text-sm font-medium text-copper-800 hover:bg-copper-50"
+            >
+              <IdCard size={16} aria-hidden />
+              Cetak massal kartu
+            </Link>
+          </div>
+        )}
+        {rows.length > 0 && (
           <div className="mb-2 relative">
             <Search
               size={14}

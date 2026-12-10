@@ -69,6 +69,7 @@ import { LaporanRekapKramaPage } from "./pages/laporan/LaporanRekapKramaPage";
 import { LaporanPdfPreviewPage } from "./pages/laporan/LaporanPdfPreviewPage";
 import { PipilPrintPage } from "./pages/PipilPrintPage";
 import { KartuKramaPrintPage } from "./pages/KartuKramaPrintPage";
+import { KartuPetugasMassalPage } from "./pages/KartuPetugasMassalPage";
 import { KartuPetugasPrintPage } from "./pages/KartuPetugasPrintPage";
 import { KartuKramaTamiuPrintPage } from "./pages/KartuKramaTamiuPrintPage";
 import { KartuTamiuPrintPage } from "./pages/KartuTamiuPrintPage";
@@ -158,6 +159,14 @@ export default function App() {
             element={
               <Protected>
                 <KartuKramaPrintPage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/master/tim-kasukretan/cetak-massal"
+            element={
+              <Protected>
+                <KartuPetugasMassalPage />
               </Protected>
             }
           />

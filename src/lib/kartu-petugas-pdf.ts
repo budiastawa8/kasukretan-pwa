@@ -189,12 +189,16 @@ async function embedDataUrlImage(
   }
 }
 
-function petugasSlotOrigin(): { front: { x: number; y: number }; back: { x: number; y: number } } {
+/** Cetak massal: 3 pasang (depan|belakang) per halaman A4, ditumpuk ke bawah. */
+const MASSAL_ROWS_PER_PAGE = 3;
+const MASSAL_ROW_GAP_MM = 6;
+
+function petugasSlotOrigin(row = 0): { front: { x: number; y: number }; back: { x: number; y: number } } {
   const ml = PETUGAS_CARD.marginLeftMm * MM;
   const mt = PETUGAS_CARD.marginTopMm * MM;
   const pageH = PETUGAS_CARD.pageHmm * MM;
   const gap = PETUGAS_CARD.pairGapMm * MM;
-  const y = pageH - mt - CARD_H;
+  const y = pageH - mt - CARD_H - row * (CARD_H + MASSAL_ROW_GAP_MM * MM);
   return {
     front: { x: ml, y },
     back: { x: ml + CARD_W + gap, y },
@@ -263,9 +267,9 @@ function drawFront(
     maxWidth: CARD_W - kopLeft - 3.4 * MM,
   });
 
-  const photoSize = 21 * MM;
+  const photoSize = 24 * MM;
   const photoX = ox + (CARD_W - photoSize) / 2;
-  const photoY = oy + CARD_H * 0.42 + 7;
+  const photoY = oy + CARD_H * 0.42 + 7 - 2.8 * MM;
   page.drawRectangle({
     x: photoX,
     y: photoY,
@@ -298,6 +302,14 @@ function drawFront(
     GOLD_BRIGHT
   );
   let ty = jabatanY;
+  // Garis emas pemisah jabatan dan data anggota.
+  const garisY = jabatanY - 6.5;
+  page.drawLine({
+    start: { x: ox + (CARD_W - 26 * MM) / 2, y: garisY },
+    end: { x: ox + (CARD_W + 26 * MM) / 2, y: garisY },
+    thickness: 0.6,
+    color: GOLD,
+  });
 
   const nomor = formatNomorPengenalDisplay(tim.nomor_pengenal);
   const fields: [string, string][] = [
@@ -349,9 +361,9 @@ function drawBack(
     });
   }
 
-  const qrSize = 17 * MM;
+  const qrSize = 19.5 * MM;
   const qrX = ox + (CARD_W - qrSize) / 2;
-  const qrY = oy + CARD_H * 0.42;
+  const qrY = oy + CARD_H * 0.42 - 1 * MM;
   page.drawRectangle({
     x: qrX - 0.9 * MM,
     y: qrY - 0.9 * MM,
@@ -394,6 +406,47 @@ export async function generateKartuPetugasPdf(
   drawFront(page, front.x, front.y, tim, desa, font, fontBold, bgDepan, logo, foto);
   drawBack(page, back.x, back.y, bgBelakang, logo, qrImg);
   return pdf.save({ useObjectStreams: false });
+}
+
+/** Banyak kartu petugas sekaligus (mis. satu banjar): 3 pasang depan|belakang per halaman A4. */
+export async function generateKartuPetugasMassalPdf(
+  daftar: TimKasukretan[],
+  desa: DesaAdat | null
+): Promise<Uint8Array> {
+  if (!daftar.length) throw new Error("Tidak ada anggota tim untuk dicetak");
+  const pdf = await PDFDocument.create();
+  const [font, fontBold, bgCache] = await Promise.all([
+    pdf.embedFont(StandardFonts.Helvetica),
+    pdf.embedFont(StandardFonts.HelveticaBold),
+    loadBgJpegCache(),
+  ]);
+  const [bgDepan, bgBelakang, logo] = await Promise.all([
+    embedRasterBytes(pdf, bgCache.depanJpeg),
+    embedRasterBytes(pdf, bgCache.belakangJpeg),
+    embedDataUrlImage(pdf, desa?.logo_url, PDF_LOGO_PX),
+  ]);
+
+  let page: PDFPage | null = null;
+  for (let i = 0; i < daftar.length; i++) {
+    const tim = daftar[i]!;
+    const row = i % MASSAL_ROWS_PER_PAGE;
+    if (row === 0) page = pdf.addPage([PETUGAS_CARD.pageWmm * MM, PETUGAS_CARD.pageHmm * MM]);
+    const nomor = tim.nomor_pengenal?.trim() || "";
+    const [foto, qrBytes] = await Promise.all([
+      embedDataUrlImage(pdf, tim.foto_url, PDF_PHOTO_PX),
+      nomor ? generatePetugasKartuQrPngBytes(nomor, PDF_QR_PX) : Promise.resolve(null),
+    ]);
+    const qrImg = qrBytes ? await pdf.embedPng(qrBytes) : null;
+    const { front, back } = petugasSlotOrigin(row);
+    drawFront(page!, front.x, front.y, tim, desa, font, fontBold, bgDepan, logo, foto);
+    drawBack(page!, back.x, back.y, bgBelakang, logo, qrImg);
+  }
+  return pdf.save({ useObjectStreams: false });
+}
+
+export function kartuPetugasMassalFilename(banjarNama?: string | null): string {
+  const b = (banjarNama ?? "").trim().replace(/[^\w.-]+/g, "_").slice(0, 40);
+  return `Kartu_Petugas_${b || "Semua_Banjar"}.pdf`;
 }
 
 export function kartuPetugasPdfFilename(tim: TimKasukretan): string {
