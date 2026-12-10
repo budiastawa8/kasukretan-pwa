@@ -250,7 +250,7 @@ function drawFront(
   if (logo) {
     page.drawImage(logo, {
       x: ox + logoLeft,
-      y: oy + CARD_H - 2.8 * MM - logoSize,
+      y: oy + CARD_H - 3.3 * MM - logoSize,
       width: logoSize,
       height: logoSize,
     });
@@ -266,7 +266,7 @@ function drawFront(
   }
   page.drawText(desaNama, {
     x: ox + kopLeft,
-    y: oy + CARD_H - 17.2 * MM,
+    y: oy + CARD_H - 16.4 * MM,
     size: desaSize,
     font: fontBold,
     color: WHITE,

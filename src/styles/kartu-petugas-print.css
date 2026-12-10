@@ -49,7 +49,7 @@
 /* Logo desa di kiri atas — sedikit lebih besar & digeser ke kanan */
 .kartu-petugas-logo-slot {
   position: absolute;
-  top: 2.8mm;
+  top: 3.3mm;
   left: 5.5mm;
   width: 13.5mm;
   height: 13.5mm;
@@ -72,7 +72,7 @@
 /* Nama desa rata kiri dengan blok kop (TIM / KASUKRETAN / …) */
 .kartu-petugas-desa-overlay {
   position: absolute;
-  top: 16.5mm;
+  top: 15.7mm;
   left: calc(20mm + 3pt);
   right: 3.4mm;
   text-align: left;
