@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { UpdatePrompt } from "./components/pwa/UpdatePrompt";
 import { AppDialogHost } from "./components/ui/AppDialogHost";
+import { AsistenWidget } from "./components/AsistenWidget";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PortalAuthProvider } from "./context/PortalAuthContext";
 import { canAccessPath, defaultHomePath } from "./lib/auth-roles";
@@ -109,6 +110,7 @@ export default function App() {
       <BrowserRouter>
         <UpdatePrompt />
         <AppDialogHost />
+        <AsistenWidget />
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/cek-tunggakan-paturunan" element={<CekTunggakanPaturunanPage />} />
