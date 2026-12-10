@@ -267,14 +267,16 @@ function drawFront(
     maxWidth: CARD_W - kopLeft - 3.4 * MM,
   });
 
-  const photoSize = 24 * MM;
-  const photoX = ox + (CARD_W - photoSize) / 2;
+  // Rasio 20:24 sama dengan foto hasil normalizeFotoUntukKartu (tidak gepeng).
+  const photoH = 24 * MM;
+  const photoW = (photoH * 20) / 24;
+  const photoX = ox + (CARD_W - photoW) / 2;
   const photoY = oy + CARD_H * 0.42 + 7 - 2.8 * MM;
   page.drawRectangle({
     x: photoX,
     y: photoY,
-    width: photoSize,
-    height: photoSize,
+    width: photoW,
+    height: photoH,
     color: MAROON_DEEP,
     borderColor: GOLD,
     borderWidth: 0.8,
@@ -284,8 +286,8 @@ function drawFront(
     page.drawImage(foto, {
       x: photoX + inset,
       y: photoY + inset,
-      width: photoSize - inset * 2,
-      height: photoSize - inset * 2,
+      width: photoW - inset * 2,
+      height: photoH - inset * 2,
     });
   }
 

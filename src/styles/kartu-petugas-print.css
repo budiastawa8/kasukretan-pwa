@@ -98,8 +98,8 @@
 }
 
 .kartu-petugas-photo {
-  width: 25mm;
-  height: 25mm;
+  width: 20.83mm;
+  height: 25mm; /* rasio 20:24 */
   flex-shrink: 0;
   border: 0.4mm solid var(--kp-gold);
   border-radius: 1mm;
