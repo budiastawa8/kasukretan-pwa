@@ -355,7 +355,7 @@ function drawBack(
   if (logo) {
     page.drawImage(logo, {
       x: ox + (CARD_W - logoSize) / 2,
-      y: oy + CARD_H - 2.6 * MM - logoSize,
+      y: oy + CARD_H - 4.1 * MM - logoSize,
       width: logoSize,
       height: logoSize,
     });
@@ -363,7 +363,7 @@ function drawBack(
 
   const qrSize = 19.5 * MM;
   const qrX = ox + (CARD_W - qrSize) / 2;
-  const qrY = oy + CARD_H * 0.42 - 1 * MM;
+  const qrY = oy + CARD_H * 0.42 - 3 * MM;
   page.drawRectangle({
     x: qrX - 0.9 * MM,
     y: qrY - 0.9 * MM,
