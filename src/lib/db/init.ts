@@ -9,7 +9,9 @@ import { runMasterDataMigrations } from "./migrations";
  * Migrasi bernomor server/migrations.ts dijalankan server setelah restore selesai.
  */
 export async function applySchemaMigrations(db: Database): Promise<void> {
+  // Komentar blok /* … */ di schema.sql memuat ";" — wajib dibuang sebelum split (sama dengan db-tools).
   const parts = schemaSql
+    .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/--[^\n]*/g, "")
     .split(";")
     .map((s) => s.trim())
