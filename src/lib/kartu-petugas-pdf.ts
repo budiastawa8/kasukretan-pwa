@@ -256,7 +256,7 @@ function drawFront(
     });
   }
 
-  const desaSize = 5.4;
+  const desaSize = 6.6;
   const kopLeft = 20 * MM + 3;
   page.drawText(desaNama, {
     x: ox + kopLeft,
