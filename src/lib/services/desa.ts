@@ -269,6 +269,8 @@ export type ProfilDesaAdatInput = PrajuruDesaAdatInput & {
    * Off → link lama menampilkan pesan ditutup; API publik menolak.
    */
   cek_tunggakan_paturunan_publik?: boolean;
+  /** Pengumuman & Berita di portal krama. Tidak diisi → nilai tersimpan dipertahankan. */
+  portal_pengumuman_aktif?: boolean;
 };
 
 function parseOptionalInt(value: unknown): number | null {
@@ -327,6 +329,10 @@ export async function updateProfilDesaAdat(data: ProfilDesaAdatInput): Promise<D
   const timBantuanAktif = !!data.tim_bantuan_aktif;
   const timBantuanDimatikan = !!Number(existing.tim_bantuan_aktif) && !timBantuanAktif;
   const cekTunggakanPublikAktif = !!data.cek_tunggakan_paturunan_publik;
+  const pengumumanAktif =
+    data.portal_pengumuman_aktif === undefined
+      ? Number(existing.portal_pengumuman_aktif) === 1
+      : !!data.portal_pengumuman_aktif;
 
   const db = await getDb();
   const baluDapukanLama = existing.jenis_balu_dapukan_mipil_id?.trim() || null;
@@ -355,6 +361,7 @@ export async function updateProfilDesaAdat(data: ProfilDesaAdatInput): Promise<D
       patengen_nama = ?, patengen_jabatan = ?,
       tim_bantuan_aktif = ?,
       cek_tunggakan_paturunan_publik = ?,
+      portal_pengumuman_aktif = ?,
       updated_at = datetime('now')
     WHERE id = ?`,
     [
@@ -389,6 +396,7 @@ export async function updateProfilDesaAdat(data: ProfilDesaAdatInput): Promise<D
       trimOrNull(data.patengen_jabatan),
       timBantuanAktif ? 1 : 0,
       cekTunggakanPublikAktif ? 1 : 0,
+      pengumumanAktif ? 1 : 0,
       existing.id,
     ]
   );

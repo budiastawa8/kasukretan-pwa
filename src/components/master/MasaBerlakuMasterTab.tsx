@@ -348,15 +348,14 @@ function IlikitaKebijakanCard({
   onSaved: (msg: string) => void;
   onError: (msg: string) => void;
 }) {
-  const [saving, setSaving] = useState<"enforce" | "charge" | "portal" | "pengumuman" | null>(null);
+  const [saving, setSaving] = useState<"enforce" | "charge" | "portal" | null>(null);
 
   async function save(
-    field: "enforce" | "charge" | "portal" | "pengumuman",
+    field: "enforce" | "charge" | "portal",
     patch: {
       enforceMasaBerlakuPipil?: boolean;
       chargeBiayaAdminPemasih?: boolean;
       portalUnduhSalinan?: boolean;
-      portalPengumumanAktif?: boolean;
     }
   ) {
     setSaving(field);
@@ -374,7 +373,6 @@ function IlikitaKebijakanCard({
   const enforceOn = desa?.enforce_masa_berlaku_pipil !== 0;
   const chargeOn = desa?.charge_biaya_admin_pemasih === 1;
   const portalUnduhOn = desa?.portal_unduh_salinan !== 0;
-  const pengumumanOn = desa?.portal_pengumuman_aktif === 1;
   const isPhone = useIsPhoneClient();
 
   return (
@@ -444,27 +442,6 @@ function IlikitaKebijakanCard({
               <span className="block text-xs text-muted mt-0.5 leading-snug">
                 Jika nonaktif, krama hanya dapat melihat tampilan data Pipil/Ilikita dan kartu di
                 portal; cetak atau unduh melalui kantor desa adat.
-              </span>
-            </span>
-          </label>
-        </li>
-        <li>
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              disabled={!canEdit || saving === "pengumuman"}
-              checked={pengumumanOn}
-              onChange={(e) => void save("pengumuman", { portalPengumumanAktif: e.target.checked })}
-            />
-            <span>
-              <span className="font-medium text-copper-950">
-                Aktifkan Pengumuman &amp; Berita di Portal Krama
-              </span>
-              <span className="block text-xs text-muted mt-0.5 leading-snug">
-                Jika aktif, menu Pengumuman muncul untuk admin/operator dan krama melihat
-                pengumuman di Beranda portal. Jika nonaktif, pengumuman tersimpan tetapi tidak
-                ditampilkan.
               </span>
             </span>
           </label>

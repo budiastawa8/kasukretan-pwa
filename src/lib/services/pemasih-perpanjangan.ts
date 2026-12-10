@@ -65,7 +65,6 @@ export async function updateDesaIlikitaKebijakan(input: {
   enforceMasaBerlakuPipil?: boolean;
   chargeBiayaAdminPemasih?: boolean;
   portalUnduhSalinan?: boolean;
-  portalPengumumanAktif?: boolean;
 }): Promise<DesaAdat> {
   const desa = await getDesaAdat();
   if (!desa) throw new Error("Data desa adat belum ada.");
@@ -105,10 +104,6 @@ export async function updateDesaIlikitaKebijakan(input: {
   if (input.portalUnduhSalinan !== undefined) {
     sets.push("portal_unduh_salinan = ?");
     params.push(input.portalUnduhSalinan ? 1 : 0);
-  }
-  if (input.portalPengumumanAktif !== undefined) {
-    sets.push("portal_pengumuman_aktif = ?");
-    params.push(input.portalPengumumanAktif ? 1 : 0);
   }
   if (!sets.length) return desa;
 

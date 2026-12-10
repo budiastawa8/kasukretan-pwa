@@ -51,6 +51,7 @@ type ProfilForm = {
   yowana_umur_max: string;
   tim_bantuan_aktif: boolean;
   cek_tunggakan_paturunan_publik: boolean;
+  portal_pengumuman_aktif: boolean;
   bandesa_nama: string;
   bandesa_jabatan: string;
   bandesa_nik: string;
@@ -85,6 +86,7 @@ const emptyForm = (): ProfilForm => ({
   yowana_umur_max: "",
   tim_bantuan_aktif: false,
   cek_tunggakan_paturunan_publik: false,
+  portal_pengumuman_aktif: false,
   bandesa_nama: "",
   bandesa_jabatan: "",
   bandesa_nik: "",
@@ -133,6 +135,7 @@ function formFromDesa(d: DesaAdat | null): ProfilForm {
         : "",
     tim_bantuan_aktif: !!Number(d.tim_bantuan_aktif),
     cek_tunggakan_paturunan_publik: !!Number(d.cek_tunggakan_paturunan_publik),
+    portal_pengumuman_aktif: !!Number(d.portal_pengumuman_aktif),
     bandesa_nama: d.bandesa_nama ?? "",
     bandesa_jabatan: d.bandesa_jabatan ?? "",
     bandesa_nik: d.bandesa_nik ?? "",
@@ -411,6 +414,7 @@ export function ProfilDesaAdatTab({
         yowana_umur_max: yowanaMax ? parseInt(yowanaMax, 10) : null,
         tim_bantuan_aktif: form.tim_bantuan_aktif,
         cek_tunggakan_paturunan_publik: form.cek_tunggakan_paturunan_publik,
+        portal_pengumuman_aktif: form.portal_pengumuman_aktif,
         bandesa_nama: form.bandesa_nama,
         bandesa_jabatan: form.bandesa_jabatan,
         bandesa_nik: form.bandesa_nik.replace(/\D/g, "").slice(0, 16),
@@ -672,6 +676,28 @@ export function ProfilDesaAdatTab({
                   Menonaktifkan akan mematikan login semua akun yang terhubung ke Tim Bantuan.
                 </span>
               )}
+            </span>
+          </label>
+        </ProfilSection>
+
+        <ProfilSection
+          title="Pengumuman & Berita Portal Krama"
+          description="Opsional. Pengumuman desa tampil di Beranda Portal Krama."
+        >
+          <label className="flex items-start gap-2 text-sm text-copper-900">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={form.portal_pengumuman_aktif}
+              onChange={(e) => setField("portal_pengumuman_aktif", e.target.checked)}
+              disabled={fieldDisabled}
+            />
+            <span>
+              <strong>Aktifkan Pengumuman &amp; Berita di Portal Krama</strong>
+              <span className="block text-[11px] text-copper-600">
+                Menu Pengumuman muncul untuk admin/operator. Jika dinonaktifkan, pengumuman tetap
+                tersimpan tetapi tidak ditampilkan.
+              </span>
             </span>
           </label>
         </ProfilSection>

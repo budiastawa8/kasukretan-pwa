@@ -178,7 +178,7 @@ export function PengumumanPage() {
       {aktifDesa === false && (
         <Card className="text-sm">
           Fitur belum diaktifkan untuk desa ini. Administrator dapat mencentangnya di{" "}
-          <strong>Master → Masa Berlaku → Kebijakan Ilikita</strong>. Pengumuman yang sudah ada
+          <strong>Master Data → Profil Desa</strong>. Pengumuman yang sudah ada
           tidak tampil di portal selama fitur nonaktif.
         </Card>
       )}
