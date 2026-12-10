@@ -260,7 +260,7 @@ function drawFront(
   const kopLeft = 20 * MM + 3;
   page.drawText(desaNama, {
     x: ox + kopLeft,
-    y: oy + CARD_H - 16.2 * MM,
+    y: oy + CARD_H - 18.2 * MM,
     size: desaSize,
     font: fontBold,
     color: WHITE,
