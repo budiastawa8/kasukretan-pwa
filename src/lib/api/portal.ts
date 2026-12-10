@@ -84,6 +84,18 @@ export type PortalProfil = {
   klasifikasi_nama: string;
   banjar_nama: string;
   jenis_nama: string | null;
+  pengumuman_aktif: boolean;
+};
+
+export type PortalPengumuman = {
+  id: string;
+  judul: string;
+  isi: string;
+  disematkan: boolean;
+  tanggal_terbit: string;
+  tautan: string | null;
+  label_tautan: string | null;
+  ada_foto: boolean;
 };
 
 export type PortalPaturunanData = {
@@ -192,6 +204,18 @@ export type PortalKartuData = {
 
 export async function fetchPortalProfil(): Promise<PortalProfil> {
   const res = await portalAuthFetch<{ ok: boolean; data: PortalProfil }>("/portal/me");
+  return res.data;
+}
+
+export async function fetchPortalPengumuman(): Promise<PortalPengumuman[]> {
+  const res = await portalAuthFetch<{ ok: boolean; data: PortalPengumuman[] }>("/portal/pengumuman");
+  return res.data;
+}
+
+export async function fetchPortalPengumumanFoto(id: string): Promise<string> {
+  const res = await portalAuthFetch<{ ok: boolean; data: string }>(
+    `/portal/pengumuman/${encodeURIComponent(id)}/foto`
+  );
   return res.data;
 }
 

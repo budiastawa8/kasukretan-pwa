@@ -71,6 +71,9 @@ const KEUANGAN_TABLES = new Set([
   "pembayaran_hapus_log",
 ]);
 
+/** Pengumuman portal krama — ditulis admin & operator (saklar per desa di `desa_adat`). */
+const PENGUMUMAN_TABLES = new Set(["pengumuman"]);
+
 /** Penanda internal aplikasi (status migrasi/sinkron) — boleh ditulis peran apa pun yang bisa menulis. */
 const SHARED_TABLES = new Set(["app_sync_meta", "ringkasan_cache"]);
 
@@ -177,6 +180,8 @@ function canWrite(role: Role, verb: WriteVerb, table: string, stripped: string):
     return true;
   }
   if (role === "petugas") return false;
+
+  if (PENGUMUMAN_TABLES.has(table)) return role === "operator";
 
   if (KRAMA_TABLES.has(table)) {
     // Hapus krama/penduduk hanya admin & operator (canDeleteKrama).

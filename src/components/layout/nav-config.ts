@@ -12,6 +12,7 @@ import {
   Database,
   ScanLine,
   ClipboardList,
+  Megaphone,
 } from "lucide-react";
 import { canAccessPath, normalizeStaffRole, type StaffRole } from "../../lib/auth-roles";
 
@@ -20,7 +21,12 @@ export type NavItem = {
   icon: ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
   label: string;
   end?: boolean;
+  /** Item hanya tampil bila saklar fitur desa aktif (lihat `NavFitur`). */
+  fitur?: "pengumuman";
 };
+
+/** Saklar fitur desa yang memengaruhi menu. */
+export type NavFitur = { pengumumanAktif?: boolean };
 
 export type NavGroup = {
   id: string;
@@ -57,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/keuangan", icon: Wallet, label: "Keuangan" },
       { to: "/lembaga-badan", icon: Building2, label: "Lembaga" },
+      { to: "/pengumuman", icon: Megaphone, label: "Pengumuman", fitur: "pengumuman" },
       { to: "/laporan", icon: BarChart3, label: "Laporan" },
     ],
   },
@@ -99,10 +106,13 @@ export function phoneDockItems(peran: string | undefined): NavItem[] {
     .map((i) => (PHONE_DOCK_LABEL[i.to] ? { ...i, label: PHONE_DOCK_LABEL[i.to] } : i));
 }
 
-export function navGroupsForPeran(peran: string | undefined): NavGroup[] {
+export function navGroupsForPeran(peran: string | undefined, fitur: NavFitur = {}): NavGroup[] {
   return NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => canAccessPath(peran, item.to)),
+    items: g.items.filter(
+      (item) =>
+        canAccessPath(peran, item.to) && (item.fitur !== "pengumuman" || !!fitur.pengumumanAktif)
+    ),
   })).filter((g) => g.items.length > 0);
 }
 

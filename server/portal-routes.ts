@@ -76,7 +76,53 @@ async function loadPortalProfil(kramaId: string) {
     klasifikasi_nama: String(row.klasifikasi_nama),
     banjar_nama: String(row.banjar_nama ?? ""),
     jenis_nama: row.jenis_nama != null ? String(row.jenis_nama) : null,
+    pengumuman_aktif: await pengumumanAktif(),
   };
+}
+
+/** Saklar desa: Pengumuman & Berita di portal (default mati). */
+async function pengumumanAktif(): Promise<boolean> {
+  const rows = await dbSelect(
+    `SELECT COALESCE(portal_pengumuman_aktif, 0) AS aktif FROM desa_adat LIMIT 1`
+  );
+  return Number(rows[0]?.aktif) === 1;
+}
+
+/** Syarat tayang: aktif, sudah terbit, belum berakhir. */
+const PENGUMUMAN_TAYANG_SQL = `aktif = 1 AND tanggal_terbit <= date('now', '+8 hours')
+  AND (tanggal_berakhir IS NULL OR tanggal_berakhir >= date('now', '+8 hours'))`;
+
+async function loadPortalPengumuman() {
+  if (!(await pengumumanAktif())) return [];
+  const rows = await dbSelect(
+    `SELECT id, judul, isi, disematkan, tanggal_terbit, tautan, label_tautan,
+            CASE WHEN foto_url IS NOT NULL AND foto_url <> '' THEN 1 ELSE 0 END AS ada_foto
+     FROM pengumuman
+     WHERE ${PENGUMUMAN_TAYANG_SQL}
+     ORDER BY disematkan DESC, tanggal_terbit DESC, created_at DESC
+     LIMIT 20`
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    judul: String(r.judul),
+    isi: String(r.isi),
+    disematkan: Number(r.disematkan) === 1,
+    tanggal_terbit: String(r.tanggal_terbit),
+    tautan: r.tautan != null && /^https:\/\//i.test(String(r.tautan)) ? String(r.tautan) : null,
+    label_tautan: r.label_tautan != null ? String(r.label_tautan) : null,
+    ada_foto: Number(r.ada_foto) === 1,
+  }));
+}
+
+async function loadPortalPengumumanFoto(id: string): Promise<string> {
+  if (!(await pengumumanAktif())) throw new HttpError(404, "Pengumuman tidak ditemukan");
+  const rows = await dbSelect(
+    `SELECT foto_url FROM pengumuman WHERE id = ? AND ${PENGUMUMAN_TAYANG_SQL}`,
+    [id]
+  );
+  const foto = rows[0]?.foto_url;
+  if (!foto) throw new HttpError(404, "Foto tidak ditemukan");
+  return String(foto);
 }
 
 async function loadPortalPaturunan(kramaId: string) {
@@ -475,6 +521,15 @@ export async function handlePortalAuthedRoute(
 
   if (path === "portal/me" && method === "GET") {
     send(200, { ok: true, data: await loadPortalProfil(user.kramaId) });
+    return true;
+  }
+  if (path === "portal/pengumuman" && method === "GET") {
+    send(200, { ok: true, data: await loadPortalPengumuman() });
+    return true;
+  }
+  const fotoMatch = /^portal\/pengumuman\/([\w-]+)\/foto$/.exec(path);
+  if (fotoMatch && method === "GET") {
+    send(200, { ok: true, data: await loadPortalPengumumanFoto(fotoMatch[1]) });
     return true;
   }
   if (path === "portal/paturunan" && method === "GET") {

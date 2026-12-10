@@ -25,12 +25,17 @@ import { cn } from "../../lib/utils";
 
 function SidebarNav({
   peran,
+  pengumumanAktif,
   onNavigate,
 }: {
   peran: string | undefined;
+  pengumumanAktif: boolean;
   onNavigate?: () => void;
 }) {
-  const groups = useMemo(() => navGroupsForPeran(peran), [peran]);
+  const groups = useMemo(
+    () => navGroupsForPeran(peran, { pengumumanAktif }),
+    [peran, pengumumanAktif]
+  );
 
   return (
     <nav className="flex-1 space-y-3 overflow-y-auto p-2.5">
@@ -64,6 +69,7 @@ function SidebarChrome({
   onLogout,
   onNavigate,
   peran,
+  pengumumanAktif,
 }: {
   namaDesaAdat: string;
   userLabel: string;
@@ -71,6 +77,7 @@ function SidebarChrome({
   onLogout: () => void;
   onNavigate?: () => void;
   peran: string | undefined;
+  pengumumanAktif: boolean;
 }) {
   return (
     <>
@@ -83,7 +90,7 @@ function SidebarChrome({
           {namaDesaAdat || <span className="italic text-copper-500">belum diatur</span>}
         </p>
       </div>
-      <SidebarNav peran={peran} onNavigate={onNavigate} />
+      <SidebarNav peran={peran} pengumumanAktif={pengumumanAktif} onNavigate={onNavigate} />
       <div className="shrink-0 border-t border-copper-800/60 p-3">
         <p className="truncate text-sm text-copper-300">{userLabel}</p>
         <p className="text-xs text-copper-500">{peranLabel}</p>
@@ -163,6 +170,7 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const isPhone = useIsPhoneClient();
   const [namaDesaAdat, setNamaDesaAdat] = useState("");
+  const [pengumumanAktif, setPengumumanAktif] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const { pathname, search } = useLocation();
@@ -174,7 +182,10 @@ export function AppShell() {
 
   useEffect(() => {
     const load = () => {
-      void getDesaAdat().then((d) => setNamaDesaAdat(d?.nama_desa_adat?.trim() ?? ""));
+      void getDesaAdat().then((d) => {
+        setNamaDesaAdat(d?.nama_desa_adat?.trim() ?? "");
+        setPengumumanAktif(Number(d?.portal_pengumuman_aktif) === 1);
+      });
     };
     load();
     window.addEventListener(DESA_ADAT_UPDATED_EVENT, load);
@@ -239,6 +250,7 @@ export function AppShell() {
           peranLabel={peranLabel}
           onLogout={logout}
           peran={user?.peran}
+          pengumumanAktif={pengumumanAktif}
         />
       </aside>
 
@@ -283,6 +295,7 @@ export function AppShell() {
             onLogout={logout}
             onNavigate={() => setMobileOpen(false)}
             peran={user?.peran}
+            pengumumanAktif={pengumumanAktif}
           />
         </aside>
       </div>

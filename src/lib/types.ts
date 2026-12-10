@@ -71,6 +71,8 @@ export interface DesaAdat {
   charge_biaya_admin_pemasih?: number | null;
   /** 0 = krama tidak boleh mengunduh salinan digital dari portal (default 1) */
   portal_unduh_salinan?: number | null;
+  /** 1 = Pengumuman & Berita aktif di portal krama (default 0) */
+  portal_pengumuman_aktif?: number | null;
   /** 1 = desa memakai Tim Bantuan (pengumpulan Dudukan terbatas) */
   tim_bantuan_aktif?: number | null;
   /** 1 = halaman publik cek tunggakan Paturunan (tanpa login) aktif */

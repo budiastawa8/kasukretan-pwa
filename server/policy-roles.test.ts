@@ -33,6 +33,23 @@ describe("authorizeSql — tulis data krama", () => {
   });
 });
 
+describe("authorizeSql — pengumuman portal", () => {
+  it("admin dan operator boleh menulis pengumuman, peran lain tidak", () => {
+    const sql = [
+      "INSERT INTO pengumuman (id, judul) VALUES (?, ?)",
+      "UPDATE pengumuman SET judul = ? WHERE id = ?",
+      "DELETE FROM pengumuman WHERE id = ?",
+    ];
+    for (const s of sql) {
+      expect(allowed("admin", s)).toBe(true);
+      expect(allowed("operator", s)).toBe(true);
+      expect(allowed("keuangan", s)).toBe(false);
+      expect(allowed("prajuru", s)).toBe(false);
+      expect(allowed("petugas", s)).toBe(false);
+    }
+  });
+});
+
 describe("authorizeSql — keuangan dan tabel master", () => {
   it("keuangan boleh menulis transaksi, operator tidak", () => {
     expect(allowed("keuangan", "INSERT INTO transaksi_pengeluaran (id) VALUES (?)")).toBe(true);

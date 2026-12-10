@@ -1,18 +1,81 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CreditCard, HandCoins, KeyRound, Wallet } from "lucide-react";
-import { fetchPortalProfil, type PortalProfil } from "../../lib/api/portal";
+import { AlertTriangle, CreditCard, HandCoins, KeyRound, Megaphone, Pin, Wallet } from "lucide-react";
+import {
+  fetchPortalPengumuman,
+  fetchPortalPengumumanFoto,
+  fetchPortalProfil,
+  type PortalPengumuman,
+  type PortalProfil,
+} from "../../lib/api/portal";
 import { usePortalAuth } from "../../context/PortalAuthContext";
 import { Card } from "../../components/ui/Card";
+import { formatTanggalLahir } from "../../lib/utils";
+
+function PengumumanItem({ p }: { p: PortalPengumuman }) {
+  const [buka, setBuka] = useState(false);
+  const [foto, setFoto] = useState<string | null>(null);
+  const panjang = p.isi.length > 140 || p.isi.includes("\n");
+
+  useEffect(() => {
+    if (!buka || !p.ada_foto || foto) return;
+    fetchPortalPengumumanFoto(p.id)
+      .then(setFoto)
+      .catch(() => undefined);
+  }, [buka, p.ada_foto, p.id, foto]);
+
+  return (
+    <li className="rounded-lg border border-copper-200 bg-copper-50/60 px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-copper-900">
+        {p.disematkan && <Pin size={13} className="shrink-0 text-copper-600" aria-label="Disematkan" />}
+        {p.judul}
+      </p>
+      <p className="text-[11px] text-muted">{formatTanggalLahir(p.tanggal_terbit)}</p>
+      <p className={`mt-1 whitespace-pre-line text-sm text-copper-800 ${buka ? "" : "line-clamp-3"}`}>
+        {p.isi}
+      </p>
+      {buka && foto && (
+        <img src={foto} alt="" className="mt-2 max-h-72 w-full rounded-md object-contain" />
+      )}
+      {buka && p.tautan && (
+        <a
+          href={p.tautan}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block text-sm font-medium text-copper-700 underline"
+        >
+          {p.label_tautan || "Buka tautan"}
+        </a>
+      )}
+      {(panjang || p.ada_foto || p.tautan) && (
+        <button
+          type="button"
+          className="mt-1 block text-xs font-medium text-copper-700"
+          onClick={() => setBuka((v) => !v)}
+        >
+          {buka ? "Tutup" : "Selengkapnya"}
+        </button>
+      )}
+    </li>
+  );
+}
 
 export function PortalHomePage() {
   const { user } = usePortalAuth();
   const [profil, setProfil] = useState<PortalProfil | null>(null);
+  const [pengumuman, setPengumuman] = useState<PortalPengumuman[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetchPortalProfil()
-      .then(setProfil)
+      .then((p) => {
+        setProfil(p);
+        if (!p.pengumuman_aktif) return;
+        // Kegagalan pengumuman tidak boleh memblokir beranda.
+        fetchPortalPengumuman()
+          .then(setPengumuman)
+          .catch(() => undefined);
+      })
       .catch((e) => setError(String(e)));
   }, []);
 
@@ -55,6 +118,20 @@ export function PortalHomePage() {
           Kartu {profil?.nomor_kartu ?? user.nomorKartu} · Banjar {profil?.banjar_nama ?? "—"}
         </p>
       </Card>
+
+      {pengumuman.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-copper-900">
+            <Megaphone size={16} className="text-copper-700" aria-hidden />
+            Pengumuman &amp; Berita
+          </h2>
+          <ul className="space-y-2">
+            {pengumuman.map((p) => (
+              <PengumumanItem key={p.id} p={p} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-3">
         <Link

@@ -55,6 +55,7 @@ import { SuratKeteranganKramaPage } from "./pages/laporan/SuratKeteranganKramaPa
 import { SuratKeteranganPindahPage } from "./pages/laporan/SuratKeteranganPindahPage";
 import { SuratMautsahaAdatPage } from "./pages/laporan/SuratMautsahaAdatPage";
 import { LembagaBadanPage } from "./pages/LembagaBadanPage";
+import { PengumumanPage } from "./pages/PengumumanPage";
 import { LaporanKeringananDudukanPage } from "./pages/laporan/LaporanKeringananDudukanPage";
 import { LaporanPertimbanganKeringananDudukanPage } from "./pages/laporan/LaporanPertimbanganKeringananDudukanPage";
 import { LaporanBukuKasPage } from "./pages/laporan/LaporanBukuKasPage";
@@ -331,6 +332,7 @@ export default function App() {
             <Route path="/pengaturan" element={<SettingsPage />} />
             <Route path="/keuangan" element={<KeuanganPage />} />
             <Route path="/lembaga-badan" element={<LembagaBadanPage />} />
+            <Route path="/pengumuman" element={<PengumumanPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

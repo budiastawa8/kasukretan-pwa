@@ -145,6 +145,7 @@ export function canAccessPath(peran: string | undefined | null, pathname: string
     if (pathStarts(pathname, "/krama-mipil")) return true;
     if (pathStarts(pathname, "/krama-pemasih")) return true;
     if (pathStarts(pathname, "/krama")) return true;
+    if (pathStarts(pathname, "/pengumuman")) return true;
     if (kramaPrint) return true;
     return false;
   }

@@ -317,6 +317,30 @@ async function portalUnduhSalinan(db: MigrationDb): Promise<void> {
   await ensureColumn(db, "desa_adat", "portal_unduh_salinan", "INTEGER NOT NULL DEFAULT 1");
 }
 
+/** Pengumuman & berita di portal krama + saklar desa (opt-in, default mati). */
+async function pengumumanPortal(db: MigrationDb): Promise<void> {
+  await ensureColumn(db, "desa_adat", "portal_pengumuman_aktif", "INTEGER NOT NULL DEFAULT 0");
+  await db.execute(
+    `CREATE TABLE IF NOT EXISTS pengumuman (
+      id TEXT PRIMARY KEY,
+      judul TEXT NOT NULL,
+      isi TEXT NOT NULL,
+      disematkan INTEGER NOT NULL DEFAULT 0,
+      tanggal_terbit TEXT NOT NULL,
+      tanggal_berakhir TEXT,
+      aktif INTEGER NOT NULL DEFAULT 1,
+      tautan TEXT,
+      label_tautan TEXT,
+      foto_url TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`
+  );
+  await db.execute(
+    `CREATE INDEX IF NOT EXISTS idx_pengumuman_terbit ON pengumuman (aktif, tanggal_terbit)`
+  );
+}
+
 /** Urutan tetap. Tambahkan migrasi baru HANYA di akhir. */
 export const MIGRATIONS: readonly Migration[] = [
   { id: "0001-cloud-baseline", up: cloudBaseline },
@@ -324,6 +348,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: "0003-indeks-tanggal-dashboard", up: indeksTanggalDashboard },
   { id: "0004-pin-portal-diubah-sendiri", up: pinPortalDiubahSendiri },
   { id: "0005-portal-unduh-salinan", up: portalUnduhSalinan },
+  { id: "0006-pengumuman", up: pengumumanPortal },
 ];
 
 const CREATE_TRACKING_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (
