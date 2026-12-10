@@ -256,15 +256,21 @@ function drawFront(
     });
   }
 
-  const desaSize = 6.6;
   const kopLeft = 20 * MM + 3;
+  const desaMaxW = CARD_W - kopLeft - 3.4 * MM;
+  // Kecilkan font bertahap agar nama muat satu baris; jika masih terlalu panjang,
+  // pada ukuran minimum teks dibungkus ke baris berikutnya.
+  let desaSize = 6.6;
+  while (desaSize > 4.6 && fontBold.widthOfTextAtSize(desaNama, desaSize) > desaMaxW) {
+    desaSize -= 0.2;
+  }
   page.drawText(desaNama, {
     x: ox + kopLeft,
-    y: oy + CARD_H - 18.2 * MM,
+    y: oy + CARD_H - 17.2 * MM,
     size: desaSize,
     font: fontBold,
     color: WHITE,
-    maxWidth: CARD_W - kopLeft - 3.4 * MM,
+    maxWidth: desaMaxW,
   });
 
   // Rasio 20:24 sama dengan foto hasil normalizeFotoUntukKartu (tidak gepeng).

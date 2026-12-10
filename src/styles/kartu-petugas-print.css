@@ -72,7 +72,7 @@
 /* Nama desa rata kiri dengan blok kop (TIM / KASUKRETAN / …) */
 .kartu-petugas-desa-overlay {
   position: absolute;
-  top: 17.5mm;
+  top: 16.5mm;
   left: calc(20mm + 3pt);
   right: 3.4mm;
   text-align: left;
