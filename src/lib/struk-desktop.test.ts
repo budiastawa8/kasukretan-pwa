@@ -59,6 +59,11 @@ describe("pengaturan printer struk", () => {
     expect(readStrukPrinterPrefs()).toEqual({ mode: "usb", widthMm: 80 });
   });
 
+  it("lebar 72 mm tersimpan", () => {
+    writeStrukPrinterPrefs({ mode: "browser", widthMm: 72 });
+    expect(readStrukPrinterPrefs().widthMm).toBe(72);
+  });
+
   it("nilai rusak kembali ke default", () => {
     localStorage.setItem("kasukretan.struk_printer.v1", "{rusak");
     expect(readStrukPrinterPrefs()).toEqual(STRUK_PRINTER_DEFAULT);

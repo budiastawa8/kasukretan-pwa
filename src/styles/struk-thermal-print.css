@@ -123,6 +123,11 @@
   font-size: 10px;
 }
 
+/* Printer 72 mm (kertas roll 80 mm, area cetak 72 mm). */
+.struk-sheet--72 {
+  width: 72mm;
+}
+
 .struk-header {
   text-align: center;
   margin-bottom: 2mm;

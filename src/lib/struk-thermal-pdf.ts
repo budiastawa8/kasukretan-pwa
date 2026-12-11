@@ -8,7 +8,7 @@ import {
   type PdfFonts,
 } from "./pdf-common";
 
-export type StrukThermalWidthMm = 58 | 80;
+export type StrukThermalWidthMm = 58 | 72 | 80;
 
 export type ThermalMetrics = {
   widthMm: StrukThermalWidthMm;

@@ -436,7 +436,7 @@ export function PengumpulanStrukPreviewPage() {
 
         <div className="struk-cetak-toolbar__actions">
           <div className="struk-cetak-toolbar__secondary" role="group" aria-label="Opsi kertas dan printer">
-            {([58, 80] as const).map((w) => (
+            {([58, 72, 80] as const).map((w) => (
               <Button
                 key={w}
                 type="button"

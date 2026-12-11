@@ -20,7 +20,7 @@ export function readStrukPrinterPrefs(): StrukPrinterPrefs {
     const p = JSON.parse(raw) as Partial<StrukPrinterPrefs>;
     const mode: StrukPrinterMode =
       p.mode === "usb" || p.mode === "bluetooth" || p.mode === "browser" ? p.mode : "browser";
-    const widthMm: StrukThermalWidthMm = p.widthMm === 80 ? 80 : 58;
+    const widthMm: StrukThermalWidthMm = p.widthMm === 80 ? 80 : p.widthMm === 72 ? 72 : 58;
     return { mode, widthMm };
   } catch {
     return { ...STRUK_PRINTER_DEFAULT };

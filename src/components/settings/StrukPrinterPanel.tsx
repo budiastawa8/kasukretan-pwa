@@ -130,7 +130,7 @@ export function StrukPrinterPanel() {
         <div>
           <Label>Lebar kertas</Label>
           <div className="flex gap-2">
-            {([58, 80] as const).map((w) => (
+            {([58, 72, 80] as const).map((w) => (
               <Button
                 key={w}
                 type="button"

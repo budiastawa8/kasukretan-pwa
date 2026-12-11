@@ -135,4 +135,4 @@ export async function buildStrukDudukanPdfBytes(
 }
 
 /** Lebar kertas thermal yang didukung (mm). */
-export const STRUK_THERMAL_WIDTHS: StrukThermalWidthMm[] = [58, 80];
+export const STRUK_THERMAL_WIDTHS: StrukThermalWidthMm[] = [58, 72, 80];
