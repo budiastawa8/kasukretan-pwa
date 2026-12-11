@@ -37,9 +37,12 @@ import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import type { RupiahInputValue } from "../../lib/rupiah-input";
 import {
   completePembayaranBaruSave,
+  useCetakStrukSetelahSimpan,
   usePembayaranAkunDanPetugas,
   useSetorLangsung,
 } from "../pembayaran/pembayaran-dialog-shared";
+import { useLocation, useNavigate } from "react-router-dom";
+import { buildStrukDudukanDialog, bukaStrukDesktop } from "../../lib/struk-desktop";
 import { useAuth } from "../../context/AuthContext";
 
 export type BulanPilih = DudukanTunggakanBulan & {
@@ -131,6 +134,9 @@ export function useDudukanPembayaran({
   const [tanggal, setTanggal] = useState(today());
   const [keterangan, setKeterangan] = useState("");
   const [disetorLangsung, setDisetorLangsung] = useSetorLangsung();
+  const [cetakStruk, setCetakStruk] = useCetakStrukSetelahSimpan();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -591,6 +597,21 @@ export function useDudukanPembayaran({
           onSaved,
         }
       );
+      if (cetakStruk && !petugasLapangan && detail) {
+        bukaStrukDesktop(
+          navigate,
+          {
+            kind: "dudukan",
+            payload: buildStrukDudukanDialog({
+              detail,
+              items,
+              tanggal,
+              petugasNama: petugasList.find((p) => p.id === petugasId)?.nama ?? "—",
+            }),
+          },
+          location.pathname + location.search
+        );
+      }
     } catch (err) {
       setError(String(err));
     } finally {
@@ -681,6 +702,8 @@ export function useDudukanPembayaran({
   );
 
   return {
+    cetakStruk,
+    setCetakStruk,
     detail,
     riwayat,
     error,

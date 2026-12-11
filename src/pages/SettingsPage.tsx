@@ -20,6 +20,7 @@ import { UsersPanel } from "../components/settings/UsersPanel";
 import { WhatsAppTemplatePanel } from "../components/settings/WhatsAppTemplatePanel";
 import { AppAboutPanel } from "../components/settings/AppAboutPanel";
 import { ChangePasswordPanel } from "../components/settings/ChangePasswordPanel";
+import { StrukPrinterPanel } from "../components/settings/StrukPrinterPanel";
 import { canEditKeuangan, isAdmin } from "../lib/auth-roles";
 import { parseSettingsTab, type SettingsTab } from "../lib/settings-routes";
 import { cn } from "../lib/utils";
@@ -71,6 +72,7 @@ type TabDef = {
 const TAB_DEFS: TabDef[] = [
   { id: "umum", label: "Umum" },
   { id: "akun", label: "Akun" },
+  { id: "printer", label: "Printer Struk" },
   { id: "database", label: "Database", adminOnly: true },
   { id: "pengguna", label: "Pengguna", adminOnly: true },
   { id: "portal", label: "Portal Krama", adminOnly: true },
@@ -315,6 +317,8 @@ export function SettingsPage() {
       )}
 
       {activeTab === "akun" && <ChangePasswordPanel />}
+
+      {activeTab === "printer" && <StrukPrinterPanel />}
 
       {activeTab === "database" && admin && (
         <>

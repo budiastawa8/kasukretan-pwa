@@ -1,6 +1,6 @@
 export const SETTINGS_PATH = "/pengaturan";
 
-export type SettingsTab = "umum" | "akun" | "database" | "pengguna" | "portal" | "jaringan";
+export type SettingsTab = "umum" | "akun" | "database" | "pengguna" | "portal" | "jaringan" | "printer";
 
 const VALID_TABS = new Set<SettingsTab>([
   "umum",
@@ -9,6 +9,7 @@ const VALID_TABS = new Set<SettingsTab>([
   "pengguna",
   "portal",
   "jaringan",
+  "printer",
 ]);
 
 export function parseSettingsTab(raw: string | null): SettingsTab {

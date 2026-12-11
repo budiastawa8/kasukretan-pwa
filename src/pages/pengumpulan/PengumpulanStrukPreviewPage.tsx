@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Bluetooth, FileDown, Printer } from "lucide-react";
 import { BackLink } from "../../components/ui/BackLink";
 import { Button } from "../../components/ui/Button";
@@ -40,6 +40,10 @@ import { getDesaAdatWithMedia } from "../../lib/services/desa";
 import type { DesaAdat } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { appAlert, appConfirm } from "../../components/ui/AppDialogHost";
+import { useAuth } from "../../context/AuthContext";
+import { isPetugasLapangan } from "../../lib/auth-roles";
+import { getSavedUsbPrinterName, isThermalUsbSupported } from "../../lib/thermal-usb-print";
+import { printStrukDirect, readStrukPrinterPrefs } from "../../lib/struk-printer-settings";
 
 const PRINT_PAGE_STYLE_ID = "struk-thermal-print-page";
 
@@ -102,7 +106,12 @@ function printerHint(
 
 export function PengumpulanStrukPreviewPage() {
   const [previewState] = useState(() => readPetugasStrukPreview());
-  const [thermalWidthMm, setThermalWidthMm] = useState<StrukThermalWidthMm>(STRUK_THERMAL_WIDTH_DEFAULT);
+  const { user } = useAuth();
+  const petugasMode = isPetugasLapangan(user?.peran);
+  const [prefs] = useState(readStrukPrinterPrefs);
+  const [thermalWidthMm, setThermalWidthMm] = useState<StrukThermalWidthMm>(
+    petugasMode ? STRUK_THERMAL_WIDTH_DEFAULT : prefs.widthMm
+  );
   const [desaNama, setDesaNama] = useState("—");
   const [desaFull, setDesaFull] = useState<DesaAdat | null>(null);
   const [loadingDesa, setLoadingDesa] = useState(true);
@@ -120,8 +129,12 @@ export function PengumpulanStrukPreviewPage() {
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState("");
   const [connectingAddress, setConnectingAddress] = useState<string | null>(null);
-  const bluetoothReady = isThermalBluetoothSupported();
   const nativeShell = isThermalNativeShell();
+  /** Petugas/APK: Bluetooth seperti semula. Desktop: sesuai Pengaturan → Printer Struk. */
+  const usbMode = !petugasMode && !nativeShell && prefs.mode === "usb";
+  const bluetoothReady =
+    isThermalBluetoothSupported() &&
+    (petugasMode || nativeShell || prefs.mode === "bluetooth");
 
   function setStatus(msg: string, tone: "ok" | "error" | "warn" = "ok") {
     setStatusTone(tone);
@@ -197,6 +210,25 @@ export function PengumpulanStrukPreviewPage() {
     const content = buildStrukThermalContent(previewState, desaNama);
     const escpos = buildEscPosReceipt(content, thermalWidthMm);
 
+    if (usbMode) {
+      setPrinting(true);
+      try {
+        const result = await printStrukDirect("usb", escpos);
+        setStatus(`Tercetak · ${result.deviceName}`, "ok");
+        return;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        setStatus(msg, "error");
+        const retry = await appConfirm(
+          `${msg}\n\nCoba cetak lewat dialog browser sebagai cadangan?`,
+          { title: "Gagal mencetak", confirmLabel: "Cetak lewat browser" }
+        );
+        if (!retry) return;
+      } finally {
+        setPrinting(false);
+      }
+    }
+
     if (bluetoothReady) {
       setPrinting(true);
       try {
@@ -229,7 +261,7 @@ export function PengumpulanStrukPreviewPage() {
     }
 
     handleBrowserPrint();
-  }, [previewState, desaNama, thermalWidthMm, bluetoothReady, loadingDesa, handleBrowserPrint]);
+  }, [previewState, desaNama, thermalWidthMm, bluetoothReady, usbMode, loadingDesa, handleBrowserPrint]);
 
   const loadPickerDevices = useCallback(async (scan: boolean) => {
     setPickerLoading(true);
@@ -331,7 +363,7 @@ export function PengumpulanStrukPreviewPage() {
   }, [previewState, desaFull, thermalWidthMm]);
 
   if (!previewState) {
-    return <Navigate to="/pengumpulan" replace />;
+    return <Navigate to={petugasMode ? "/pengumpulan" : "/"} replace />;
   }
 
   const kramaNama =
@@ -348,10 +380,17 @@ export function PengumpulanStrukPreviewPage() {
         ? `Struk ${labelJenisPenerimaanDanaLain(previewState.payload.jenis)}`
         : "Struk Pembayaran Paturunan";
 
-  const hint = printerHint(
-    bluetoothReady ? printerReady : { status: "unsupported" },
-    nativeShell
-  );
+  const usbName = usbMode ? getSavedUsbPrinterName() : null;
+  const hint =
+    usbMode
+      ? !isThermalUsbSupported()
+        ? { text: "WebUSB tidak tersedia — gunakan Chrome/Edge atau ubah di Pengaturan", className: "text-amber-800" }
+        : usbName
+          ? { text: `Printer USB: ${usbName} — langsung tap Cetak`, className: "text-emerald-800" }
+          : { text: "Printer USB belum dipilih — atur di Pengaturan → Printer Struk", className: "text-amber-900" }
+      : !petugasMode && !nativeShell && prefs.mode === "browser"
+        ? { text: "Cetak lewat dialog browser — atur printer langsung di Pengaturan → Printer Struk", className: "text-copper-800" }
+        : printerHint(bluetoothReady ? printerReady : { status: "unsupported" }, nativeShell);
   /** Satu baris saja: pesan aksi (cetak/pair) menimpa hint dasar. */
   const statusLine = statusMsg
     ? {
@@ -383,7 +422,17 @@ export function PengumpulanStrukPreviewPage() {
           </div>
         </div>
 
-        <p className={cn("struk-cetak-status", statusLine.className)}>{statusLine.text}</p>
+        <p className={cn("struk-cetak-status", statusLine.className)}>
+          {statusLine.text}
+          {!petugasMode && !nativeShell && (
+            <>
+              {" · "}
+              <Link to="/pengaturan?tab=printer" className="underline">
+                Atur printer
+              </Link>
+            </>
+          )}
+        </p>
 
         <div className="struk-cetak-toolbar__actions">
           <div className="struk-cetak-toolbar__secondary" role="group" aria-label="Opsi kertas dan printer">

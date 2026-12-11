@@ -30,6 +30,7 @@ import { RupiahInput } from "../ui/RupiahInput";
 import { Modal } from "../ui/Modal";
 import { HapusPembayaranDialog } from "../pembayaran/HapusPembayaranDialog";
 import {
+  CetakStrukField,
   completePembayaranBaruSave,
   PembayaranDialogTabs,
   PetugasLapanganSetorNote,
@@ -37,9 +38,12 @@ import {
   StatMini,
   StatusSetorBadge,
   usePembayaranAkunDanPetugas,
+  useCetakStrukSetelahSimpan,
   useSetorLangsung,
   ZoneHeading,
 } from "../pembayaran/pembayaran-dialog-shared";
+import { useLocation, useNavigate } from "react-router-dom";
+import { buildStrukPaturunanDialog, bukaStrukDesktop } from "../../lib/struk-desktop";
 import { useAuth } from "../../context/AuthContext";
 import {
   PATURUNAN_BAYAR_DIALOG,
@@ -83,6 +87,7 @@ export function PaturunanPembayaranDialog({
   initialEditingPaymentId = null,
   lockedPetugasId,
   onPembayaranBaru,
+  iuranNama,
 }: {
   open: boolean;
   onClose: () => void;
@@ -104,8 +109,13 @@ export function PaturunanPembayaranDialog({
   initialEditingPaymentId?: string | null;
   /** Mode petugas lapangan: petugas terkunci, selalu belum disetor, tanpa ubah. */
   lockedPetugasId?: string;
+  /** Nama iuran untuk struk desktop. */
+  iuranNama?: string;
 }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [cetakStruk, setCetakStruk] = useCetakStrukSetelahSimpan();
   const petugasLapangan = Boolean(lockedPetugasId);
   const canUbah = canEdit && !petugasLapangan;
   const bisaHapus = (p: PaturunanPembayaranRow) =>
@@ -253,6 +263,29 @@ export function PaturunanPembayaranDialog({
           onSaved,
         }
       );
+      if (cetakStruk && !petugasLapangan && alokasi) {
+        bukaStrukDesktop(
+          navigate,
+          {
+            kind: "paturunan",
+            payload: buildStrukPaturunanDialog({
+              iuranNama: iuranNama?.trim() || "Paturunan",
+              nomorKartu,
+              kepalaNama,
+              banjarNama,
+              tempekNama,
+              arahanNama,
+              wajib: alokasi.wajib,
+              punia: alokasi.punia,
+              tanggal,
+              petugasNama: petugasList.find((p) => p.id === petugasId)?.nama ?? "—",
+              akunNama: akunList.find((a) => a.id === akunKeuanganId)?.nama,
+              keterangan: keterangan || undefined,
+            }),
+          },
+          location.pathname + location.search
+        );
+      }
     } catch (err) {
       setError(String(err));
     } finally {
@@ -478,7 +511,10 @@ export function PaturunanPembayaranDialog({
                 {petugasLapangan ? (
                   <PetugasLapanganSetorNote />
                 ) : (
-                  <SetorLangsungField checked={disetorLangsung} onChange={setDisetorLangsung} />
+                  <>
+                    <SetorLangsungField checked={disetorLangsung} onChange={setDisetorLangsung} />
+                    <CetakStrukField checked={cetakStruk} onChange={setCetakStruk} />
+                  </>
                 )}
                 {preview && (preview.wajib > 0 || preview.punia > 0) && (
                   <p className="text-xs text-copper-800 bg-white border border-copper-200 rounded px-1.5 py-0.5 leading-tight">

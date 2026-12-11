@@ -10,6 +10,7 @@ import {
 import { RupiahInput } from "../ui/RupiahInput";
 import {
   PetugasLapanganSetorNote,
+  CetakStrukField,
   SetorLangsungField,
   StatMini,
 } from "../pembayaran/pembayaran-dialog-shared";
@@ -21,6 +22,8 @@ import { periodeId } from "./useDudukanPembayaran";
 /** Tab Bayar dialog Pembayaran Dudukan (pilih periode, keringanan, simpan). */
 export function DudukanBayarTab({ m }: { m: DudukanPembayaranModel }) {
   const {
+    cetakStruk,
+    setCetakStruk,
     detail,
     bulanList,
     tanggal,
@@ -662,7 +665,10 @@ export function DudukanBayarTab({ m }: { m: DudukanPembayaranModel }) {
                 {petugasLapangan ? (
                   <PetugasLapanganSetorNote />
                 ) : (
-                  <SetorLangsungField checked={disetorLangsung} onChange={setDisetorLangsung} />
+                  <>
+                    <SetorLangsungField checked={disetorLangsung} onChange={setDisetorLangsung} />
+                    <CetakStrukField checked={cetakStruk} onChange={setCetakStruk} />
+                  </>
                 )}
                 <Button
                   type="submit"

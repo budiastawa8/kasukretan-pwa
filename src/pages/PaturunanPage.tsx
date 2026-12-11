@@ -1090,6 +1090,7 @@ export function PaturunanPage() {
           tempekNama={bayarRow.tempek_nama}
           arahanNama={bayarRow.arahan_nama}
           tagihan={bayarRow.tagihan ?? 0}
+          iuranNama={iuranList.find((i) => i.id === activeIuranId)?.nama}
         />
       )}
       {canEdit ? (

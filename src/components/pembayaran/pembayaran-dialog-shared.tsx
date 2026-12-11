@@ -359,6 +359,48 @@ export function SetorLangsungField({
   );
 }
 
+const CETAK_STRUK_KEY = "kasukretan.cetak_struk_setelah_simpan.v1";
+
+/** Pilihan cetak struk setelah simpan (desktop); default mati, disimpan per perangkat. */
+export function useCetakStrukSetelahSimpan(): [boolean, (v: boolean) => void] {
+  const [value, setValue] = useState(() => {
+    try {
+      return localStorage.getItem(CETAK_STRUK_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const update = useCallback((v: boolean) => {
+    setValue(v);
+    try {
+      localStorage.setItem(CETAK_STRUK_KEY, v ? "1" : "0");
+    } catch {
+      /* penyimpanan lokal tidak tersedia */
+    }
+  }, []);
+  return [value, update];
+}
+
+export function CetakStrukField({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex items-start gap-1.5 text-xs text-copper-900 leading-snug cursor-pointer select-none">
+      <input
+        type="checkbox"
+        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>Cetak struk setelah simpan</span>
+    </label>
+  );
+}
+
 export function PetugasLapanganSetorNote() {
   return (
     <p className="text-[11px] text-amber-800 leading-snug">
