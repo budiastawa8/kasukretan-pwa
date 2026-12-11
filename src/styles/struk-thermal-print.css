@@ -255,11 +255,12 @@
   }
 
   .struk-sheet {
+    page: struk;
+    break-inside: avoid;
     width: 100% !important;
     max-width: none !important;
     box-shadow: none !important;
     margin: 0 auto;
-    padding: 0 !important;
   }
 
   .struk-footer__closing {

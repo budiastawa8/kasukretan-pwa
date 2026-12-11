@@ -47,6 +47,14 @@ import { printStrukDirect, readStrukPrinterPrefs } from "../../lib/struk-printer
 
 const PRINT_PAGE_STYLE_ID = "struk-thermal-print-page";
 
+/** Tinggi struk di layar (mm), dibulatkan ke atas; dipakai agar halaman cetak pas satu lembar. */
+function measureSheetHeightMm(): number | null {
+  const el = document.querySelector<HTMLElement>(".struk-sheet");
+  if (!el) return null;
+  const px = el.getBoundingClientRect().height;
+  return px > 0 ? Math.ceil((px * 25.4) / 96) + 2 : null;
+}
+
 function applyPrintPageSize(widthMm: StrukThermalWidthMm): void {
   let el = document.getElementById(PRINT_PAGE_STYLE_ID) as HTMLStyleElement | null;
   if (!el) {
@@ -54,7 +62,10 @@ function applyPrintPageSize(widthMm: StrukThermalWidthMm): void {
     el.id = PRINT_PAGE_STYLE_ID;
     document.head.appendChild(el);
   }
-  el.textContent = `@page { size: ${widthMm}mm auto; margin: 2mm 2mm 0; }`;
+  // "size: 72mm auto" tidak valid di CSS, jadi tinggi diukur. Memakai halaman bernama "struk"
+  // (.struk-sheet { page: struk }) agar tidak kalah oleh @page A4 landscape milik halaman cetak lain.
+  const h = measureSheetHeightMm();
+  el.textContent = `@page struk { size: ${widthMm}mm ${h ?? 200}mm; margin: 0; }`;
 }
 
 function clearPrintPageSize(): void {
