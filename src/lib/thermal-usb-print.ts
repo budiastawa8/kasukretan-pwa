@@ -6,6 +6,9 @@
 
 const USB_KEY = "kasukretan.struk_usb_printer.v1";
 const CHUNK = 4096;
+const DRIVER_HINT =
+  "Printer tidak bisa diakses lewat USB karena dipegang driver Windows. " +
+  "Pakai mode \"Dialog cetak browser\" (dengan Chrome --kiosk-printing), Bluetooth, atau pasang driver WinUSB untuk printer ini.";
 
 type SavedUsb = { vendorId: number; productId: number; serial: string | null; name: string };
 
@@ -135,18 +138,18 @@ export async function printEscPosViaUsb(data: Uint8Array): Promise<{ deviceName:
   }
   let claimed: number | null = null;
   try {
-    if (!dev.opened) await dev.open();
+    try {
+      if (!dev.opened) await dev.open();
+    } catch (e) {
+      throw new Error(DRIVER_HINT + ` (${e instanceof Error ? e.message : String(e)})`);
+    }
     if (!dev.configuration) await dev.selectConfiguration(1);
     const target = findBulkOut(dev);
     if (!target) throw new Error("Endpoint cetak USB tidak ditemukan pada perangkat ini.");
     try {
       await dev.claimInterface(target.interfaceNumber);
     } catch (e) {
-      throw new Error(
-        "Printer tidak bisa diakses lewat USB (kemungkinan dipegang driver Windows). " +
-          "Pasang driver WinUSB untuk printer ini, atau gunakan mode Bluetooth / dialog browser. " +
-          `(${e instanceof Error ? e.message : String(e)})`
-      );
+      throw new Error(DRIVER_HINT + ` (${e instanceof Error ? e.message : String(e)})`);
     }
     claimed = target.interfaceNumber;
     for (let i = 0; i < data.length; i += CHUNK) {

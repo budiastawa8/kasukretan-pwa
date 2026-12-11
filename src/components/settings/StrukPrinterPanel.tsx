@@ -28,9 +28,9 @@ import { buildStrukPaturunanDialog } from "../../lib/struk-desktop";
 import { getDesaAdatWithMedia } from "../../lib/services/desa";
 
 const MODE_LABEL: Record<StrukPrinterMode, string> = {
-  browser: "Dialog cetak browser (pilih printer saat cetak)",
-  usb: "Printer thermal USB (langsung cetak)",
+  browser: "Dialog cetak browser (disarankan)",
   bluetooth: "Printer thermal Bluetooth (langsung cetak)",
+  usb: "Printer thermal USB langsung — lanjutan",
 };
 
 export function StrukPrinterPanel() {
@@ -119,7 +119,7 @@ export function StrukPrinterPanel() {
             value={prefs.mode}
             onChange={(e) => update({ mode: e.target.value as StrukPrinterMode })}
           >
-            {(Object.keys(MODE_LABEL) as StrukPrinterMode[]).map((m) => (
+            {(["browser", "bluetooth", "usb"] as StrukPrinterMode[]).map((m) => (
               <option key={m} value={m}>
                 {MODE_LABEL[m]}
               </option>
@@ -143,6 +143,15 @@ export function StrukPrinterPanel() {
             ))}
           </div>
         </div>
+
+        {prefs.mode === "browser" && (
+          <p className="text-xs text-muted leading-relaxed">
+            Cara paling mudah dan tanpa pemasangan: saat Cetak, dialog printer browser terbuka dan biasanya
+            sudah terisi printer yang terakhir dipakai — cukup tekan Enter. Pada pertama kali, pilih printer
+            struk di dialog itu. Untuk tanpa dialog sama sekali, jalankan Chrome dengan opsi{" "}
+            <code>--kiosk-printing</code> (struk keluar di printer default Windows).
+          </p>
+        )}
 
         {prefs.mode !== "browser" && (
           <div className="space-y-2">
@@ -193,9 +202,10 @@ export function StrukPrinterPanel() {
             </div>
             {prefs.mode === "usb" && (
               <p className="text-xs text-muted leading-relaxed">
-                Di Windows, sebagian printer USB dipegang driver bawaan sehingga tidak bisa diakses browser
-                (muncul pesan &quot;tidak bisa diakses&quot;). Bila begitu, pasang driver WinUSB untuk printer
-                itu, atau pakai Bluetooth / dialog cetak browser.
+                Mode lanjutan. Di Windows, kebanyakan printer USB dipegang driver bawaan sehingga browser
+                tidak bisa membukanya (muncul &quot;Access denied&quot; atau &quot;tidak bisa diakses&quot;).
+                Jalan keluarnya: pasang driver WinUSB untuk printer itu (printer tidak lagi bisa dipakai
+                aplikasi Windows lain), atau pakai dialog cetak browser / Bluetooth.
               </p>
             )}
           </div>

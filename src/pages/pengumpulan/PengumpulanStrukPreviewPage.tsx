@@ -389,7 +389,7 @@ export function PengumpulanStrukPreviewPage() {
           ? { text: `Printer USB: ${usbName} — langsung tap Cetak`, className: "text-emerald-800" }
           : { text: "Printer USB belum dipilih — atur di Pengaturan → Printer Struk", className: "text-amber-900" }
       : !petugasMode && !nativeShell && prefs.mode === "browser"
-        ? { text: "Cetak lewat dialog browser — atur printer langsung di Pengaturan → Printer Struk", className: "text-copper-800" }
+        ? { text: "Cetak lewat dialog browser — printer terakhir dipakai biasanya sudah terpilih, tekan Enter", className: "text-copper-800" }
         : printerHint(bluetoothReady ? printerReady : { status: "unsupported" }, nativeShell);
   /** Satu baris saja: pesan aksi (cetak/pair) menimpa hint dasar. */
   const statusLine = statusMsg
