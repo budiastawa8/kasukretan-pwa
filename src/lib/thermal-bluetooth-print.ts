@@ -12,6 +12,9 @@ export { PrinterNotConfiguredError } from "./thermal-bluetooth-print-types";
 import type { PrinterReadiness, ThermalPrintResult } from "./thermal-bluetooth-print-types";
 import {
   connectNativeThermalPrinter,
+  getNativeBluetoothState,
+  requestEnableNativeBluetooth,
+  type NativeBluetoothState,
   getNativeCachedPrinterName,
   isThermalNativeRuntime,
   listNativeThermalDevices,
@@ -22,7 +25,15 @@ import {
 } from "./thermal-native-print";
 import * as web from "./thermal-web-bluetooth-print";
 
-export type { ThermalPrinterDevice };
+export type { ThermalPrinterDevice, NativeBluetoothState };
+
+export async function getBluetoothState(): Promise<NativeBluetoothState> {
+  return isThermalNativeRuntime() ? getNativeBluetoothState() : "unknown";
+}
+
+export async function requestEnableBluetooth(): Promise<boolean> {
+  return isThermalNativeRuntime() ? requestEnableNativeBluetooth() : false;
+}
 
 export function isThermalNativeShell(): boolean {
   return isThermalNativeRuntime();
@@ -32,6 +43,23 @@ export async function listThermalPrinterDevices(options?: {
   scan?: boolean;
 }): Promise<ThermalPrinterDevice[]> {
   if (!isThermalNativeRuntime()) return [];
+  return listNativeThermalDevices(options);
+}
+
+/**
+ * Seperti listThermalPrinterDevices, tetapi bila Bluetooth HP mati lebih dulu memunculkan
+ * dialog sistem "Aktifkan Bluetooth?" (bukan gagal diam-diam).
+ */
+export async function listThermalPrintersEnsuringBluetooth(options?: {
+  scan?: boolean;
+}): Promise<ThermalPrinterDevice[]> {
+  if (!isThermalNativeRuntime()) return [];
+  if ((await getNativeBluetoothState()) === "off") {
+    const on = await requestEnableNativeBluetooth();
+    if (!on) {
+      throw new Error("Bluetooth HP masih mati. Nyalakan Bluetooth dulu, lalu tap Cari lagi.");
+    }
+  }
   return listNativeThermalDevices(options);
 }
 

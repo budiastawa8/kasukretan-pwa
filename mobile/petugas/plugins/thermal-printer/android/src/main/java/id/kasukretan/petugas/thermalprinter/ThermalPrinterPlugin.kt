@@ -13,18 +13,21 @@ import android.bluetooth.BluetoothSocket
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Base64
+import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
@@ -170,6 +173,7 @@ class ThermalPrinterPlugin : Plugin() {
             "scan" -> scan(call)
             "pairAndConnect" -> pairAndConnect(call)
             "print" -> print(call)
+            "enableBluetooth" -> enableBluetooth(call)
             else -> call.reject("Izin Bluetooth diberikan. Ulangi perintah.")
         }
     }
@@ -280,6 +284,43 @@ class ThermalPrinterPlugin : Plugin() {
         call.resolve(ret)
     }
 
+    @PluginMethod
+    fun getBluetoothState(call: PluginCall) {
+        val a = adapter()
+        val ret = JSObject()
+        ret.put("supported", a != null)
+        ret.put("enabled", a?.isEnabled == true)
+        ret.put("permission", permissionsOk(null))
+        call.resolve(ret)
+    }
+
+    /** Menampilkan dialog sistem "Aktifkan Bluetooth?". Resolve dengan status akhir. */
+    @PluginMethod
+    fun enableBluetooth(call: PluginCall) {
+        ensurePermission(call) {
+            val a = adapter()
+            if (a == null) {
+                call.reject("Bluetooth tidak tersedia di perangkat ini.")
+                return@ensurePermission
+            }
+            if (a.isEnabled) {
+                val ret = JSObject()
+                ret.put("enabled", true)
+                call.resolve(ret)
+                return@ensurePermission
+            }
+            startActivityForResult(call, Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), "enableBluetoothResult")
+        }
+    }
+
+    @ActivityCallback
+    private fun enableBluetoothResult(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val ret = JSObject()
+        ret.put("enabled", adapter()?.isEnabled == true)
+        call.resolve(ret)
+    }
+
     @SuppressLint("MissingPermission")
     @PluginMethod
     fun listBonded(call: PluginCall) {
@@ -328,10 +369,12 @@ class ThermalPrinterPlugin : Plugin() {
                     val callback = object : ScanCallback() {
                         override fun onScanResult(callbackType: Int, result: ScanResult) {
                             val d = result.device ?: return
-                            if (!found.containsKey(d.address)) {
-                                val obj = deviceToJson(d, bonded = false)
-                                obj.put("transportHint", "ble")
-                                found[d.address] = obj
+                            synchronized(found) {
+                                if (!found.containsKey(d.address)) {
+                                    val obj = deviceToJson(d, bonded = false)
+                                    obj.put("transportHint", "ble")
+                                    found[d.address] = obj
+                                }
                             }
                         }
 
@@ -348,7 +391,7 @@ class ThermalPrinterPlugin : Plugin() {
                     }
 
                     val arr = JSArray()
-                    found.values.forEach { arr.put(it) }
+                    synchronized(found) { found.values.forEach { arr.put(it) } }
                     val ret = JSObject()
                     ret.put("devices", arr)
                     call.resolve(ret)

@@ -41,6 +41,8 @@ interface ThermalPrinterPlugin {
   getSavedPrinter(): Promise<{ printer: SavedThermalPrinter | null }>;
   clearSavedPrinter(): Promise<void>;
   getStatus(): Promise<ThermalPrinterStatus>;
+  getBluetoothState(): Promise<{ supported: boolean; enabled: boolean; permission: boolean }>;
+  enableBluetooth(): Promise<{ enabled: boolean }>;
   addListener(
     eventName: "connectionChange",
     listenerFunc: (event: { connected: boolean }) => void
@@ -120,6 +122,30 @@ export async function probeNativePrinterReadiness(): Promise<PrinterReadiness> {
     return { status: "ready", name };
   } catch {
     return { status: "never_paired" };
+  }
+}
+
+/** "unknown" = APK lama tanpa fitur ini / gagal membaca (jangan diblokir). */
+export type NativeBluetoothState = "on" | "off" | "unsupported" | "unknown";
+
+export async function getNativeBluetoothState(): Promise<NativeBluetoothState> {
+  if (!(await isThermalNativeAvailable())) return "unknown";
+  try {
+    const r = await ThermalPrinter.getBluetoothState();
+    if (!r.supported) return "unsupported";
+    return r.enabled ? "on" : "off";
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Dialog sistem "Aktifkan Bluetooth?". true bila akhirnya menyala. */
+export async function requestEnableNativeBluetooth(): Promise<boolean> {
+  try {
+    const r = await ThermalPrinter.enableBluetooth();
+    return !!r.enabled;
+  } catch {
+    return false;
   }
 }
 

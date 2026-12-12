@@ -4,6 +4,7 @@ import { DESA_ADAT_UPDATED_EVENT, getDesaAdat } from "../../lib/services/desa";
 import { runBatchSyncStatusIlikitaBackground } from "../../lib/services/krama";
 import { runSyncNyadaOtomatisBackground } from "../../lib/services/nyada-otomatis";
 import { APP_MAIN_SCROLL_ID } from "../../lib/scroll-main";
+import { PetugasPrinterReminder } from "../pengumpulan/PetugasPrinterReminder";
 import { isPetugasLapangan, staffRoleLabel } from "../../lib/auth-roles";
 import { isStaffApiReady } from "../../lib/staff-api";
 import { settingsPath } from "../../lib/settings-routes";
@@ -337,6 +338,7 @@ export function AppShell() {
             {/* Hanya di Dashboard — di setiap halaman banner ini mendorong isi ke bawah (terutama di HP). */}
             {pathname === "/" ? <AdminBackupReminderBanner /> : null}
             <SetoranTelatBendaharaAppBanner />
+            <PetugasPrinterReminder />
             <SetoranTelatPetugasBanner />
             <InstallAppBanner />
             <Outlet />

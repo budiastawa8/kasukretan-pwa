@@ -27,7 +27,7 @@ import {
   getCachedPrinterName,
   isThermalBluetoothSupported,
   isThermalNativeShell,
-  listThermalPrinterDevices,
+  listThermalPrintersEnsuringBluetooth,
   onPrinterConnectionChange,
   pairThermalPrinter,
   PrinterNotConfiguredError,
@@ -277,8 +277,9 @@ export function PengumpulanStrukPreviewPage() {
   const loadPickerDevices = useCallback(async (scan: boolean) => {
     setPickerLoading(true);
     setPickerError("");
+    const started = Date.now();
     try {
-      const devices = await listThermalPrinterDevices({ scan });
+      const devices = await listThermalPrintersEnsuringBluetooth({ scan });
       setPickerDevices(devices);
       if (!devices.length) {
         setPickerError(
@@ -289,6 +290,9 @@ export function PengumpulanStrukPreviewPage() {
       setPickerDevices([]);
       setPickerError(e instanceof Error ? e.message : String(e));
     } finally {
+      // Beri jeda minimal agar pencarian yang gagal cepat tetap terlihat merespons.
+      const rest = 700 - (Date.now() - started);
+      if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       setPickerLoading(false);
     }
   }, []);

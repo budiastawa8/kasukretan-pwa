@@ -41,11 +41,11 @@ export function ThermalPrinterPickerModal({
             type="button"
             variant="secondary"
             className="flex-1"
-            icon={RefreshCw}
+            icon={loading ? Loader2 : RefreshCw}
             disabled={busy}
             onClick={onScan}
           >
-            Cari lagi
+            {loading ? "Mencari…" : "Cari lagi"}
           </Button>
           <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>
             Batal
@@ -60,6 +60,13 @@ export function ThermalPrinterPickerModal({
         </p>
 
         {error ? <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p> : null}
+
+        {loading && devices.length > 0 ? (
+          <div className="flex items-center gap-2 text-xs text-muted justify-center">
+            <Loader2 className="animate-spin shrink-0" size={14} />
+            Mencari printer…
+          </div>
+        ) : null}
 
         {loading && devices.length === 0 ? (
           <div className="flex items-center gap-2 text-sm text-muted py-6 justify-center">

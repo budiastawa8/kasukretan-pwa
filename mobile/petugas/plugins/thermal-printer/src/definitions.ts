@@ -43,6 +43,8 @@ export interface ThermalPrinterPlugin {
   getSavedPrinter(): Promise<{ printer: SavedThermalPrinter | null }>;
   clearSavedPrinter(): Promise<void>;
   getStatus(): Promise<ThermalPrinterStatus>;
+  getBluetoothState(): Promise<{ supported: boolean; enabled: boolean; permission: boolean }>;
+  enableBluetooth(): Promise<{ enabled: boolean }>;
   addListener(
     eventName: "connectionChange",
     listenerFunc: (event: { connected: boolean }) => void
