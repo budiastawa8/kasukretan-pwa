@@ -17,6 +17,12 @@ import {
   listKeringananDudukanKrama,
   updateKeringananDudukan,
 } from "../../lib/services/dudukan-keringanan";
+import { getDesaAdat } from "../../lib/services/desa";
+import {
+  bacaKeringananSekaligus,
+  hitungBulanPotongDudukan,
+  type KeringananSekaligus,
+} from "../../lib/dudukan-hitung";
 import {
   getKramaDudukanDetail,
   getTunggakanDudukanKrama,
@@ -113,6 +119,7 @@ export function useDudukanPembayaran({
       ? p.petugas_id === lockedPetugasId && !p.tanggal_setor && !p.setoran_id
       : canDeleteFinancial;
   const [detail, setDetail] = useState<DudukanKramaDetail | null>(null);
+  const [kebijakan, setKebijakan] = useState<KeringananSekaligus | null>(null);
   const [bulanList, setBulanList] = useState<BulanPilih[]>([]);
   const [riwayat, setRiwayat] = useState<DudukanPembayaranRow[]>([]);
   const [riwayatKeringanan, setRiwayatKeringanan] = useState<DudukanKeringananRow[]>([]);
@@ -179,7 +186,7 @@ export function useDudukanPembayaran({
     () => tunggakanBulan.reduce((sum, b) => sum + b.sisa, 0),
     [tunggakanBulan]
   );
-  const totalBayar = useMemo(() => {
+  const totalBayarKotor = useMemo(() => {
     return bulanList
       .filter((b) => b.dipilih)
       .reduce((sum, b) => {
@@ -187,6 +194,24 @@ export function useDudukanPembayaran({
         return sum + (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
       }, 0);
   }, [bulanList]);
+  // Pot. Keringanan bayar sekaligus: bulan terakhir dari pilihan penuh dipotong (keringanan otomatis).
+  const keringananSekaligusAktif = canKelola && disetorLangsung !== false && !keringananMode;
+  const { bulanPotong, nominalPotong } = useMemo(() => {
+    const kosong = { bulanPotong: 0, nominalPotong: 0 };
+    if (!keringananSekaligusAktif || !kebijakan) return kosong;
+    const dipilih = bulanList.filter((b) => b.dipilih && b.sisa > 0);
+    const penuh = dipilih.every(
+      (b) => !b.keringanan_id && Math.round(Number(b.jumlahInput) || 0) === Math.round(b.sisa)
+    );
+    if (!penuh) return kosong;
+    const k = hitungBulanPotongDudukan(dipilih.length, kebijakan);
+    if (k <= 0) return kosong;
+    return {
+      bulanPotong: k,
+      nominalPotong: dipilih.slice(dipilih.length - k).reduce((s, b) => s + Math.round(b.sisa), 0),
+    };
+  }, [keringananSekaligusAktif, kebijakan, bulanList]);
+  const totalBayar = totalBayarKotor - nominalPotong;
   const bulanDipilih = useMemo(
     () => bulanList.filter((b) => b.dipilih && b.sisa > 0),
     [bulanList]
@@ -220,13 +245,15 @@ export function useDudukanPembayaran({
     if (!open || !kramaId) return;
     setError("");
     try {
-      const [d, tunggakan, rw, rk] = await Promise.all([
+      const [d, tunggakan, rw, rk, desa] = await Promise.all([
         getKramaDudukanDetail(kramaId),
         getTunggakanDudukanKrama(kramaId),
         listRiwayatDudukanKrama(kramaId),
         listKeringananDudukanKrama(kramaId),
+        getDesaAdat(),
       ]);
       setDetail(d);
+      setKebijakan(bacaKeringananSekaligus(desa));
       setBulanList(
         tunggakan.map((b) => ({
           ...b,
@@ -522,6 +549,22 @@ export function useDudukanPembayaran({
     });
   }
 
+  /** Pilih N bulan terlama (tunggakan dulu, lalu di muka) penuh untuk kebijakan bayar sekaligus. */
+  function pilihBulanKeringanan12() {
+    if (!kebijakan) return;
+    setBulanList((prev) => {
+      const eligible = prev.filter((b) => b.sisa > 0 && !b.keringanan_id);
+      const pick = new Set(
+        eligible.slice(0, kebijakan.bayar).map((b) => periodeId(b.tahun, b.bulan))
+      );
+      return prev.map((b) => {
+        const dipilih = pick.has(periodeId(b.tahun, b.bulan));
+        return { ...b, dipilih, jumlahInput: dipilih ? b.sisa : "" };
+      });
+    });
+    if (isPhone) setMobileBayarStep("meta");
+  }
+
   function pilihSemuaKeringanan() {
     setBulanList((prev) =>
       prev.map((b) =>
@@ -584,8 +627,11 @@ export function useDudukanPembayaran({
         keterangan: keterangan || undefined,
         items,
         disetorLangsung: petugasLapangan ? false : disetorLangsung,
+        keringananSekaligus: bulanPotong > 0,
       });
-      onPembayaranBaru?.({ items, tanggal });
+      const itemsTunai = bulanPotong > 0 ? items.slice(0, items.length - bulanPotong) : items;
+      const itemsPotongan = bulanPotong > 0 ? items.slice(items.length - bulanPotong) : [];
+      onPembayaranBaru?.({ items: itemsTunai, tanggal });
       setKeterangan("");
       completePembayaranBaruSave(
         saved.mode === "queued"
@@ -604,7 +650,8 @@ export function useDudukanPembayaran({
             kind: "dudukan",
             payload: buildStrukDudukanDialog({
               detail,
-              items,
+              items: itemsTunai,
+              potongan: itemsPotongan,
               tanggal,
               petugasNama: petugasList.find((p) => p.id === petugasId)?.nama ?? "—",
             }),
@@ -748,6 +795,10 @@ export function useDudukanPembayaran({
     tunggakanBulan,
     totalSisa,
     totalBayar,
+    kebijakan,
+    bulanPotong,
+    nominalPotong,
+    pilihBulanKeringanan12,
     bulanDipilih,
     jumlahDipilih,
     bulanBisaKeringanan,

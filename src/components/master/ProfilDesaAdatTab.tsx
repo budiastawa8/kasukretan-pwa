@@ -52,6 +52,8 @@ type ProfilForm = {
   tim_bantuan_aktif: boolean;
   cek_tunggakan_paturunan_publik: boolean;
   portal_pengumuman_aktif: boolean;
+  keringanan_dudukan_bulan_bayar: string;
+  keringanan_dudukan_bulan_potong: string;
   bandesa_nama: string;
   bandesa_jabatan: string;
   bandesa_nik: string;
@@ -87,6 +89,8 @@ const emptyForm = (): ProfilForm => ({
   tim_bantuan_aktif: false,
   cek_tunggakan_paturunan_publik: false,
   portal_pengumuman_aktif: false,
+  keringanan_dudukan_bulan_bayar: "12",
+  keringanan_dudukan_bulan_potong: "0",
   bandesa_nama: "",
   bandesa_jabatan: "",
   bandesa_nik: "",
@@ -136,6 +140,8 @@ function formFromDesa(d: DesaAdat | null): ProfilForm {
     tim_bantuan_aktif: !!Number(d.tim_bantuan_aktif),
     cek_tunggakan_paturunan_publik: !!Number(d.cek_tunggakan_paturunan_publik),
     portal_pengumuman_aktif: !!Number(d.portal_pengumuman_aktif),
+    keringanan_dudukan_bulan_bayar: String(Number(d.keringanan_dudukan_bulan_bayar) || 12),
+    keringanan_dudukan_bulan_potong: String(Number(d.keringanan_dudukan_bulan_potong) || 0),
     bandesa_nama: d.bandesa_nama ?? "",
     bandesa_jabatan: d.bandesa_jabatan ?? "",
     bandesa_nik: d.bandesa_nik ?? "",
@@ -415,6 +421,8 @@ export function ProfilDesaAdatTab({
         tim_bantuan_aktif: form.tim_bantuan_aktif,
         cek_tunggakan_paturunan_publik: form.cek_tunggakan_paturunan_publik,
         portal_pengumuman_aktif: form.portal_pengumuman_aktif,
+        keringanan_dudukan_bulan_bayar: parseInt(form.keringanan_dudukan_bulan_bayar, 10) || 12,
+        keringanan_dudukan_bulan_potong: parseInt(form.keringanan_dudukan_bulan_potong, 10) || 0,
         bandesa_nama: form.bandesa_nama,
         bandesa_jabatan: form.bandesa_jabatan,
         bandesa_nik: form.bandesa_nik.replace(/\D/g, "").slice(0, 16),
@@ -700,6 +708,35 @@ export function ProfilDesaAdatTab({
               </span>
             </span>
           </label>
+        </ProfilSection>
+
+        <ProfilSection
+          title="Keringanan Dudukan Bayar Sekaligus"
+          description="Krama Tamiu/Tamiu yang membayar sekian bulan sekaligus mendapat potongan bulan (dicatat sebagai keringanan otomatis). Isi potongan 0 untuk menonaktifkan."
+        >
+          <div className="flex flex-wrap items-center gap-2 text-sm text-copper-900">
+            <span>Bayar</span>
+            <input
+              type="number"
+              min={2}
+              max={24}
+              className="h-8 w-16 rounded border border-copper-300 px-2"
+              value={form.keringanan_dudukan_bulan_bayar}
+              onChange={(e) => setField("keringanan_dudukan_bulan_bayar", e.target.value)}
+              disabled={fieldDisabled}
+            />
+            <span>bulan sekaligus → potong</span>
+            <input
+              type="number"
+              min={0}
+              max={11}
+              className="h-8 w-16 rounded border border-copper-300 px-2"
+              value={form.keringanan_dudukan_bulan_potong}
+              onChange={(e) => setField("keringanan_dudukan_bulan_potong", e.target.value)}
+              disabled={fieldDisabled}
+            />
+            <span>bulan</span>
+          </div>
         </ProfilSection>
 
         <CekTunggakanPublikSection

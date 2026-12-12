@@ -37,10 +37,16 @@ export function buildStrukThermalContent(
         { label: "Alamat", value: k.alamat_pemasih },
       ],
       tableLeftHeader: "Periode",
-      tableRows: p.items.map((item) => ({
-        left: formatBulanIndonesia(item.bulan, item.tahun),
-        right: formatRupiah(item.jumlah),
-      })),
+      tableRows: [
+        ...p.items.map((item) => ({
+          left: formatBulanIndonesia(item.bulan, item.tahun),
+          right: formatRupiah(item.jumlah),
+        })),
+        ...(p.potongan ?? []).map((item) => ({
+          left: formatBulanIndonesia(item.bulan, item.tahun),
+          right: "Pot. Keringanan",
+        })),
+      ],
       total: formatRupiah(p.total),
       tanggal: formatTanggalLahir(p.tanggal),
       petugas: p.petugasNama,

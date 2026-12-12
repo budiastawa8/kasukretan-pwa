@@ -32,6 +32,8 @@ export type StrukDudukanPdfPayload = {
     alamat_pemasih: string;
   };
   items: StrukDudukanPeriodeLine[];
+  /** Bulan yang dipotong kebijakan bayar sekaligus (keringanan otomatis, tidak masuk total). */
+  potongan?: StrukDudukanPeriodeLine[];
   total: number;
   tanggal: string;
   petugasNama: string;
@@ -40,7 +42,8 @@ export type StrukDudukanPdfPayload = {
 function drawPeriodeTable(
   ctx: ThermalPageCtx,
   items: StrukDudukanPeriodeLine[],
-  total: number
+  total: number,
+  potongan: StrukDudukanPeriodeLine[] = []
 ): void {
   const drawRow = (
     left: string,
@@ -90,6 +93,10 @@ function drawPeriodeTable(
     );
   }
 
+  for (const item of potongan) {
+    drawRow(formatBulanIndonesia(item.bulan, item.tahun), "Pot. Keringanan", false);
+  }
+
   drawThermalSeparator(ctx);
   drawRow("TOTAL", formatRupiah(total), true);
 }
@@ -104,7 +111,7 @@ export async function buildStrukDudukanPdfBytes(
   const pdf = await PDFDocument.create();
   const bodyFonts = await createPdfFonts(pdf);
 
-  const pageH = estimateThermalPageHeight(m, 5, payload.items.length);
+  const pageH = estimateThermalPageHeight(m, 5, payload.items.length + (payload.potongan?.length ?? 0));
   const page = pdf.addPage([m.pageW, pageH]);
 
   const ctx: ThermalPageCtx = {
@@ -124,7 +131,7 @@ export async function buildStrukDudukanPdfBytes(
   drawThermalInfoField(ctx, "Alamat", k.alamat_pemasih);
 
   ctx.y -= 0.5 * MM;
-  drawPeriodeTable(ctx, payload.items, payload.total);
+  drawPeriodeTable(ctx, payload.items, payload.total, payload.potongan);
 
   ctx.y -= 0.5 * MM;
   drawThermalInfoField(ctx, "Tanggal", formatTanggalLahir(payload.tanggal));

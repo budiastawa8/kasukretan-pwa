@@ -53,6 +53,10 @@ export function DudukanBayarTab({ m }: { m: DudukanPembayaranModel }) {
     tunggakanBulan,
     totalSisa,
     totalBayar,
+    kebijakan,
+    bulanPotong,
+    nominalPotong,
+    pilihBulanKeringanan12,
     bulanDipilih,
     jumlahDipilih,
     bulanBisaKeringanan,
@@ -101,6 +105,24 @@ export function DudukanBayarTab({ m }: { m: DudukanPembayaranModel }) {
                   value={formatRupiah(totalBayar)}
                   className="text-copper-900"
                 />
+              )}
+              {!keringananMode && bulanPotong > 0 && (
+                <StatMini
+                  label={`Pot. Keringanan ${bulanPotong} bln`}
+                  value={`−${formatRupiah(nominalPotong)}`}
+                  className="text-emerald-800"
+                />
+              )}
+              {canKelola && !keringananMode && kebijakan && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-6 text-[11px] font-semibold px-1.5"
+                  onClick={pilihBulanKeringanan12}
+                  title={`Bayar ${kebijakan.bayar} bulan sekaligus, potong ${kebijakan.potong} bulan`}
+                >
+                  Pot. Keringanan {kebijakan.bayar} bln (hemat {kebijakan.potong})
+                </Button>
               )}
               {keringananMode && totalKeringanan > 0 && (
                 <StatMini

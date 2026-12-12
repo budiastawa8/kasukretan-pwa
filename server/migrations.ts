@@ -341,6 +341,15 @@ async function pengumumanPortal(db: MigrationDb): Promise<void> {
   );
 }
 
+/**
+ * Keringanan Dudukan bayar sekaligus: bayar N bulan → potong M bulan (keringanan otomatis).
+ * Default nonaktif (potong = 0). Contoh: bayar 12, potong 2.
+ */
+async function keringananDudukanSekaligus(db: MigrationDb): Promise<void> {
+  await ensureColumn(db, "desa_adat", "keringanan_dudukan_bulan_bayar", "INTEGER NOT NULL DEFAULT 12");
+  await ensureColumn(db, "desa_adat", "keringanan_dudukan_bulan_potong", "INTEGER NOT NULL DEFAULT 0");
+}
+
 /** Urutan tetap. Tambahkan migrasi baru HANYA di akhir. */
 export const MIGRATIONS: readonly Migration[] = [
   { id: "0001-cloud-baseline", up: cloudBaseline },
@@ -349,6 +358,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: "0004-pin-portal-diubah-sendiri", up: pinPortalDiubahSendiri },
   { id: "0005-portal-unduh-salinan", up: portalUnduhSalinan },
   { id: "0006-pengumuman", up: pengumumanPortal },
+  { id: "0007-keringanan-dudukan-bayar-sekaligus", up: keringananDudukanSekaligus },
 ];
 
 const CREATE_TRACKING_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (

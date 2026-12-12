@@ -73,6 +73,10 @@ export interface DesaAdat {
   portal_unduh_salinan?: number | null;
   /** 1 = Pengumuman & Berita aktif di portal krama (default 0) */
   portal_pengumuman_aktif?: number | null;
+  /** Keringanan Dudukan: bayar N bulan sekaligus (default 12) */
+  keringanan_dudukan_bulan_bayar?: number | null;
+  /** Keringanan Dudukan: jumlah bulan dipotong (0 = nonaktif) */
+  keringanan_dudukan_bulan_potong?: number | null;
   /** 1 = desa memakai Tim Bantuan (pengumpulan Dudukan terbatas) */
   tim_bantuan_aktif?: number | null;
   /** 1 = halaman publik cek tunggakan Paturunan (tanpa login) aktif */

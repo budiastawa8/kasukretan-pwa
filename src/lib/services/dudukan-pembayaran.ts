@@ -1,6 +1,8 @@
 import { getDb } from "../db/client";
 import { parseIsoDateString } from "../date-iso";
 import {
+  bacaKeringananSekaligus,
+  hitungBulanPotongDudukan,
   hitungSisaDudukan,
   hitungTagihanDudukanPeriode,
   isDudukanBerlakuUntukPeriode,
@@ -16,6 +18,7 @@ import { isJabatanPenerimaSemuaBanjar } from "../petugas-jabatan";
 import type { DudukanPembayaranRow } from "../types";
 import { uuid } from "../utils";
 import { resolveAkunPembayaranOlehPetugas } from "./akun-keuangan";
+import { getDesaAdat } from "./desa";
 import { getKeringananPeriodeMapForKrama } from "./dudukan-keringanan";
 import { assertKramaAktifUntukPembayaran } from "./krama";
 import { assertPembayaranBelumMasukSetoran } from "./setoran";
@@ -643,6 +646,11 @@ export async function createPembayaranDudukanMulti(
     items: { tahun: number; bulan: number; jumlah: number }[];
     /** `false` = uang masih dipegang petugas, masuk buku kas saat disetor. */
     disetorLangsung?: boolean;
+    /**
+     * Terapkan kebijakan bayar sekaligus (profil desa). Semua `items` harus dibayar penuh;
+     * bulan terakhir dicatat sebagai keringanan otomatis, bukan uang tunai.
+     */
+    keringananSekaligus?: boolean;
   },
   opts?: DudukanPembayaranSaveOptions
 ): Promise<CommitPaymentWritesResult> {
@@ -679,7 +687,36 @@ export async function createPembayaranDudukanMulti(
   const pendingDibayar = new Map<string, number>();
   const rows: { id: string; args: unknown[] }[] = [];
 
-  for (const item of params.items) {
+  // Keringanan sekaligus: item (kronologis) terakhir → keringanan otomatis bila semua item dibayar penuh.
+  let items = params.items;
+  let potongItems: { tahun: number; bulan: number; jumlah: number }[] = [];
+  if (params.keringananSekaligus && ctxValidasi && params.disetorLangsung !== false) {
+    const kebijakan = bacaKeringananSekaligus(await getDesaAdat());
+    const urut = [...params.items].sort(
+      (a, b) => a.tahun * 100 + a.bulan - (b.tahun * 100 + b.bulan)
+    );
+    const unik = new Set(urut.map((it) => periodeKey(it.tahun, it.bulan)));
+    const penuh = urut.every(
+      (it) =>
+        unik.size === urut.length &&
+        !keringananMap.has(periodeKey(it.tahun, it.bulan)) &&
+        Math.round(it.jumlah) ===
+          sisaDudukanDenganContext(
+            ctxValidasi,
+            parseTahun(it.tahun),
+            parseBulan(it.bulan),
+            dibayarMap.get(periodeKey(it.tahun, it.bulan)) ?? 0,
+            0
+          )
+    );
+    const k = penuh ? hitungBulanPotongDudukan(urut.length, kebijakan) : 0;
+    if (k > 0) {
+      items = urut.slice(0, urut.length - k);
+      potongItems = urut.slice(urut.length - k);
+    }
+  }
+
+  for (const item of items) {
     const tahun = parseTahun(item.tahun);
     const bulan = parseBulan(item.bulan);
     const jumlah = parseJumlahPembayaran(item.jumlah);
@@ -725,6 +762,50 @@ export async function createPembayaranDudukanMulti(
       (id, krama_id, tahun, bulan, jumlah, tanggal, petugas_id, akun_keuangan_id, keterangan,
        jenis_krama_tamiu_id, jenis_tamiu_id, jenis_nama, tanggal_setor, created_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, datetime('now'))`;
+
+  if (potongItems.length) {
+    // Pembayaran tunai + keringanan kebijakan dalam SATU transaksi batch (atomik).
+    const db = await getDb();
+    const kerRows = potongItems.map((it) => {
+      const tahun = parseTahun(it.tahun);
+      const bulan = parseBulan(it.bulan);
+      const tagihan = hitungTagihanDudukanPeriode(ctx.tarif_nominal, ctx.tanggal_terdaftar, tahun, bulan);
+      return { id: uuid(), tahun, bulan, tagihan };
+    });
+    const kerSql = `INSERT INTO dudukan_keringanan
+        (id, krama_id, tahun, bulan, jumlah, tanggal, petugas_id, keterangan, created_at)
+        SELECT $1, $2, $3, $4, $5, $6, $7, $8, datetime('now')
+        WHERE $5 <= $9 - COALESCE((
+          SELECT SUM(jumlah) FROM dudukan_pembayaran
+          WHERE krama_id = $2 AND tahun = $3 AND bulan = $4
+        ), 0)`;
+    const hasil = await db.batch([
+      ...rows.map((r) => ({ sql: singleRowSql, bind: r.args })),
+      ...kerRows.map((r) => ({
+        sql: kerSql,
+        bind: [
+          r.id,
+          params.kramaId,
+          r.tahun,
+          r.bulan,
+          r.tagihan,
+          tanggal,
+          params.petugasId,
+          `Pot. Keringanan bayar sekaligus (${potongItems.length} bulan)`,
+          r.tagihan,
+        ],
+      })),
+    ]);
+    if (hasil.slice(rows.length).some((h) => h.rowsAffected < 1)) {
+      const idSemua = [...rows.map((r) => r.id)];
+      await db.batch([
+        ...idSemua.map((id) => ({ sql: `DELETE FROM dudukan_pembayaran WHERE id = $1`, bind: [id] })),
+        ...kerRows.map((r) => ({ sql: `DELETE FROM dudukan_keringanan WHERE id = $1`, bind: [r.id] })),
+      ]);
+      throw new Error("Sisa tagihan berubah (ada pembayaran baru). Muat ulang lalu coba lagi.");
+    }
+    return { mode: "synced", paymentIds: rows.map((r) => r.id) };
+  }
 
   const result = await commitPaymentWrites({
     kind: "dudukan",

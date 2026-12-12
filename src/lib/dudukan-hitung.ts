@@ -309,6 +309,30 @@ export function hitungTagihanDudukanPeriode(
   return hitungTagihanDudukan(tarif);
 }
 
+export type KeringananSekaligus = { bayar: number; potong: number };
+
+/** Baca aturan kebijakan dari profil desa; `null` bila nonaktif / tidak valid. */
+export function bacaKeringananSekaligus(
+  desa: { keringanan_dudukan_bulan_bayar?: number | null; keringanan_dudukan_bulan_potong?: number | null } | null | undefined
+): KeringananSekaligus | null {
+  const bayar = Math.round(Number(desa?.keringanan_dudukan_bulan_bayar) || 0);
+  const potong = Math.round(Number(desa?.keringanan_dudukan_bulan_potong) || 0);
+  if (potong <= 0 || bayar < 2 || potong >= bayar) return null;
+  return { bayar, potong };
+}
+
+/**
+ * Jumlah bulan yang dipotong bila `jumlahBulan` bulan dibayar penuh sekaligus.
+ * Tiap kelipatan `bayar` bulan → `potong` bulan gratis (24 bulan → 4).
+ */
+export function hitungBulanPotongDudukan(
+  jumlahBulan: number,
+  kebijakan: KeringananSekaligus | null
+): number {
+  if (!kebijakan || !Number.isFinite(jumlahBulan) || jumlahBulan < kebijakan.bayar) return 0;
+  return Math.floor(jumlahBulan / kebijakan.bayar) * kebijakan.potong;
+}
+
 export function isWajibBayarDudukan(tagihan: number): boolean {
   return tagihan > 0;
 }

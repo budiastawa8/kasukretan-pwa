@@ -44,6 +44,7 @@ export function buildStrukPaturunanDialog(params: {
 export function buildStrukDudukanDialog(params: {
   detail: { nomor_kartu: string; kepala_nama: string; jenis_nama?: string | null; alamat?: string | null };
   items: StrukDudukanPeriodeLine[];
+  potongan?: StrukDudukanPeriodeLine[];
   tanggal: string;
   petugasNama: string;
 }): StrukDudukanPdfPayload {
@@ -57,6 +58,7 @@ export function buildStrukDudukanDialog(params: {
       alamat_pemasih: detail.alamat?.trim() || "—",
     },
     items: params.items,
+    potongan: params.potongan?.length ? params.potongan : undefined,
     total: params.items.reduce((s, i) => s + i.jumlah, 0),
     tanggal: params.tanggal,
     petugasNama: params.petugasNama,

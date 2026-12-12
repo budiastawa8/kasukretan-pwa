@@ -30,7 +30,7 @@ const DESA_CORE_COLUMNS = `
   pararem_nomor, pararem_tahun, pararem_judul,
   auto_perpanjang_pemasih, auto_perpanjang_pemasih_tamiu,
   enforce_masa_berlaku_pipil, charge_biaya_admin_pemasih, portal_unduh_salinan,
-  portal_pengumuman_aktif,
+  portal_pengumuman_aktif, keringanan_dudukan_bulan_bayar, keringanan_dudukan_bulan_potong,
   tim_bantuan_aktif, cek_tunggakan_paturunan_publik
 `.replace(/\s+/g, " ").trim();
 
@@ -271,6 +271,9 @@ export type ProfilDesaAdatInput = PrajuruDesaAdatInput & {
   cek_tunggakan_paturunan_publik?: boolean;
   /** Pengumuman & Berita di portal krama. Tidak diisi → nilai tersimpan dipertahankan. */
   portal_pengumuman_aktif?: boolean;
+  /** Keringanan Dudukan bayar sekaligus. Tidak diisi → nilai tersimpan dipertahankan. */
+  keringanan_dudukan_bulan_bayar?: number | null;
+  keringanan_dudukan_bulan_potong?: number | null;
 };
 
 function parseOptionalInt(value: unknown): number | null {
@@ -334,6 +337,21 @@ export async function updateProfilDesaAdat(data: ProfilDesaAdatInput): Promise<D
       ? Number(existing.portal_pengumuman_aktif) === 1
       : !!data.portal_pengumuman_aktif;
 
+  const kebijakanBayar =
+    data.keringanan_dudukan_bulan_bayar === undefined
+      ? Number(existing.keringanan_dudukan_bulan_bayar) || 12
+      : Math.round(Number(data.keringanan_dudukan_bulan_bayar) || 0);
+  const kebijakanPotong =
+    data.keringanan_dudukan_bulan_potong === undefined
+      ? Number(existing.keringanan_dudukan_bulan_potong) || 0
+      : Math.round(Number(data.keringanan_dudukan_bulan_potong) || 0);
+  if (kebijakanPotong < 0 || kebijakanPotong > 11) {
+    throw new Error("Bulan potongan kebijakan Dudukan harus 0–11");
+  }
+  if (kebijakanPotong > 0 && (kebijakanBayar < 2 || kebijakanBayar > 24 || kebijakanPotong >= kebijakanBayar)) {
+    throw new Error("Keringanan Dudukan: bulan bayar 2–24 dan bulan potongan harus lebih kecil");
+  }
+
   const db = await getDb();
   const baluDapukanLama = existing.jenis_balu_dapukan_mipil_id?.trim() || null;
   if (baluDapukanLama && dapukanJenisId && baluDapukanLama !== dapukanJenisId) {
@@ -362,6 +380,7 @@ export async function updateProfilDesaAdat(data: ProfilDesaAdatInput): Promise<D
       tim_bantuan_aktif = ?,
       cek_tunggakan_paturunan_publik = ?,
       portal_pengumuman_aktif = ?,
+      keringanan_dudukan_bulan_bayar = ?, keringanan_dudukan_bulan_potong = ?,
       updated_at = datetime('now')
     WHERE id = ?`,
     [
@@ -397,6 +416,8 @@ export async function updateProfilDesaAdat(data: ProfilDesaAdatInput): Promise<D
       timBantuanAktif ? 1 : 0,
       cekTunggakanPublikAktif ? 1 : 0,
       pengumumanAktif ? 1 : 0,
+      kebijakanBayar,
+      kebijakanPotong,
       existing.id,
     ]
   );
