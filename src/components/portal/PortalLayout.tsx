@@ -1,5 +1,5 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
-import { CreditCard, HandCoins, Home, LogOut, Wallet } from "lucide-react";
+import { BadgeCheck, CreditCard, HandCoins, Home, LogOut, Wallet } from "lucide-react";
 import { usePortalAuth } from "../../context/PortalAuthContext";
 import { cn } from "../../lib/utils";
 
@@ -23,6 +23,7 @@ export function PortalLayout() {
     ...(isPemasih
       ? [{ to: "/portal/dudukan", label: "Dudukan", icon: HandCoins, exact: false }]
       : []),
+    { to: "/cek-petugas", label: "Cek Petugas", icon: BadgeCheck, exact: true },
   ] as const;
 
   return (
