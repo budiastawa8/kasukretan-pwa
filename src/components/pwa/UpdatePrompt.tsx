@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "../ui/Button";
+import { isThermalNativeRuntime } from "../../lib/thermal-native-print";
 
 /** Cek versi baru tiap jam selama aplikasi terbuka, dan tiap kali aplikasi kembali dibuka. */
 const UPDATE_CHECK_MS = 60 * 60 * 1000;
@@ -66,6 +67,26 @@ export function UpdatePrompt() {
     if (needRefresh && AUTO_UPDATE_PATHS.includes(pathname)) {
       void updateServiceWorker(true);
     }
+  }, [needRefresh, pathname, updateServiceWorker]);
+
+  // APK petugas: pasang versi baru otomatis saat aplikasi dibuka/kembali ke depan,
+  // kecuali di halaman struk atau saat petugas sedang mengetik (agar isian tidak hilang).
+  useEffect(() => {
+    if (!needRefresh || !isThermalNativeRuntime()) return;
+    const coba = () => {
+      if (document.visibilityState !== "visible") return;
+      if (pathname.startsWith("/pengumpulan/struk")) return;
+      const el = document.activeElement;
+      if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      void updateServiceWorker(true);
+    };
+    coba();
+    document.addEventListener("visibilitychange", coba);
+    const t = setInterval(coba, 15_000);
+    return () => {
+      document.removeEventListener("visibilitychange", coba);
+      clearInterval(t);
+    };
   }, [needRefresh, pathname, updateServiceWorker]);
 
   useEffect(() => {
