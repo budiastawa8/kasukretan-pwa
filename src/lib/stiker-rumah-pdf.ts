@@ -18,6 +18,8 @@ export type StikerRumahItem = {
   tempek_nama: string | null;
   /** Jenis krama, mis. "Krama Tamiu Rajeg". */
   jenis_nama?: string | null;
+  /** Alamat rumah (baris paling bawah). */
+  alamat?: string | null;
 };
 
 export type StikerRumahOpsi = {
@@ -57,7 +59,7 @@ function rectBulat(sisi: number, r: number): string {
 
 /**
  * Lembar stiker rumah: QR (nomor kartu, ECC tinggi) + nomor, nama kepala, banjar/tempek.
- * Sengaja tanpa NIK/alamat — stiker terlihat publik.
+ * Alamat rumah di baris paling bawah; tanpa NIK — stiker terlihat publik.
  */
 export async function generateStikerRumahPdf(
   items: StikerRumahItem[],
@@ -87,7 +89,7 @@ export async function generateStikerRumahPdf(
   const nomorMax = sisi * 0.13;
   const lain = sisi * 0.045;
   const pitch = lain * 1.08;
-  const teksH = pad / 2 + nomorMax * 1.05 + 3 * pitch;
+  const teksH = pad / 2 + nomorMax * 1.05 + 4 * pitch;
   const headAtas = pad * 0.9; // jarak nama desa dari pembatas
   const hh = sisi * 0.185;
   const headH = namaDesa || wilayah || logo ? hh + headAtas : 0; // header identitas desa adat
@@ -165,6 +167,7 @@ export async function generateStikerRumahPdf(
       truncatePdf(item.kepala_nama, 40),
       truncatePdf((item.jenis_nama ?? "").toUpperCase(), 40),
       truncatePdf([item.banjar_nama, item.tempek_nama].filter(Boolean).join(" / "), 40),
+      truncatePdf((item.alamat ?? "").replace(/\s+/g, " ").trim(), 60),
     ];
     const nomor = pdfSafeText(item.nomor_kartu);
     const nomorUkuran = muat(fonts.bold, nomor, qrSisi, nomorMax);

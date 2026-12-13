@@ -34,7 +34,7 @@ export async function listKramaUntukStiker(params: {
     args.push(params.rtBtn.trim());
   }
   return db.select<StikerRumahItem[]>(
-    `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama,
+    `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama, k.alamat as alamat,
             COALESCE(NULLIF(TRIM(jm.nama), ''), jkt.nama, jt.nama) as jenis_nama
      FROM krama k
      JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
