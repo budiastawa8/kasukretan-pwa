@@ -744,7 +744,7 @@ export function PaturunanPage() {
                 onChange={(e) => setTempekId(e.target.value)}
                 disabled={!banjarId}
               >
-                <option value="">{banjarId ? "Semua" : "Pilih banjar"}</option>
+                <option value="">{banjarId ? "Semua" : "Pilih banjar dulu"}</option>
                 {tempek.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.nama}

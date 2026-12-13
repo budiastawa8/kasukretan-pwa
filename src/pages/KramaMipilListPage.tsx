@@ -506,7 +506,7 @@ export function KramaMipilListPage() {
                     setArahanId("");
                   }}
                 >
-                  <option value="">{banjarId ? "Semua" : "Pilih banjar"}</option>
+                  <option value="">{banjarId ? "Semua" : "Pilih banjar dulu"}</option>
                   {tempekList.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.nama}

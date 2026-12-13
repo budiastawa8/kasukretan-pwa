@@ -525,7 +525,7 @@ export function KramaPemasihListPage() {
                   disabled={!banjarId}
                   onChange={(e) => setTempekId(e.target.value)}
                 >
-                  <option value="">{banjarId ? "Semua" : "Pilih banjar"}</option>
+                  <option value="">{banjarId ? "Semua" : "Pilih banjar dulu"}</option>
                   {tempekList.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.nama}

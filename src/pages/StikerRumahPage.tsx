@@ -171,7 +171,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         <div>
           <Label>Tempek</Label>
           <Select value={tempekId} disabled={!banjarId} onChange={(e) => setTempekId(e.target.value)}>
-            <option value="">{banjarId ? "Semua tempek" : "Pilih banjar dahulu"}</option>
+            <option value="">{banjarId ? "Semua tempek" : "Pilih banjar dulu"}</option>
             {tempekList.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.nama}
