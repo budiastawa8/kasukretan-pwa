@@ -62,7 +62,9 @@ const PRINTER_NAME_RE =
   /printer|print|thermal|rpp|mtp|pos[-_ ]?|goojprt|xprinter|oase|cat\b|inner\s*printer|bluetooth\s*printer|kd\d+/i;
 
 let cachedName: string | null = null;
+/** Hanya hasil sukses yang di-cache; kegagalan sesaat (bridge belum siap) boleh dicoba lagi. */
 let nativeAvailableCache: boolean | null = null;
+let nativeAvailableError = "";
 
 function bytesToBase64(data: Uint8Array): string {
   let binary = "";
@@ -105,14 +107,28 @@ export function isThermalNativeRuntime(): boolean {
 
 export async function isThermalNativeAvailable(): Promise<boolean> {
   if (!isThermalNativeRuntime()) return false;
-  if (nativeAvailableCache != null) return nativeAvailableCache;
-  try {
-    const r = await ThermalPrinter.isAvailable();
-    nativeAvailableCache = !!r.available;
-  } catch {
-    nativeAvailableCache = false;
+  if (nativeAvailableCache === true) return true;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await ThermalPrinter.isAvailable();
+      if (r.available) {
+        nativeAvailableCache = true;
+        nativeAvailableError = "";
+        return true;
+      }
+    } catch (e) {
+      nativeAvailableError = e instanceof Error ? e.message : String(e);
+    }
+    if (i < 2) await new Promise((res) => setTimeout(res, 400));
   }
-  return nativeAvailableCache;
+  return false;
+}
+
+function nativeUnavailableError(): Error {
+  const detail = nativeAvailableError ? ` (${nativeAvailableError})` : "";
+  return new Error(
+    `Modul printer di APK tidak merespons${detail}. Tutup aplikasi sepenuhnya lalu buka lagi; bila masih sama, pasang ulang APK terbaru.`
+  );
 }
 
 export function getNativeCachedPrinterName(): string | null {
@@ -205,7 +221,7 @@ export async function listNativeThermalDevices(options?: {
   scan?: boolean;
 }): Promise<ThermalPrinterDevice[]> {
   if (!(await isThermalNativeAvailable())) {
-    throw new Error("Cetak native hanya tersedia di APK Kasukretan Petugas.");
+    throw nativeUnavailableError();
   }
   const scan = options?.scan === true;
   if (scan) {
@@ -222,7 +238,7 @@ export async function connectNativeThermalPrinter(
   device: Pick<ThermalPrinterDevice, "address" | "name">
 ): Promise<string | null> {
   if (!(await isThermalNativeAvailable())) {
-    throw new Error("Cetak native hanya tersedia di APK Kasukretan Petugas.");
+    throw nativeUnavailableError();
   }
   const result = await ThermalPrinter.pairAndConnect({
     address: device.address,
@@ -249,17 +265,17 @@ export async function pairNativeThermalPrinter(): Promise<string | null> {
 
 export async function printEscPosViaNative(data: Uint8Array): Promise<ThermalPrintResult> {
   if (!(await isThermalNativeAvailable())) {
-    throw new Error("Cetak native hanya tersedia di APK Kasukretan Petugas.");
-  }
-  const saved = (await ThermalPrinter.getSavedPrinter()).printer;
-  if (!saved) {
-    throw new PrinterNotConfiguredError("never_paired");
+    throw nativeUnavailableError();
   }
   if ((await getNativeBluetoothState()) === "off") {
     const on = await requestEnableNativeBluetooth();
     if (!on) {
       throw new Error("Bluetooth HP masih mati. Nyalakan Bluetooth dulu, lalu tap Cetak lagi.");
     }
+  }
+  const saved = (await ThermalPrinter.getSavedPrinter()).printer;
+  if (!saved) {
+    throw new PrinterNotConfiguredError("never_paired");
   }
   try {
     const result = await ThermalPrinter.print({ dataBase64: bytesToBase64(data) });

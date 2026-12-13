@@ -250,6 +250,12 @@ export function PengumpulanStrukPreviewPage() {
         applyReadiness({ status: "ready", name: result.deviceName });
         return;
       } catch (e) {
+        if (e instanceof PrinterNotConfiguredError && nativeShell && e.kind === "never_paired") {
+          // Belum ada printer: langsung buka pemilih (Bluetooth dinyalakan bila perlu).
+          setPickerOpen(true);
+          void loadPickerDevices(false);
+          return;
+        }
         if (e instanceof PrinterNotConfiguredError) {
           setStatus(e.message, "error");
           applyReadiness(
@@ -273,7 +279,8 @@ export function PengumpulanStrukPreviewPage() {
     }
 
     handleBrowserPrint();
-  }, [previewState, desaNama, thermalWidthMm, bluetoothReady, usbMode, loadingDesa, handleBrowserPrint]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewState, desaNama, thermalWidthMm, bluetoothReady, usbMode, loadingDesa, handleBrowserPrint, nativeShell]);
 
   const loadPickerDevices = useCallback(async (scan: boolean) => {
     setPickerLoading(true);
