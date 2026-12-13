@@ -43,6 +43,13 @@ interface ThermalPrinterPlugin {
   getStatus(): Promise<ThermalPrinterStatus>;
   getBluetoothState(): Promise<{ supported: boolean; enabled: boolean; permission: boolean }>;
   enableBluetooth(): Promise<{ enabled: boolean }>;
+  shareFile(options: {
+    dataBase64: string;
+    fileName: string;
+    mimeType?: string;
+    text?: string;
+    whatsapp?: boolean;
+  }): Promise<{ whatsapp: boolean }>;
   addListener(
     eventName: "connectionChange",
     listenerFunc: (event: { connected: boolean }) => void
@@ -149,6 +156,32 @@ export async function requestEnableNativeBluetooth(): Promise<boolean> {
   }
 }
 
+/** Bagikan berkas lewat lembar bagikan Android (atau langsung WhatsApp). */
+export async function shareFileNative(
+  bytes: Uint8Array,
+  fileName: string,
+  mimeType: string,
+  options?: { text?: string; whatsapp?: boolean }
+): Promise<void> {
+  try {
+    await ThermalPrinter.shareFile({
+      dataBase64: bytesToBase64(bytes),
+      fileName,
+      mimeType,
+      text: options?.text,
+      whatsapp: options?.whatsapp,
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/not implemented|not available|unimplemented/i.test(msg)) {
+      throw new Error(
+        "APK Kasukretan Petugas di HP ini sudah usang. Pasang APK terbaru dari admin, lalu coba lagi."
+      );
+    }
+    throw e instanceof Error ? e : new Error(msg);
+  }
+}
+
 export function onNativePrinterConnectionChange(cb: (connected: boolean) => void): () => void {
   let handle: PluginListenerHandle | null = null;
   let cancelled = false;
@@ -221,6 +254,12 @@ export async function printEscPosViaNative(data: Uint8Array): Promise<ThermalPri
   const saved = (await ThermalPrinter.getSavedPrinter()).printer;
   if (!saved) {
     throw new PrinterNotConfiguredError("never_paired");
+  }
+  if ((await getNativeBluetoothState()) === "off") {
+    const on = await requestEnableNativeBluetooth();
+    if (!on) {
+      throw new Error("Bluetooth HP masih mati. Nyalakan Bluetooth dulu, lalu tap Cetak lagi.");
+    }
   }
   try {
     const result = await ThermalPrinter.print({ dataBase64: bytesToBase64(data) });

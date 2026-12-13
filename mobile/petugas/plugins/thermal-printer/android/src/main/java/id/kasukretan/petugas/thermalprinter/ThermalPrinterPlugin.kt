@@ -12,6 +12,8 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothSocket
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +24,7 @@ import android.os.SystemClock
 import android.util.Base64
 import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -282,6 +285,66 @@ class ThermalPrinterPlugin : Plugin() {
         val ret = JSObject()
         ret.put("available", true)
         call.resolve(ret)
+    }
+
+    /**
+     * Membagikan berkas (PDF struk) lewat lembar bagikan Android, atau langsung ke WhatsApp
+     * bila whatsapp=true. Dari lembar bagikan petugas juga bisa "Simpan ke Drive/Berkas".
+     */
+    @PluginMethod
+    fun shareFile(call: PluginCall) {
+        try {
+            val b64 = call.getString("dataBase64")
+                ?: throw IllegalArgumentException("dataBase64 wajib diisi.")
+            val fileName = (call.getString("fileName") ?: "struk.pdf")
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val mime = call.getString("mimeType") ?: "application/pdf"
+            val text = call.getString("text")
+            val whatsapp = call.getBoolean("whatsapp", false) ?: false
+
+            val dir = java.io.File(context.cacheDir, "shared")
+            dir.mkdirs()
+            dir.listFiles()?.forEach { it.delete() }
+            val file = java.io.File(dir, fileName)
+            file.writeBytes(Base64.decode(b64, Base64.DEFAULT))
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+
+            val base = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (!text.isNullOrBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                clipData = ClipData.newRawUri(fileName, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            activity.runOnUiThread {
+                try {
+                    var launched = false
+                    var viaWhatsapp = false
+                    if (whatsapp) {
+                        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+                            try {
+                                activity.startActivity(Intent(base).setPackage(pkg))
+                                launched = true
+                                viaWhatsapp = true
+                                break
+                            } catch (_: ActivityNotFoundException) {
+                            }
+                        }
+                    }
+                    if (!launched) {
+                        activity.startActivity(Intent.createChooser(base, "Bagikan struk"))
+                    }
+                    val ret = JSObject()
+                    ret.put("whatsapp", viaWhatsapp)
+                    call.resolve(ret)
+                } catch (e: Exception) {
+                    call.reject(e.message ?: "Gagal membuka lembar bagikan.")
+                }
+            }
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Gagal menyiapkan berkas.")
+        }
     }
 
     @PluginMethod

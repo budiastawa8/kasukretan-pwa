@@ -45,6 +45,13 @@ export interface ThermalPrinterPlugin {
   getStatus(): Promise<ThermalPrinterStatus>;
   getBluetoothState(): Promise<{ supported: boolean; enabled: boolean; permission: boolean }>;
   enableBluetooth(): Promise<{ enabled: boolean }>;
+  shareFile(options: {
+    dataBase64: string;
+    fileName: string;
+    mimeType?: string;
+    text?: string;
+    whatsapp?: boolean;
+  }): Promise<{ whatsapp: boolean }>;
   addListener(
     eventName: "connectionChange",
     listenerFunc: (event: { connected: boolean }) => void

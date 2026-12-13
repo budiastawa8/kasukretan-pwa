@@ -1,4 +1,4 @@
-import { Bluetooth, Loader2, RefreshCw } from "lucide-react";
+import { Bluetooth, BluetoothOff, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import type { ThermalPrinterDevice } from "../../lib/thermal-native-print";
@@ -60,6 +60,18 @@ export function ThermalPrinterPickerModal({
         </p>
 
         {error ? <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p> : null}
+
+        {error && /bluetooth.*(mati|belum diaktifkan)/i.test(error) ? (
+          <Button
+            type="button"
+            className="w-full"
+            icon={BluetoothOff}
+            disabled={busy}
+            onClick={onScan}
+          >
+            Nyalakan Bluetooth
+          </Button>
+        ) : null}
 
         {loading && devices.length > 0 ? (
           <div className="flex items-center gap-2 text-xs text-muted justify-center">

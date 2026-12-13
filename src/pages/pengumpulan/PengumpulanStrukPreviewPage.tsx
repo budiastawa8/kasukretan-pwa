@@ -1,6 +1,6 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Bluetooth, FileDown, Printer } from "lucide-react";
+import { Bluetooth, FileDown, MessageCircle, Printer } from "lucide-react";
 import { BackLink } from "../../components/ui/BackLink";
 import { Button } from "../../components/ui/Button";
 import {
@@ -11,6 +11,7 @@ import {
 } from "../../components/pengumpulan/StrukThermalSheet";
 import { ThermalPrinterPickerModal } from "../../components/pengumpulan/ThermalPrinterPickerModal";
 import { downloadBytes } from "../../lib/download-bytes";
+import { shareBytes } from "../../lib/share-file";
 import { formatRupiah } from "../../lib/dudukan-hitung";
 import { readPetugasStrukPreview } from "../../lib/petugas-struk-preview";
 import { labelJenisPenerimaanDanaLain } from "../../lib/services/penerimaan-dana-lain";
@@ -350,32 +351,52 @@ export function PengumpulanStrukPreviewPage() {
     }
   }, []);
 
+  const buildPdf = useCallback(async () => {
+    if (!previewState) throw new Error("Struk tidak tersedia.");
+    const desa = desaFull;
+    const bytes =
+      previewState.kind === "dudukan"
+        ? await buildStrukDudukanPdfBytes(previewState.payload, desa, {
+            widthMm: thermalWidthMm,
+          })
+        : previewState.kind === "dana_lain"
+          ? await buildStrukDanaLainPdfBytes(previewState.payload, desa)
+          : await buildStrukPaturunanPdfBytes(previewState.payload, desa);
+
+    const base = previewState.payload.filename;
+    const suffix = previewState.kind === "dudukan" ? `-${thermalWidthMm}mm` : "";
+    const name = base.endsWith(".pdf")
+      ? base.replace(/\.pdf$/, `${suffix}.pdf`)
+      : `${base}${suffix}.pdf`;
+    return { bytes, name };
+  }, [previewState, desaFull, thermalWidthMm]);
+
   const handleSavePdf = useCallback(async () => {
-    if (!previewState) return;
     setSavingPdf(true);
     try {
-      const desa = desaFull;
-      const bytes =
-        previewState.kind === "dudukan"
-          ? await buildStrukDudukanPdfBytes(previewState.payload, desa, {
-              widthMm: thermalWidthMm,
-            })
-          : previewState.kind === "dana_lain"
-            ? await buildStrukDanaLainPdfBytes(previewState.payload, desa)
-            : await buildStrukPaturunanPdfBytes(previewState.payload, desa);
-
-      const base = previewState.payload.filename;
-      const suffix = previewState.kind === "dudukan" ? `-${thermalWidthMm}mm` : "";
-      const name = base.endsWith(".pdf")
-        ? base.replace(/\.pdf$/, `${suffix}.pdf`)
-        : `${base}${suffix}.pdf`;
+      const { bytes, name } = await buildPdf();
       await downloadBytes(bytes, name, "application/pdf");
     } catch (e) {
       void appAlert(e instanceof Error ? e.message : String(e));
     } finally {
       setSavingPdf(false);
     }
-  }, [previewState, desaFull, thermalWidthMm]);
+  }, [buildPdf]);
+
+  const handleShareWa = useCallback(async () => {
+    setSavingPdf(true);
+    try {
+      const { bytes, name } = await buildPdf();
+      await shareBytes(bytes, name, "application/pdf", {
+        text: `Struk pembayaran ${desaNama !== "—" ? desaNama : ""}`.trim(),
+        whatsapp: true,
+      });
+    } catch (e) {
+      void appAlert(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSavingPdf(false);
+    }
+  }, [buildPdf, desaNama]);
 
   if (!previewState) {
     return <Navigate to={petugasMode ? "/pengumpulan" : "/"} replace />;
@@ -499,8 +520,19 @@ export function PengumpulanStrukPreviewPage() {
               className="h-10"
               disabled={loadingDesa || savingPdf}
               onClick={() => void handleSavePdf()}
-              title={savingPdf ? "Menyimpan PDF…" : "Unduh PDF"}
+              title={savingPdf ? "Menyimpan PDF…" : nativeShell ? "Simpan PDF" : "Unduh PDF"}
               aria-label="Unduh PDF"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              icon={MessageCircle}
+              iconOnly
+              className="h-10"
+              disabled={loadingDesa || savingPdf}
+              onClick={() => void handleShareWa()}
+              title="Kirim struk via WhatsApp"
+              aria-label="Kirim struk via WhatsApp"
             />
           </div>
           <Button
