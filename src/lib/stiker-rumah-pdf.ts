@@ -80,7 +80,7 @@ export async function generateStikerRumahPdf(
   const x0 = opsi.marginMm * MM;
   const yTop = pageH - opsi.marginMm * MM;
   const pad = Math.max(1.5, opsi.ukuranMm * 0.04) * MM;
-  const garis = rgb(0.75, 0.75, 0.75);
+  const garis = rgb(0.1, 0.1, 0.1);
   const radius = 3.5 * MM;
 
   // Blok teks (atas→bawah): nomor kartu (selebar QR), nama, jenis krama, banjar/tempek.
@@ -107,8 +107,8 @@ export async function generateStikerRumahPdf(
     const x = x0 + kol * sel;
     const yBawah = yTop - bar * sel - sisi;
 
-    // Garis potong tipis
-    page.drawSvgPath(rectBulat(sisi, radius), { x, y: yBawah + sisi, borderColor: garis, borderWidth: 0.5 });
+    // Garis bingkai tegas (tetap terbaca saat dicetak)
+    page.drawSvgPath(rectBulat(sisi, radius), { x, y: yBawah + sisi, borderColor: garis, borderWidth: 1.25 });
 
     const qr = await pdf.embedPng(await generateKartuQrPngBytes(item.nomor_kartu, 400, "H"));
     page.drawImage(qr, { x: x + (sisi - qrSisi) / 2, y: yBawah + teksH + pad, width: qrSisi, height: qrSisi });
