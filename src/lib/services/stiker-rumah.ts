@@ -32,11 +32,16 @@ export async function listKramaUntukStiker(params: {
     args.push(...params.jenisMipilIds);
   }
   // Pencarian bebas: tiap kata harus cocok di nama kepala, nomor kartu, atau alamat.
+  // Nama & alamat dicocokkan dari awal kata (agar "i/" tidak ikut menemukan "II/");
+  // nomor kartu boleh cocok di bagian mana pun.
+  const PEMISAH = ["", " ", "/", "-", ".", ",", "("];
+  const awalKata = (kol: string) =>
+    `(${PEMISAH.map(() => `${kol} LIKE ? ESCAPE '\\'`).join(" OR ")})`;
   for (const kata of (params.q ?? "").trim().split(/\s+/).filter(Boolean)) {
-    const pola = `%${kata.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    banjarSql +=
-      " AND (pd.nama_lengkap LIKE ? ESCAPE '\\' OR k.nomor_kartu LIKE ? ESCAPE '\\' OR k.alamat LIKE ? ESCAPE '\\')";
-    args.push(pola, pola, pola);
+    const esc = kata.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const awal = PEMISAH.map((p) => `${p ? "%" + p : ""}${esc}%`);
+    banjarSql += ` AND (${awalKata("pd.nama_lengkap")} OR k.nomor_kartu LIKE ? ESCAPE '\\' OR ${awalKata("k.alamat")})`;
+    args.push(...awal, `%${esc}%`, ...awal);
   }
   if (params.rtBtn) {
     banjarSql += " AND TRIM(k.rt_btn) = ?";
