@@ -11,6 +11,8 @@ export async function listKramaUntukStiker(params: {
   rtBtn?: string;
   /** Hanya untuk Krama Mipil; kosong = semua jenis. */
   jenisMipilIds?: string[];
+  /** Pencarian bebas: nama kepala, nomor kartu, alamat. */
+  q?: string;
 }): Promise<StikerRumahItem[]> {
   if (params.klasifikasi.length === 0) return [];
   const db = await getDb();
@@ -28,6 +30,13 @@ export async function listKramaUntukStiker(params: {
   if (params.jenisMipilIds?.length) {
     banjarSql += ` AND k.jenis_krama_mipil_id IN (${params.jenisMipilIds.map(() => "?").join(",")})`;
     args.push(...params.jenisMipilIds);
+  }
+  // Pencarian bebas: tiap kata harus cocok di nama kepala, nomor kartu, atau alamat.
+  for (const kata of (params.q ?? "").trim().split(/\s+/).filter(Boolean)) {
+    const pola = `%${kata.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    banjarSql +=
+      " AND (pd.nama_lengkap LIKE ? ESCAPE '\\' OR k.nomor_kartu LIKE ? ESCAPE '\\' OR k.alamat LIKE ? ESCAPE '\\')";
+    args.push(pola, pola, pola);
   }
   if (params.rtBtn) {
     banjarSql += " AND TRIM(k.rt_btn) = ?";

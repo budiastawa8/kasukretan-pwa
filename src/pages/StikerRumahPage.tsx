@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackLink } from "../components/ui/BackLink";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
-import { Label, Select } from "../components/ui/Input";
+import { Input, Label, Select } from "../components/ui/Input";
 import { PdfPreviewView } from "../components/pdf/PdfPreviewView";
 import { listBanjar, listJenisMipil, listTempek } from "../lib/services/master";
 import { listRtBtnPemasih } from "../lib/services/krama-query";
@@ -41,6 +41,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
   const [pilihan, setPilihan] = useState<Pilihan>("SEMUA");
   const [ukuranMm, setUkuranMm] = useState(STIKER_OPSI_DEFAULT.ukuranMm);
   const [jarakMm, setJarakMm] = useState(6);
+  const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -88,6 +89,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         tempekId: tempekId || undefined,
         rtBtn: isPipil ? undefined : rtBtn || undefined,
         jenisMipilIds: isPipil ? jenisIds : undefined,
+        q: q.trim() || undefined,
       });
       if (items.length === 0) {
         setError(isPipil ? "Tidak ada Pipil aktif untuk filter ini." : "Tidak ada Krama Tamiu/Tamiu aktif untuk filter ini.");
@@ -101,7 +103,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
       blobRef.current = url;
       const nmBanjar = banjar.find((b) => b.id === banjarId)?.nama ?? "semua banjar";
       const nmTempek = tempekList.find((t) => t.id === tempekId)?.nama;
-      const label = [nmBanjar, nmTempek, isPipil ? "" : rtBtn, isPipil ? "pipil" : pilihan === "SEMUA" ? "tamiu" : pilihan]
+      const label = [nmBanjar, nmTempek, q.trim() ? "cari" : "", isPipil ? "" : rtBtn, isPipil ? "pipil" : pilihan === "SEMUA" ? "tamiu" : pilihan]
         .filter(Boolean)
         .join("-");
       setFilename(stikerRumahPdfFilename(label, new Date().toISOString().slice(0, 10)));
@@ -112,7 +114,7 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
     } finally {
       setBusy(false);
     }
-  }, [pilihan, isPipil, klasifikasiAktif, banjarId, tempekId, rtBtn, jenisIds, ukuranMm, jarakMm, banjar, tempekList]);
+  }, [pilihan, isPipil, klasifikasiAktif, banjarId, tempekId, rtBtn, jenisIds, q, ukuranMm, jarakMm, banjar, tempekList]);
 
   if (pdfUrl) {
     return (
@@ -123,8 +125,9 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         pdfUrl={pdfUrl}
         loading={false}
         error=""
-        backTo={backTo}
-        backLabel={backLabel}
+        backTo=""
+        backLabel="Kembali ke Stiker Rumah"
+        onBack={tutupPdf}
         portrait
         extraToolbar={
           <Button type="button" variant="secondary" onClick={tutupPdf}>
@@ -147,6 +150,20 @@ export function StikerRumahPage({ mode = "pemasih" }: { mode?: "pemasih" | "pipi
         nama kepala, banjar dan tempek.
       </p>
       <Card className="p-4 space-y-3">
+        <div>
+          <Label>Cari (nama, nomor kartu, alamat)</Label>
+          <Input
+            value={q}
+            placeholder="Kosongkan untuk semua; isi untuk cetak satu/beberapa stiker"
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !busy) void buat();
+            }}
+          />
+          <p className="text-[11px] text-muted mt-1">
+            Beberapa kata = semua kata harus cocok. Digabung dengan filter di bawah.
+          </p>
+        </div>
         {!isPipil && (
           <div>
             <Label>Klasifikasi</Label>

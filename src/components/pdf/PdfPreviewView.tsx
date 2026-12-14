@@ -35,6 +35,7 @@ export function PdfPreviewView({
   portrait,
   thermalPreview,
   extraToolbar,
+  onBack,
 }: {
   title: string;
   subtitle?: string;
@@ -48,6 +49,8 @@ export function PdfPreviewView({
   portrait?: boolean;
   thermalPreview?: boolean;
   extraToolbar?: ReactNode;
+  /** Jika diisi, tombol kembali memanggil ini (bukan pindah ke backTo). */
+  onBack?: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -91,7 +94,19 @@ export function PdfPreviewView({
     <div className="pdf-preview-page min-h-screen flex flex-col bg-stone-200/90">
       <header className="pdf-preview-toolbar sticky top-0 z-10 border-b border-copper-200/80 bg-white/95 backdrop-blur-sm shadow-sm shrink-0">
         <div className="w-full max-w-full mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center gap-2 sm:gap-3">
-          <BackLink to={backTo}>{backLabel}</BackLink>
+          <BackLink
+            to={backTo}
+            onClick={
+              onBack
+                ? (e) => {
+                    e.preventDefault();
+                    onBack();
+                  }
+                : undefined
+            }
+          >
+            {backLabel}
+          </BackLink>
           <div
             className="hidden sm:block w-px self-stretch min-h-[2.25rem] bg-copper-200/90 shrink-0"
             aria-hidden
