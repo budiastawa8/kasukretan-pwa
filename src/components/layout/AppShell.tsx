@@ -237,7 +237,7 @@ export function AppShell() {
   const pageTitle = findNavLabel(pathname) ?? "Kasukretan";
 
   return (
-    <div className="flex h-screen overflow-hidden" data-shell={isPhone ? "phone" : "desktop"}>
+    <div className="fixed inset-0 flex overflow-hidden print:static print:h-screen" data-shell={isPhone ? "phone" : "desktop"}>
       {/* Desktop / tablet sidebar — jangan pakai md: agar Chrome "Situs desktop" di HP tidak memaksa sidebar */}
       <aside
         className={cn(
