@@ -10,6 +10,9 @@ import { BackLink } from "../ui/BackLink";
 import { Button } from "../ui/Button";
 import "../../styles/pdf-preview.css";
 import { appAlert } from "../ui/AppDialogHost";
+import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
+import { shareBytes } from "../../lib/share-file";
+import { isThermalNativeRuntime } from "../../lib/thermal-native-print";
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -36,6 +39,7 @@ export function PdfPreviewView({
   thermalPreview,
   extraToolbar,
   onBack,
+  pdfBytes,
 }: {
   title: string;
   subtitle?: string;
@@ -51,12 +55,23 @@ export function PdfPreviewView({
   extraToolbar?: ReactNode;
   /** Jika diisi, tombol kembali memanggil ini (bukan pindah ke backTo). */
   onBack?: () => void;
+  /** Byte PDF (opsional). Di HP/APK dipakai untuk simpan/bagikan, karena fetch(blob:) diblokir CSP. */
+  pdfBytes?: Uint8Array | null;
 }) {
+  const isPhone = useIsPhoneClient();
+  const native = isThermalNativeRuntime();
+  // Iframe PDF tidak tampil di browser HP / WebView; pakai panel "Buka PDF".
+  const noInlinePdf = isPhone || native;
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [zoom, setZoom] = useState(1);
   const [saving, setSaving] = useState(false);
 
   const handlePrint = useCallback(() => {
+    if (noInlinePdf) {
+      if (pdfBytes) void shareBytes(pdfBytes, filename, "application/pdf");
+      else if (pdfUrl) window.open(pdfUrl, "_blank", "noopener");
+      return;
+    }
     const win = iframeRef.current?.contentWindow;
     if (!win) {
       void appAlert("PDF belum siap. Tunggu hingga pratinjau tampil.");
@@ -68,12 +83,16 @@ export function PdfPreviewView({
     } catch {
       void appAlert("Tidak dapat membuka dialog cetak. Gunakan Simpan PDF lalu cetak dari aplikasi PDF.");
     }
-  }, []);
+  }, [noInlinePdf, pdfBytes, pdfUrl, filename]);
 
   async function handleSavePdf() {
     if (!pdfUrl) return;
     setSaving(true);
     try {
+      if (pdfBytes && noInlinePdf) {
+        await shareBytes(pdfBytes, filename, "application/pdf");
+        return;
+      }
       // Jangan fetch(blob:) — diblokir CSP `connect-src 'self'` di produksi ("Failed to fetch").
       // Unduh langsung lewat anchor ke blob URL yang sudah ada.
       const anchor = document.createElement("a");
@@ -187,7 +206,27 @@ export function PdfPreviewView({
         {loading && (
           <p className="text-center text-muted text-sm py-16">Membuat PDF…</p>
         )}
-        {!loading && pdfUrl && (
+        {!loading && pdfUrl && noInlinePdf && (
+          <div className="mx-auto max-w-sm mt-10 rounded-xl border border-copper-200 bg-white p-5 text-center space-y-3">
+            <p className="text-sm text-copper-900">
+              PDF sudah dibuat. Pratinjau di dalam halaman tidak didukung di HP.
+            </p>
+            {!native && (
+              <a
+                href={pdfUrl}
+                target="_blank"
+                rel="noopener"
+                className="inline-block rounded-lg bg-copper-700 px-4 py-2 text-sm font-medium text-white"
+              >
+                Buka PDF
+              </a>
+            )}
+            <p className="text-xs text-copper-700">
+              Gunakan tombol Simpan PDF untuk menyimpan atau membagikan berkas.
+            </p>
+          </div>
+        )}
+        {!loading && pdfUrl && !noInlinePdf && (
           <div
             className={`pdf-preview-scaler-host mx-auto${
               portrait ? " pdf-preview-scaler-host--portrait" : ""

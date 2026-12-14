@@ -13,6 +13,7 @@ export function JadwalDudukanPdfPreviewPage() {
   const [pdfError, setPdfError] = useState("");
   const [loading, setLoading] = useState(true);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [filename, setFilename] = useState("");
   const [title, setTitle] = useState("Kartu Dudukan");
   const [subtitle, setSubtitle] = useState<string | undefined>();
@@ -46,6 +47,7 @@ export function JadwalDudukanPdfPreviewPage() {
 
       const bytes = await generateJadwalDudukanPdf(data);
       const copy = new Uint8Array(bytes);
+      setPdfBytes(copy);
       const blob = new Blob([copy], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       blobUrlRef.current = url;
@@ -73,6 +75,7 @@ export function JadwalDudukanPdfPreviewPage() {
       subtitle={subtitle}
       filename={filename}
       pdfUrl={pdfUrl}
+      pdfBytes={pdfBytes}
       loading={loading && !loadError}
       error={loadError || pdfError}
       backTo={navState?.backTo ?? (id ? `/krama-pemasih/${id}` : "/krama-pemasih")}

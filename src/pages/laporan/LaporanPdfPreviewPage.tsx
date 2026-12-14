@@ -28,6 +28,7 @@ export function LaporanPdfPreviewPage() {
   const location = useLocation();
   const [previewState, setPreviewState] = useState(() => readLaporanPdfPreview());
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [filename, setFilename] = useState("");
   const [loading, setLoading] = useState(!!previewState);
   const [pdfError, setPdfError] = useState("");
@@ -49,6 +50,7 @@ export function LaporanPdfPreviewPage() {
       blobUrlRef.current = null;
     }
     setPdfUrl(null);
+    setPdfBytes(null);
 
     try {
       const bytes =
@@ -119,6 +121,7 @@ export function LaporanPdfPreviewPage() {
       const safeName = baseFilename.endsWith(".pdf") ? baseFilename : `${baseFilename}.pdf`;
       setFilename(safeName);
       const copy = new Uint8Array(bytes);
+      setPdfBytes(copy);
       const blob = new Blob([copy], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       blobUrlRef.current = url;
@@ -230,6 +233,7 @@ export function LaporanPdfPreviewPage() {
       subtitle={subtitle}
       filename={filename}
       pdfUrl={pdfUrl}
+      pdfBytes={pdfBytes}
       loading={loading}
       error={pdfError}
       backTo={previewState.backTo}

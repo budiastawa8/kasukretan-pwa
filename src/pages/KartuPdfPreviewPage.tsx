@@ -22,6 +22,7 @@ export function KartuPdfPreviewPage({ kind }: { kind: KartuPdfKind }) {
   const [pdfError, setPdfError] = useState("");
   const [loading, setLoading] = useState(true);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [filename, setFilename] = useState("");
   const [genKey, setGenKey] = useState(0);
   const blobUrlRef = useRef<string | null>(null);
@@ -77,6 +78,7 @@ export function KartuPdfPreviewPage({ kind }: { kind: KartuPdfKind }) {
       const bytes = await generateKartuPdfBytes(kind, krama, desa, anggotaCetak);
       setFilename(kartuPdfFilename(kind, krama, anggotaCetak));
       const copy = new Uint8Array(bytes);
+      setPdfBytes(copy);
       const blob = new Blob([copy], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       blobUrlRef.current = url;
@@ -163,6 +165,7 @@ export function KartuPdfPreviewPage({ kind }: { kind: KartuPdfKind }) {
       subtitle={subtitle}
       filename={filename}
       pdfUrl={pdfUrl}
+      pdfBytes={pdfBytes}
       loading={loading}
       error={pdfError}
       backTo={backTo}
