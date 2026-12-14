@@ -47,7 +47,7 @@ export async function listKramaUntukStiker(params: {
     banjarSql += " AND TRIM(k.rt_btn) = ?";
     args.push(params.rtBtn.trim());
   }
-  return db.select<StikerRumahItem[]>(
+  const rows = await db.select<StikerRumahItem[]>(
     `SELECT k.nomor_kartu, pd.nama_lengkap as kepala_nama, b.nama as banjar_nama, t.nama as tempek_nama, k.alamat as alamat,
             COALESCE(NULLIF(TRIM(jm.nama), ''), jkt.nama, jt.nama) as jenis_nama
      FROM krama k
@@ -62,4 +62,12 @@ export async function listKramaUntukStiker(params: {
      ORDER BY b.kode ASC, t.nama ASC, k.nomor_kartu ASC`,
     args
   );
+  // Urut menurut alamat (natural: "No 2" sebelum "No 10"); alamat kosong di akhir.
+  const kunci = (r: StikerRumahItem) => (r.alamat ?? "").trim();
+  return rows.sort((a, b) => {
+    const x = kunci(a);
+    const y = kunci(b);
+    if (!x !== !y) return x ? -1 : 1;
+    return x.localeCompare(y, "id", { numeric: true, sensitivity: "base" }) || a.nomor_kartu.localeCompare(b.nomor_kartu, "id", { numeric: true });
+  });
 }
