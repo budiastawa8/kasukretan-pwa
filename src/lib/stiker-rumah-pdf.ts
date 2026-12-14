@@ -88,12 +88,15 @@ export async function generateStikerRumahPdf(
   // Blok teks (atas→bawah): nomor kartu (selebar QR), nama, jenis krama, banjar/tempek.
   const nomorMax = sisi * 0.13;
   const lain = sisi * 0.045;
-  const pitch = lain * 1.08;
-  const teksH = pad / 2 + nomorMax * 1.05 + 4 * pitch;
+  // Tinggi blok teks = ukuran lama (3 baris) + jarak QR→teks dirapatkan, agar QR tidak mengecil
+  // meski ada baris alamat ke-4.
+  const jarakQr = pad * 0.4;
+  const teksH = pad / 2 + nomorMax * 1.05 + 3 * lain * 1.08 + (pad - jarakQr);
+  const pitch = (teksH - pad / 2 - nomorMax * 1.05) / 4;
   const headAtas = pad * 0.9; // jarak nama desa dari pembatas
   const hh = sisi * 0.185;
   const headH = namaDesa || wilayah || logo ? hh + headAtas : 0; // header identitas desa adat
-  const qrSisi = sisi - 2 * pad - teksH - headH;
+  const qrSisi = sisi - pad - jarakQr - teksH - headH;
 
   /** Ukuran font terbesar (≤ maks) agar teks muat dalam lebar. */
   const muat = (font: typeof fonts.bold, teks: string, lebar: number, maks: number) =>
@@ -113,7 +116,7 @@ export async function generateStikerRumahPdf(
     page.drawSvgPath(rectBulat(sisi, radius), { x, y: yBawah + sisi, borderColor: garis, borderWidth: 1.25 });
 
     const qr = await pdf.embedPng(await generateKartuQrPngBytes(item.nomor_kartu, 400, "H"));
-    page.drawImage(qr, { x: x + (sisi - qrSisi) / 2, y: yBawah + teksH + pad, width: qrSisi, height: qrSisi });
+    page.drawImage(qr, { x: x + (sisi - qrSisi) / 2, y: yBawah + teksH + jarakQr, width: qrSisi, height: qrSisi });
 
     if (headH > 0) {
       // Logo + nama desa + kecamatan/kabupaten: satu kelompok, dipusatkan bersama.
