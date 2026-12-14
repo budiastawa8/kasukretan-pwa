@@ -92,7 +92,8 @@ export async function generateStikerRumahPdf(
   // meski ada baris alamat ke-4.
   const jarakQr = pad * 0.4;
   const teksH = pad / 2 + nomorMax * 1.05 + 3 * lain * 1.08 + (pad - jarakQr);
-  const pitch = (teksH - pad / 2 - nomorMax * 1.05) / 4;
+  const bawah = pad * 0.25; // jarak baris alamat ke frame bawah
+  const pitch = (teksH - bawah - nomorMax * 1.05) / 4;
   const headAtas = pad * 0.9; // jarak nama desa dari pembatas
   const hh = sisi * 0.185;
   const headH = namaDesa || wilayah || logo ? hh + headAtas : 0; // header identitas desa adat
