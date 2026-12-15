@@ -43,6 +43,7 @@ const FOOTER_BLOCK_H = 30 * MM;
 
 export type BuktiSetoranDudukanLine = {
   nama: string;
+  jenis: string;
   alamat: string;
   periode: string;
   kali: number;
@@ -118,6 +119,7 @@ function aggregateLines(rows: DudukanRiwayatRow[]): BuktiSetoranDudukanLine[] {
     string,
     {
       nama: string;
+      jenis: string;
       alamat: string;
       kali: number;
       jumlah: number;
@@ -128,6 +130,7 @@ function aggregateLines(rows: DudukanRiwayatRow[]): BuktiSetoranDudukanLine[] {
     const key = r.krama_id || r.nomor_kartu;
     const cur = byKrama.get(key) ?? {
       nama: r.kepala_nama?.trim() || "—",
+      jenis: r.jenis_nama?.trim() || "—",
       alamat: r.alamat?.trim() || "—",
       kali: 0,
       jumlah: 0,
@@ -145,6 +148,7 @@ function aggregateLines(rows: DudukanRiwayatRow[]): BuktiSetoranDudukanLine[] {
     )
     .map((v) => ({
       nama: v.nama,
+      jenis: v.jenis,
       alamat: v.alamat,
       periode: rentangPeriodeDariBaris(v.baris),
       kali: v.kali,
@@ -285,17 +289,17 @@ function drawCenteredBoldLine(ctx: PageCtx, text: string): void {
   ctx.y -= LABEL_LINE_H;
 }
 
-const TABLE_COL_FRACTIONS = [0.4, 1.25, 1.65, 1.05, 0.55, 1.1];
-/** Penyesuaian lebar kolom (pt) relatif terhadap proporsi dasar: No, Nama, Alamat, Periode, #kali, Jml Bayar. */
-const TABLE_COL_WIDTH_DELTA_PT = [-5, 25, 30, -20, -15, -15] as const;
-const TABLE_HEADERS = ["No", "Nama", "Alamat", "Periode", "#kali", "Jml Bayar"];
+/** Lebar kolom (pt, dinormalisasi ke lebar konten): No, Nama, Jenis, Alamat, Periode, #kali, Jml Bayar. */
+const TABLE_COL_FRACTIONS = [24, 125, 75, 118, 68, 30, 70];
+const TABLE_COL_WIDTH_DELTA_PT = [0, 0, 0, 0, 0, 0, 0] as const;
+const TABLE_HEADERS = ["No", "Nama", "Jenis", "Alamat", "Periode", "#kali", "Jml Bayar"];
 const TABLE_AMOUNT_COL = TABLE_HEADERS.length - 1;
 /** No, Periode, #kali */
-const TABLE_CENTER_DATA_COLS = new Set([0, 3, 4]);
+const TABLE_CENTER_DATA_COLS = new Set([0, 4, 5]);
 /** Header: No, Nama, Alamat, Periode, #kali */
-const TABLE_CENTER_HEADER_COLS = new Set([0, 1, 2, 3, 4]);
-/** Nama, Alamat — isi rata kiri + wrap */
-const TABLE_WRAP_DATA_COLS = new Set([1, 2]);
+const TABLE_CENTER_HEADER_COLS = new Set([0, 1, 2, 3, 4, 5]);
+/** Nama, Jenis, Alamat — isi rata kiri + wrap */
+const TABLE_WRAP_DATA_COLS = new Set([1, 2, 3]);
 
 const TABLE_LAYOUT: SetoranTableLayout = {
   marginX: MARGIN_X,
@@ -362,6 +366,7 @@ function drawGroupTable(ctx: PageCtx, lines: BuktiSetoranDudukanLine[]): number 
     drawTableDataRow(ctx, [
       String(idx + 1),
       line.nama,
+      line.jenis,
       line.alamat,
       line.periode,
       String(line.kali),
