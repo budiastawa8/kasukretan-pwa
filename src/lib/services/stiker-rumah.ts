@@ -39,6 +39,15 @@ export async function listKramaUntukStiker(params: {
     `(${PEMISAH.map(() => `${kol} LIKE ? ESCAPE '\\'`).join(" OR ")})`;
   for (const kata of (params.q ?? "").trim().split(/\s+/).filter(Boolean)) {
     const esc = kata.replace(/[\\%_]/g, (c) => `\\${c}`);
+    if (/^\p{L}$/u.test(kata)) {
+      // Satu huruf ("A" pada "Blok A") harus berupa kata utuh, bukan awalan kata lain
+      // (kalau tidak, "A" ikut menemukan "Adi", "Abian", dst. → semua blok muncul).
+      const utuh = (kol: string) =>
+        `(' ' || REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(${kol}, '/', ' '), '-', ' '), '.', ' '), ',', ' '), '(', ' ') || ' ') LIKE ? ESCAPE '\\'`;
+      banjarSql += ` AND (${utuh("pd.nama_lengkap")} OR ${utuh("k.alamat")})`;
+      args.push(`% ${esc} %`, `% ${esc} %`);
+      continue;
+    }
     const awal = PEMISAH.map((p) => `${p ? "%" + p : ""}${esc}%`);
     banjarSql += ` AND (${awalKata("pd.nama_lengkap")} OR k.nomor_kartu LIKE ? ESCAPE '\\' OR ${awalKata("k.alamat")})`;
     args.push(...awal, `%${esc}%`, ...awal);
