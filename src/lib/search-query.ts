@@ -132,6 +132,12 @@ export function buildKramaSearchSql(
       args.push(normPrefix);
     }
 
+    // Alamat bisa berisi pola mirip nomor ("Blok I/004"): cari juga di alamat.
+    if (aliases.alamat) {
+      parts.push(`COALESCE(${aliases.alamat}, '') LIKE ${ph(style, n++)}`);
+      args.push(`%${classified.raw}%`);
+    }
+
     return { sql: ` AND (${parts.join(" OR ")})`, args, nextN: n };
   }
 

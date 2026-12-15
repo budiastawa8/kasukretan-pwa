@@ -406,6 +406,7 @@ function buildPaturunanListWhere(params?: PaturunanListFilter): { where: string;
         kartu: "k.nomor_kartu",
         kartuNorm: "k.nomor_kartu_norm",
         namaKepala: "p.nama_lengkap",
+        alamat: "k.alamat",
         includeAnggota: true,
         includeNik: false,
         kramaAlias: "k",

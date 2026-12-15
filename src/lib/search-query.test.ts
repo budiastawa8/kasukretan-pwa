@@ -43,6 +43,12 @@ describe("buildKramaSearchSql", () => {
     expect(r.args.length).toBeGreaterThanOrEqual(3);
   });
 
+  it("query mirip nomor ('I/004') tetap mencari di alamat", () => {
+    const r = buildKramaSearchSql("I/004", aliases);
+    expect(r.sql).toContain("k.alamat");
+    expect(r.args).toContain("%I/004%");
+  });
+
   it("teks memakai nama + EXISTS anggota", () => {
     const r = buildKramaSearchSql("Wayan", aliases, { startN: 2 });
     expect(r.sql).toContain("p.nama_lengkap LIKE");
