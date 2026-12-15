@@ -7,7 +7,8 @@ import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import java.lang.reflect.Method;
-import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashSet;
 
 public class MainActivity extends BridgeActivity {
 
@@ -41,7 +42,11 @@ public class MainActivity extends BridgeActivity {
             WebViewCompat.addDocumentStartJavaScript(
                 bridge.getWebView(),
                 script,
-                Collections.singleton("https://*.vercel.app")
+                new HashSet<>(Arrays.asList(
+                    "https://*.vercel.app",
+                    "https://kasukretan.net",
+                    "https://*.kasukretan.net"
+                ))
             );
         } catch (Throwable t) {
             Log.e(TAG, "Gagal menyuntik jembatan plugin ke origin desa", t);

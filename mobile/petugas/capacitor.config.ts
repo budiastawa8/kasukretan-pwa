@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
     cleartext: false,
     // Petugas mengisi alamat desanya sendiri di pemilih (hanya *.vercel.app yang diterima pemilih),
     // jadi desa baru tidak butuh APK baru. Domain sendiri (bukan vercel.app) harus ditambahkan di sini.
-    allowNavigation: ["*.vercel.app", "localhost"],
+    allowNavigation: ["*.vercel.app", "kasukretan.net", "*.kasukretan.net", "localhost"],
   },
   android: {
     allowMixedContent: false,

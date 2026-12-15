@@ -313,7 +313,7 @@
           </button>
         </div>
         <p class="hint">
-          Alamat diberikan admin desa, berakhiran .vercel.app. Setiap desa punya alamat
+          Alamat diberikan admin desa, berakhiran .vercel.app atau .kasukretan.net. Setiap desa punya alamat
           sendiri, jangan dicampur.
         </p>
         <div class="error" id="error" role="alert"></div>
@@ -557,8 +557,8 @@
             return;
           }
           var host = new URL(url).hostname;
-          if (!/\.vercel\.app$/i.test(host)) {
-            showError("Alamat harus berakhiran .vercel.app, contoh https://nama-desa.vercel.app");
+          if (!/(^|\.)(vercel\.app|kasukretan\.net)$/i.test(host)) {
+            showError("Alamat harus berakhiran .vercel.app atau .kasukretan.net, contoh https://nama-desa.kasukretan.net");
             return;
           }
           var name = String(nameInput.value || "").trim();
