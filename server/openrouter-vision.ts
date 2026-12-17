@@ -79,6 +79,8 @@ export async function openRouterVisionText(opts: {
       body: JSON.stringify({
         model,
         temperature: 0.1,
+        // Matikan "thinking": ekstraksi dokumen tidak perlu, dan membuat respons lambat → 504.
+        reasoning: { enabled: false },
         messages: [
           {
             role: "user",
@@ -94,7 +96,7 @@ export async function openRouterVisionText(opts: {
     if (err instanceof Error && err.name === "AbortError") {
       throw new HttpError(
         504,
-        `${opts.label} Vision timeout. Coba lagi atau gunakan foto lebih kecil.`
+        `${opts.label} terlalu lama diproses (timeout). Foto ulang lebih jelas: tegak lurus, dekat, tanpa pantulan lampu/flash, tulisan tidak buram.`
       );
     }
     throw new HttpError(502, "Gagal menghubungi layanan Vision (OpenRouter).");

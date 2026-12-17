@@ -141,6 +141,10 @@ export async function fetchKkScanStatus(): Promise<KkScanStatus> {
   }
 }
 
+const TIMEOUT_HINT =
+  "Scan terlalu lama diproses (timeout). Foto ulang lebih jelas: tegak lurus, dekat ke tabel anggota, " +
+  "tanpa pantulan lampu/flash, tulisan tidak buram. Lalu coba lagi, atau pakai OCR di HP.";
+
 async function tryOpenRouterScan(
   imageDataUrl: string,
   onProgress?: (p: KkScanPipelineProgress) => void
@@ -187,6 +191,9 @@ async function tryOpenRouterScan(
       if (err.error) detail = err.error;
     } catch {
       /* ignore */
+    }
+    if (res.status === 504 || res.status === 408) {
+      detail = TIMEOUT_HINT;
     }
     throw new VisionScanError(detail, "api");
   }

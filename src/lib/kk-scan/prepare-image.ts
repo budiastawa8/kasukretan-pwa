@@ -17,7 +17,7 @@ type CompressOpts = {
  * masih terbaca jelas; KTP cukup lebih kecil.
  */
 const PRESETS: Record<VisionImagePreset, CompressOpts> = {
-  kk: { maxEdge: 2048, quality: 0.85 },
+  kk: { maxEdge: 1600, quality: 0.8 },
   ktp: { maxEdge: 1024, quality: 0.72 },
 };
 
