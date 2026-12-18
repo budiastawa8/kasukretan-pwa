@@ -1,4 +1,4 @@
-import Database from "./database";
+import Database, { replikaTersedia } from "./database";
 import { isStaffApiReady, probeStaffApi } from "../staff-api";
 
 export class ServerUnreachableError extends Error {
@@ -9,6 +9,7 @@ export class ServerUnreachableError extends Error {
 }
 
 let dbInstance: Database | null = null;
+let dbOffline: Database | null = null;
 
 export function setDbInstance(db: Database): void {
   dbInstance = db;
@@ -42,7 +43,12 @@ export async function ensureDudukanKeringananTable(db: Pick<Database, "execute">
 /** Koneksi ke database desa lewat API. Skema & migrasi diurus server. */
 export async function getDb(): Promise<Database> {
   if (!isStaffApiReady()) {
-    if (!(await probeStaffApi(true))) throw new ServerUnreachableError();
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (offline || !(await probeStaffApi(true))) {
+      // Petugas dengan data lapangan terunduh: lanjut offline (hanya baca).
+      if (await replikaTersedia()) return (dbOffline ??= Database.offline());
+      throw new ServerUnreachableError();
+    }
     dbInstance = null;
   }
   if (!dbInstance) dbInstance = await Database.load();

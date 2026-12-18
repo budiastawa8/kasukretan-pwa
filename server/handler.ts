@@ -10,6 +10,7 @@ import {
 import { dbBatchWrite, dbExecute, dbSelect, getClient, type DbTiming } from "./db.js";
 import { ensureServerMigrations, resetServerMigrations } from "./ensure-migrations.js";
 import { executePetugasPaymentWrite } from "./petugas-guard.js";
+import { buildPaketLapangan } from "./petugas-paket.js";
 import { authorizeSql, type PetugasGuard } from "./policy.js";
 import { samarkanBaris } from "./pii-mask.js";
 import {
@@ -243,6 +244,13 @@ async function handleRoute(path: string, req: ApiRequest, res: ServerResponse): 
       String(body.newPassword ?? "")
     );
     send(res, 200, { ok: true, token: signToken(fresh), user: fresh });
+    return;
+  }
+
+  /** Paket data untuk pengumpulan offline (petugas lapangan). */
+  if (path === "petugas/paket-lapangan" && method === "GET") {
+    await ensureServerMigrations();
+    send(res, 200, { ok: true, paket: await buildPaketLapangan(user) });
     return;
   }
 

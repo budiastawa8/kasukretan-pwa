@@ -10,6 +10,12 @@ vi.mock("./db/client", () => ({
 
 vi.mock("./staff-api", () => ({
   isStaffApiReady: () => true,
+  clearSelectCache: () => {},
+}));
+
+const tunggakan = vi.fn();
+vi.mock("./services/dudukan", () => ({
+  getTunggakanDudukanKrama: (...a: unknown[]) => tunggakan(...a),
 }));
 
 describe("petugas-payment-outbox", () => {
@@ -17,6 +23,7 @@ describe("petugas-payment-outbox", () => {
     vi.resetModules();
     execute.mockReset();
     select.mockReset();
+    tunggakan.mockReset();
     vi.stubGlobal("navigator", { onLine: true });
     // Hapus DB outbox antar tes
     await new Promise<void>((resolve, reject) => {
@@ -131,5 +138,56 @@ describe("petugas-payment-outbox", () => {
     });
     expect(saved.mode).toBe("queued");
     expect(await listPetugasPaymentOutbox()).toHaveLength(1);
+  });
+
+  it("flush tetap menyimpan tapi menandai 'perlu dicek' bila sisa terbaru lebih kecil", async () => {
+    const { enqueuePetugasPaymentOutbox, flushPetugasPaymentOutbox } = await import(
+      "./petugas-payment-outbox"
+    );
+    select.mockResolvedValue([]);
+    execute.mockResolvedValue({ rowsAffected: 1 });
+    tunggakan.mockResolvedValue([{ tahun: 2026, bulan: 3, sisa: 0 }]);
+    await enqueuePetugasPaymentOutbox({
+      kind: "dudukan",
+      label: "Dudukan",
+      writes: [
+        {
+          paymentId: "dd-1",
+          table: "dudukan_pembayaran",
+          sql: "INSERT INTO dudukan_pembayaran (id) VALUES (?)",
+          bind: ["dd-1"],
+          meta: { kramaId: "k1", tahun: 2026, bulan: 3, jumlah: 25000, petugasId: "t1" },
+        },
+      ],
+    });
+    const result = await flushPetugasPaymentOutbox();
+    expect(result.synced).toBe(1);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(String(execute.mock.calls[1][0])).toContain("pembayaran_perlu_dicek");
+    expect(execute.mock.calls[1][1][2]).toBe("dd-1");
+  });
+
+  it("flush tanpa konflik tidak menulis tanda", async () => {
+    const { enqueuePetugasPaymentOutbox, flushPetugasPaymentOutbox } = await import(
+      "./petugas-payment-outbox"
+    );
+    select.mockResolvedValue([]);
+    execute.mockResolvedValue({ rowsAffected: 1 });
+    tunggakan.mockResolvedValue([{ tahun: 2026, bulan: 3, sisa: 25000 }]);
+    await enqueuePetugasPaymentOutbox({
+      kind: "dudukan",
+      label: "Dudukan",
+      writes: [
+        {
+          paymentId: "dd-2",
+          table: "dudukan_pembayaran",
+          sql: "INSERT INTO dudukan_pembayaran (id) VALUES (?)",
+          bind: ["dd-2"],
+          meta: { kramaId: "k1", tahun: 2026, bulan: 3, jumlah: 25000 },
+        },
+      ],
+    });
+    await flushPetugasPaymentOutbox();
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 });

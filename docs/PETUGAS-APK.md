@@ -146,9 +146,18 @@ Printer tersimpan di aplikasi; cetak berikutnya menyambung ulang otomatis (terma
 - Transport: plugin `ThermalPrinter` (Kotlin) di APK
 - Browser Chrome tanpa APK: tetap memakai Web Bluetooth (BLE saja); tanpa pemilih server APK
 
+## Pengumpulan offline
+
+1. **Sebelum turun lapangan** (ada sinyal): buka *Pengumpulan* → kartu **Unduh data lapangan**. Paket berisi krama wilayah petugas, iuran aktif, dan riwayat pembayarannya (tanpa NIK/foto/password) disimpan di HP sebagai replika SQLite (sql.js, IndexedDB). Diperbarui otomatis bila lebih dari 24 jam.
+2. **Tanpa sinyal**: cari krama / scan kartu, lihat sisa, catat pembayaran, cetak struk tetap jalan. Pembayaran masuk antrian (IndexedDB) dan langsung memotong sisa di replika agar tidak tercatat ganda.
+3. **Ada sinyal lagi**: antrian terkirim otomatis (atau tombol *Kirim sekarang*). Bila sisa tagihan ternyata sudah berubah (mis. sudah dibayar jalur lain), pembayaran tetap tersimpan dan ditandai di tabel `pembayaran_perlu_dicek` — tampil di kartu **Perlu dicek** pada menu Setoran (admin/keuangan).
+4. Keluar (logout) menghapus data lapangan dari HP, kecuali masih ada antrian yang belum terkirim.
+
+Keterbatasan: hanya pembayaran belum disetor (`disetorLangsung = false`) yang bisa diantrikan; Dudukan bayar-sekaligus dengan keringanan butuh sinyal; hapus pembayaran butuh sinyal.
+
 ## Di luar v1
 
 - Signing release / Play Store
 - iOS
-- Bundle aset offline penuh
+- Bundle aset offline penuh (aset PWA dicache service worker; uji cold-start offline di perangkat)
 - Direktori pusat daftar desa (saat ini daftar diisi manual di HP)

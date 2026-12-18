@@ -35,6 +35,7 @@ import {
   listPenerimaanDanaLain,
 } from "../../lib/services/penerimaan-dana-lain";
 import { PenerimaanDanaLainDialog } from "../dana-lain/PenerimaanDanaLainDialog";
+import { PerluDicekCard } from "./PerluDicekCard";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { HapusPembayaranDialog } from "../pembayaran/HapusPembayaranDialog";
@@ -308,6 +309,7 @@ export function SetoranPanel({
 
   return (
     <>
+      {canEdit && <PerluDicekCard />}
       {canEdit && (
         <Card title="Punia & Dana Kerjasama" className={WARNA_TAB["setoran"].cardAccent}>
           <p className="text-xs text-muted mb-2 leading-snug">

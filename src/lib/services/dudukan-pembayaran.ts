@@ -816,6 +816,13 @@ export async function createPembayaranDudukanMulti(
       table: "dudukan_pembayaran",
       sql: singleRowSql,
       bind: r.args,
+      meta: {
+        kramaId: params.kramaId,
+        tahun: Number(r.args[2]),
+        bulan: Number(r.args[3]),
+        jumlah: Number(r.args[4]),
+        petugasId: params.petugasId,
+      },
     })),
   });
 

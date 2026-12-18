@@ -16,6 +16,7 @@ import { KartuQrScanner } from "../components/KartuQrScanner";
 import { PaturunanPembayaranDialog } from "../components/paturunan/PaturunanPembayaranDialog";
 import { DudukanPembayaranDialog } from "../components/dudukan/DudukanPembayaranDialog";
 import { PenerimaanDanaLainDialog } from "../components/dana-lain/PenerimaanDanaLainDialog";
+import { DataLapanganCard } from "../components/pengumpulan/DataLapanganCard";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { HapusPembayaranDialog } from "../components/pembayaran/HapusPembayaranDialog";
@@ -482,6 +483,7 @@ export function PengumpulanPage() {
             )}
           </div>
         )}
+        {user && <DataLapanganCard userId={user.id} online={outboxOnline} />}
         {!mode ? (
           <PilihMode onPilih={gantiMode} allowed={modePengumpulanDiizinkan(petugas)} />
         ) : (

@@ -81,6 +81,9 @@ describe("authorizeSql — petugas tambahan", () => {
 
   it("boleh menulis jejak hapus pembayaran", () => {
     expect(allowed("petugas", "INSERT INTO pembayaran_hapus_log (id) VALUES (?)")).toBe(true);
+    expect(allowed("petugas", "INSERT INTO pembayaran_perlu_dicek (id) VALUES (?)")).toBe(true);
+    expect(allowed("petugas", "UPDATE pembayaran_perlu_dicek SET status = 'selesai'")).toBe(false);
+    expect(allowed("keuangan", "UPDATE pembayaran_perlu_dicek SET status = 'selesai'")).toBe(true);
   });
 
   it("tidak boleh membaca password_hash", () => {

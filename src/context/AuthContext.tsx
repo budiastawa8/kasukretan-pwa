@@ -15,6 +15,9 @@ import {
   SESSION_EXPIRED_EVENT,
 } from "../lib/staff-api";
 
+import { clearReplica } from "../lib/offline/petugas-replica";
+import { countPendingPetugasPaymentOutbox } from "../lib/petugas-payment-outbox";
+
 interface AuthContextValue {
   user: SessionUser | null;
   setUser: (u: SessionUser | null) => void;
@@ -46,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     void staffLogout();
     clearStaffSession();
+    // Data krama di perangkat dihapus saat keluar — kecuali masih ada pembayaran offline yang belum terkirim.
+    void countPendingPetugasPaymentOutbox()
+      .then((n) => (n === 0 ? clearReplica() : undefined))
+      .catch(() => {});
     setUserPersist(null);
   }, [setUserPersist]);
 

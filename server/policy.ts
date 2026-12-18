@@ -69,6 +69,7 @@ const KEUANGAN_TABLES = new Set([
   "setoran",
   "penerimaan_dana_lain",
   "pembayaran_hapus_log",
+  "pembayaran_perlu_dicek",
 ]);
 
 /** Pengumuman portal krama — ditulis admin & operator (saklar per desa di `desa_adat`). */
@@ -176,7 +177,11 @@ function canWrite(role: Role, verb: WriteVerb, table: string, stripped: string):
   if (role === "prajuru") return false;
   if (SHARED_TABLES.has(table)) return true;
   /** Petugas wajib mencatat jejak sebelum menghapus pembayaran miliknya. */
-  if (role === "petugas" && table === "pembayaran_hapus_log" && verb === "insert") {
+  if (
+    role === "petugas" &&
+    (table === "pembayaran_hapus_log" || table === "pembayaran_perlu_dicek") &&
+    verb === "insert"
+  ) {
     return true;
   }
   if (role === "petugas") return false;

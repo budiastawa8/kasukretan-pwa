@@ -350,6 +350,32 @@ async function keringananDudukanSekaligus(db: MigrationDb): Promise<void> {
   await ensureColumn(db, "desa_adat", "keringanan_dudukan_bulan_potong", "INTEGER NOT NULL DEFAULT 0");
 }
 
+/**
+ * Pembayaran petugas dari antrian offline yang saat sinkron ternyata sisa tagihannya
+ * sudah lunas/lebih kecil: disimpan apa adanya, ditandai di sini untuk dicek admin.
+ */
+async function pembayaranPerluDicek(db: MigrationDb): Promise<void> {
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS pembayaran_perlu_dicek (
+      id TEXT PRIMARY KEY,
+      tabel TEXT NOT NULL,
+      pembayaran_id TEXT NOT NULL,
+      krama_id TEXT,
+      petugas_id TEXT,
+      jumlah REAL NOT NULL DEFAULT 0,
+      sisa_saat_sinkron REAL,
+      catatan TEXT,
+      status TEXT NOT NULL DEFAULT 'baru',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`);
+  await db.execute(
+    `CREATE INDEX IF NOT EXISTS idx_pembayaran_perlu_dicek_status ON pembayaran_perlu_dicek (status, created_at)`
+  );
+  await db.execute(
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_pembayaran_perlu_dicek_bayar ON pembayaran_perlu_dicek (tabel, pembayaran_id)`
+  );
+}
+
 /** Urutan tetap. Tambahkan migrasi baru HANYA di akhir. */
 export const MIGRATIONS: readonly Migration[] = [
   { id: "0001-cloud-baseline", up: cloudBaseline },
@@ -359,6 +385,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: "0005-portal-unduh-salinan", up: portalUnduhSalinan },
   { id: "0006-pengumuman", up: pengumumanPortal },
   { id: "0007-keringanan-dudukan-bayar-sekaligus", up: keringananDudukanSekaligus },
+  { id: "0008-pembayaran-perlu-dicek", up: pembayaranPerluDicek },
 ];
 
 const CREATE_TRACKING_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (

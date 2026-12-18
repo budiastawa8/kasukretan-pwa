@@ -4,7 +4,9 @@
  */
 
 import { getDb } from "./db/client";
-import { isStaffApiReady } from "./staff-api";
+import { clearSelectCache, isStaffApiReady } from "./staff-api";
+import { isBrowserOnline, isLikelyNetworkError } from "./offline/network-error";
+import { isReplicaReady, replicaExecute } from "./offline/petugas-replica";
 
 const IDB_NAME = "kasukretan_petugas_outbox";
 const IDB_STORE = "payments";
@@ -19,6 +21,20 @@ export type PetugasOutboxWrite = {
   table: "paturunan_pembayaran" | "dudukan_pembayaran" | "penerimaan_dana_lain";
   sql: string;
   bind: unknown[];
+  /** Untuk deteksi sisa tagihan basi saat sinkron (opsional). */
+  meta?: PetugasOutboxMeta;
+};
+
+export type PetugasOutboxMeta = {
+  kramaId: string;
+  jumlah: number;
+  petugasId?: string;
+  /** Paturunan */
+  iuranId?: string;
+  jenis?: string;
+  /** Dudukan */
+  tahun?: number;
+  bulan?: number;
 };
 
 export type PetugasOutboxItem = {
@@ -66,19 +82,7 @@ function newOutboxId(): string {
     : `ob-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function isBrowserOnline(): boolean {
-  if (typeof navigator === "undefined") return true;
-  return navigator.onLine !== false;
-}
-
-/** Gagal karena jaringan / server down — boleh masuk outbox. */
-export function isLikelyNetworkError(err: unknown): boolean {
-  if (!isBrowserOnline()) return true;
-  const msg = err instanceof Error ? err.message : String(err);
-  return /Tidak dapat terhubung|Failed to fetch|NetworkError|Load failed|internet|ECONN|ETIMEDOUT|aborted|timeout|HTTP 5\d\d|502|503|504|network/i.test(
-    msg
-  );
-}
+export { isBrowserOnline, isLikelyNetworkError };
 
 async function idbGetAll(): Promise<PetugasOutboxItem[]> {
   const db = await openIdb();
@@ -195,11 +199,75 @@ async function paymentExists(table: PetugasOutboxWrite["table"], paymentId: stri
   return Boolean(rows[0]?.id);
 }
 
+/** Sisa tagihan terbaru (server) lebih kecil dari yang dibayar → kembalikan catatan, selain itu null. */
+async function periksaKonflik(w: PetugasOutboxWrite): Promise<{ sisa: number; catatan: string } | null> {
+  const m = w.meta;
+  if (!m || !(m.jumlah > 0)) return null;
+  try {
+    if (w.table === "paturunan_pembayaran" && m.iuranId && (m.jenis ?? "wajib") === "wajib") {
+      const [{ getTagihanPaturunanKramaIuran, getPembayaranTotals }, { hitungSisaPaturunan }] = await Promise.all([
+        import("./services/paturunan-pembayaran"),
+        import("./paturunan-hitung"),
+      ]);
+      const [tagihan, totals] = await Promise.all([
+        getTagihanPaturunanKramaIuran(m.kramaId, m.iuranId),
+        getPembayaranTotals(m.kramaId, m.iuranId),
+      ]);
+      const sisa = hitungSisaPaturunan(tagihan, totals.wajib);
+      if (m.jumlah > sisa + 0.5) {
+        return {
+          sisa,
+          catatan: `Dikumpulkan offline Rp ${m.jumlah}; saat sinkron sisa paturunan tinggal Rp ${sisa}.`,
+        };
+      }
+    }
+    if (w.table === "dudukan_pembayaran" && m.tahun != null && m.bulan != null) {
+      const { getTunggakanDudukanKrama } = await import("./services/dudukan");
+      const bulan = (await getTunggakanDudukanKrama(m.kramaId)).find(
+        (b) => b.tahun === m.tahun && b.bulan === m.bulan
+      );
+      if (bulan && m.jumlah > bulan.sisa + 0.5) {
+        return {
+          sisa: bulan.sisa,
+          catatan: `Dikumpulkan offline Rp ${m.jumlah}; saat sinkron sisa Dudukan ${m.bulan}/${m.tahun} tinggal Rp ${bulan.sisa}.`,
+        };
+      }
+    }
+  } catch {
+    /* pemeriksaan gagal (mis. jaringan) → jangan blokir pengiriman */
+  }
+  return null;
+}
+
+async function tandaiPerluDicek(
+  w: PetugasOutboxWrite,
+  k: { sisa: number; catatan: string }
+): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `INSERT OR IGNORE INTO pembayaran_perlu_dicek
+       (id, tabel, pembayaran_id, krama_id, petugas_id, jumlah, sisa_saat_sinkron, catatan, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+    [
+      `pd-${w.paymentId}`,
+      w.table,
+      w.paymentId,
+      w.meta?.kramaId ?? null,
+      w.meta?.petugasId ?? null,
+      w.meta?.jumlah ?? 0,
+      k.sisa,
+      k.catatan,
+    ]
+  );
+}
+
 async function applyWrites(writes: PetugasOutboxWrite[]): Promise<void> {
   const db = await getDb();
   for (const w of writes) {
     if (await paymentExists(w.table, w.paymentId)) continue;
+    const konflik = await periksaKonflik(w);
     await db.execute(w.sql, w.bind);
+    if (konflik) await tandaiPerluDicek(w, konflik);
   }
 }
 
@@ -222,6 +290,9 @@ export async function commitPaymentWrites(params: {
       label: params.label,
       writes: params.writes,
     });
+    // Cermin ke replika lokal agar sisa tagihan langsung berkurang (cegah bayar ganda di perangkat ini).
+    if (isReplicaReady()) for (const w of params.writes) replicaExecute(w.sql, w.bind);
+    clearSelectCache();
     return { mode: "queued", paymentIds };
   };
 

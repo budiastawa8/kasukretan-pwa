@@ -482,6 +482,13 @@ export async function createPembayaranDenganAlokasi(
       table: "paturunan_pembayaran",
       sql: p.sql,
       bind: p.bind,
+      meta: {
+        kramaId: params.kramaId,
+        iuranId: params.iuranId,
+        jenis: String(p.bind[3]),
+        jumlah: Number(p.bind[4]),
+        petugasId: params.petugasId,
+      },
     })),
   });
 
