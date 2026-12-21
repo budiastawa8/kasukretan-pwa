@@ -52,7 +52,7 @@ describe("buildRekapPembayaranDudukan", () => {
   it("builder PDF dan Excel memuat baris total", () => {
     const rekap = buildRekapPembayaranDudukan([raw({})]);
     const pdf = buildRekapPembayaranDudukanPdfInput({ rekap, dari: "2025-01-01", sampai: "2025-01-31" });
-    expect(pdf.headers).toHaveLength(7);
+    expect(pdf.headers).toHaveLength(8);
     expect(pdf.rows).toHaveLength(2);
     const xl = buildRekapPembayaranDudukanExcelRows(rekap);
     expect(xl[1]![6]).toBe(10000);

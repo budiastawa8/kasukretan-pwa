@@ -38,7 +38,7 @@ import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { ArrowLeft, Filter, HandCoins, RotateCcw } from "lucide-react";
 
 const PAGE_ID = "laporan/rekap-pembayaran-dudukan";
-const COLS = 7;
+const COLS = 8;
 
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
@@ -281,7 +281,8 @@ export function LaporanRekapPembayaranDudukanPage() {
                 <th className="pr-3">Jenis Krama</th>
                 <th className="pr-3 text-right">Tarif</th>
                 <th className="pr-3 whitespace-nowrap">Periode Bayar</th>
-                <th className="text-right">Total Bayar</th>
+                <th className="pr-3 text-right">Total Bayar</th>
+                <th>Petugas</th>
               </tr>
             </thead>
             <tbody>
@@ -307,16 +308,18 @@ export function LaporanRekapPembayaranDudukanPage() {
                       <td className="pr-3 py-1">{r.jenis_nama}</td>
                       <td className="pr-3 py-1 text-right tabular-nums">{fmtRp(r.tarif)}</td>
                       <td className="pr-3 py-1 whitespace-nowrap">{r.periode}</td>
-                      <td className="py-1 text-right tabular-nums">{formatRupiah(r.total)}</td>
+                      <td className="pr-3 py-1 text-right tabular-nums">{formatRupiah(r.total)}</td>
+                      <td className="py-1">{r.petugas}</td>
                     </tr>
                   ))}
                   <tr className="border-t-2 border-copper-300 bg-copper-100/70 font-semibold">
                     <td className="pr-3 py-1" colSpan={6}>
                       JUMLAH KESELURUHAN
                     </td>
-                    <td className="py-1 text-right tabular-nums">
+                    <td className="pr-3 py-1 text-right tabular-nums">
                       {formatRupiah(rekap.grandTotal)}
                     </td>
+                    <td />
                   </tr>
                 </>
               )}

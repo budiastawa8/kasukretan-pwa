@@ -11,6 +11,7 @@ export const REKAP_PEMBAYARAN_DUDUKAN_HEADERS = [
   "Tarif",
   "Periode Bayar",
   "Total Bayar",
+  "Petugas",
 ] as const;
 
 function fmtRp(n: number): string {
@@ -44,8 +45,9 @@ export function buildRekapPembayaranDudukanExcelRows(
     r.tarif,
     r.periode,
     r.total,
+    r.petugas,
   ]);
-  rows.push(["JUMLAH KESELURUHAN", "", "", "", "", "", rekap.grandTotal]);
+  rows.push(["JUMLAH KESELURUHAN", "", "", "", "", "", rekap.grandTotal, ""]);
   return rows;
 }
 
@@ -65,8 +67,9 @@ export function buildRekapPembayaranDudukanPdfInput(opts: {
     fmtRp(r.tarif),
     r.periode,
     fmtRp(r.total),
+    r.petugas,
   ]);
-  rows.push(["JUMLAH KESELURUHAN", "", "", "", "", "", formatRupiah(rekap.grandTotal)]);
+  rows.push(["JUMLAH KESELURUHAN", "", "", "", "", "", formatRupiah(rekap.grandTotal), ""]);
   const footerIdx = rows.length - 1;
 
   return {
@@ -79,7 +82,7 @@ export function buildRekapPembayaranDudukanPdfInput(opts: {
     ],
     headers: [...REKAP_PEMBAYARAN_DUDUKAN_HEADERS],
     rows,
-    columnFractions: [0.05, 0.14, 0.27, 0.16, 0.12, 0.13, 0.13],
+    columnFractions: [0.04, 0.11, 0.21, 0.12, 0.09, 0.14, 0.11, 0.18],
     alignRight: [0, 4, 6],
     rowCellMerges: { [footerIdx]: { 0: 6 } },
     rowAlignCenter: { [footerIdx]: [0] },
@@ -87,9 +90,10 @@ export function buildRekapPembayaranDudukanPdfInput(opts: {
     highlightRows: [footerIdx],
     thickBorderBeforeRows: [footerIdx],
     orientation: "portrait",
-    rowFontSize: 9,
-    headerFontSize: 9,
-    wrapColumns: [2, 3],
+    rowFontSize: 8,
+    headerFontSize: 8,
+    wrapColumns: [1, 2, 3, 5, 7],
+    wrapHeaderColumns: [1, 5, 6],
     tableBottomMarginMm: 5,
     rowLineLeading: 1.2,
     rowPadMm: 1,

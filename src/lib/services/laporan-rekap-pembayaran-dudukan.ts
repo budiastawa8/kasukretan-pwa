@@ -26,6 +26,7 @@ export type RekapPembayaranDudukanRaw = {
   tahun: number;
   bulan: number;
   jumlah: number;
+  petugas_nama?: string | null;
 };
 
 export type RekapPembayaranDudukanRow = {
@@ -36,6 +37,7 @@ export type RekapPembayaranDudukanRow = {
   tarif: number;
   periode: string;
   total: number;
+  petugas: string;
 };
 
 export type RekapPembayaranDudukan = {
@@ -54,17 +56,20 @@ export function buildRekapPembayaranDudukan(raw: RekapPembayaranDudukanRaw[]): R
     min: PeriodeBulanTahun;
     max: PeriodeBulanTahun;
     total: number;
+    petugas: string[];
   };
   const byKrama = new Map<string, Acc>();
   for (const r of raw) {
     const jumlah = Math.round(Number(r.jumlah) || 0);
     if (jumlah <= 0) continue;
     const p = { tahun: Number(r.tahun), bulan: Number(r.bulan) };
+    const pt = r.petugas_nama?.trim() ?? "";
     const acc = byKrama.get(r.krama_id);
     if (!acc) {
-      byKrama.set(r.krama_id, { first: r, min: p, max: p, total: jumlah });
+      byKrama.set(r.krama_id, { first: r, min: p, max: p, total: jumlah, petugas: pt ? [pt] : [] });
       continue;
     }
+    if (pt && !acc.petugas.includes(pt)) acc.petugas.push(pt);
     if (urut(p) < urut(acc.min)) acc.min = p;
     if (urut(p) > urut(acc.max)) acc.max = p;
     acc.total += jumlah;
@@ -90,6 +95,7 @@ export function buildRekapPembayaranDudukan(raw: RekapPembayaranDudukanRaw[]): R
     tarif: Math.round(Number(a.first.tarif) || 0),
     periode: formatPeriodeDudukanRentang(a.min, a.max),
     total: a.total,
+    petugas: a.petugas.join(", ") || "—",
   }));
   return { rows, grandTotal: rows.reduce((s, r) => s + r.total, 0) };
 }
@@ -116,7 +122,8 @@ export async function getRekapPembayaranDudukan(
            COALESCE(jkt.dudukan_nominal, jt.dudukan_nominal, 0) as tarif,
            p.tahun,
            p.bulan,
-           p.jumlah
+           p.jumlah,
+           tk.nama as petugas_nama
     FROM dudukan_pembayaran p
     JOIN krama k ON k.id = p.krama_id
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
@@ -124,6 +131,7 @@ export async function getRekapPembayaranDudukan(
     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
     JOIN banjar b ON b.id = k.banjar_id
     LEFT JOIN tempek t ON t.id = k.tempek_id
+    LEFT JOIN tim_kasukretan tk ON tk.id = p.petugas_id
     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
     LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
     LEFT JOIN jenis_tamiu jt_snap ON jt_snap.id = p.jenis_tamiu_id
