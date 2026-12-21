@@ -186,15 +186,15 @@ function appendWilayahFilter(
   w: RekapPenerimaanDudukanWilayah
 ): { sql: string; n: number } {
   if (w.banjarId?.trim()) {
-    sql += ` AND k.banjar_id = ${n++}`;
+    sql += ` AND k.banjar_id = $${n++}`;
     args.push(w.banjarId.trim());
   }
   if (w.tempekId?.trim()) {
-    sql += ` AND k.tempek_id = ${n++}`;
+    sql += ` AND k.tempek_id = $${n++}`;
     args.push(w.tempekId.trim());
   }
   if (w.rtBtn?.trim()) {
-    sql += ` AND TRIM(k.rt_btn) = ${n++}`;
+    sql += ` AND TRIM(k.rt_btn) = $${n++}`;
     args.push(w.rtBtn.trim());
   }
   return { sql, n };
