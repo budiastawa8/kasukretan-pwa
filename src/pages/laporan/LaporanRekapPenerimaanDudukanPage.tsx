@@ -35,7 +35,7 @@ import {
   type RekapPetugasDudukanTipe,
 } from "../../lib/services/laporan-rekap-penerimaan-dudukan";
 import { listRtBtnPemasih } from "../../lib/services/krama";
-import { listBanjar } from "../../lib/services/master";
+import { listBanjar, listTempek } from "../../lib/services/master";
 import { clampPage, LIST_PAGE_SIZE, paginateSlice } from "../../lib/pagination";
 import { cn, formatTanggalLahir } from "../../lib/utils";
 import { Card } from "../../components/ui/Card";
@@ -225,7 +225,9 @@ export function LaporanRekapPenerimaanDudukanPage() {
   );
   const [rekapPetugas, setRekapPetugas] = useState<RekapPenerimaanDudukanPetugas | null>(null);
   const [banjar, setBanjar] = useState<Awaited<ReturnType<typeof listBanjar>>>([]);
+  const [tempek, setTempek] = useState<Awaited<ReturnType<typeof listTempek>>>([]);
   const [rtBtnOptions, setRtBtnOptions] = useState<string[]>([]);
+  const [tempekId, setTempekId] = usePersistedScalar(PAGE_ID, "tempekId", "");
   const [banjarId, setBanjarId] = usePersistedScalar(PAGE_ID, "banjarId", "");
   const [rtBtn, setRtBtn] = usePersistedScalar(PAGE_ID, "rtBtn", "");
   const [petugasTipe, setPetugasTipe] = usePersistedScalar(PAGE_ID, "petugasTipe", "");
@@ -242,6 +244,14 @@ export function LaporanRekapPenerimaanDudukanPage() {
   }, []);
 
   useEffect(() => {
+    if (!banjarId) {
+      setTempek([]);
+      return;
+    }
+    listTempek(banjarId).then(setTempek);
+  }, [banjarId]);
+
+  useEffect(() => {
     listRtBtnPemasih({ banjarId: banjarId || undefined, statusKrama: "aktif" }).then(
       setRtBtnOptions
     );
@@ -252,13 +262,32 @@ export function LaporanRekapPenerimaanDudukanPage() {
     [banjar, banjarId]
   );
 
+  const selectedTempekNama = useMemo(
+    () => tempek.find((t) => t.id === tempekId)?.nama ?? "",
+    [tempek, tempekId]
+  );
+
+  const wilayahLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedBanjarNama) parts.push(formatBanjarLaporanNama(selectedBanjarNama));
+    if (selectedTempekNama) parts.push(`Tempek ${selectedTempekNama}`);
+    if (rtBtn) parts.push(`RT/BTN ${rtBtn}`);
+    return parts.join(" · ");
+  }, [selectedBanjarNama, selectedTempekNama, rtBtn]);
+
   const load = useCallback(async () => {
     setPageTransaksi(1);
     setPagePetugas(1);
     setLoading(true);
     setError("");
     try {
-      const params = { dari: dari || undefined, sampai: sampai || undefined };
+      const params = {
+        dari: dari || undefined,
+        sampai: sampai || undefined,
+        banjarId: banjarId || undefined,
+        tempekId: tempekId || undefined,
+        rtBtn: rtBtn || undefined,
+      };
       if (mode === "perTransaksi") {
         setRekapBulan(null);
         setRekapPetugas(null);
@@ -269,8 +298,6 @@ export function LaporanRekapPenerimaanDudukanPage() {
         setRekapPetugas(
           await getRekapPenerimaanDudukanPetugas({
             ...params,
-            banjarId: banjarId || undefined,
-            rtBtn: rtBtn || undefined,
             tipe: parsePetugasTipe(petugasTipe),
             kelompok: parsePetugasKelompok(petugasKelompok),
           })
@@ -288,7 +315,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
     } finally {
       setLoading(false);
     }
-  }, [dari, sampai, mode, banjarId, rtBtn, petugasTipe, petugasKelompok]);
+  }, [dari, sampai, mode, banjarId, tempekId, rtBtn, petugasTipe, petugasKelompok]);
 
   useEffect(() => {
     void load();
@@ -383,9 +410,10 @@ export function LaporanRekapPenerimaanDudukanPage() {
     clearPagePersistedState(PAGE_ID);
     setDari("");
     setSampai("");
+    setBanjarId("");
+    setTempekId("");
+    setRtBtn("");
     if (mode === "perPetugas") {
-      setBanjarId("");
-      setRtBtn("");
       setPetugasTipe("");
       setPetugasKelompok("perTanggal");
     }
@@ -422,7 +450,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
   function exportPdf() {
     if (!hasData) return;
     if (mode === "perTransaksi" && rekapTransaksi) {
-      openPdfPreview(buildRekapPenerimaanDudukanTransaksiPdfInput(rekapTransaksi, { dari, sampai }));
+      openPdfPreview(buildRekapPenerimaanDudukanTransaksiPdfInput(rekapTransaksi, { dari, sampai, wilayahLabel }));
       return;
     }
     if (mode === "perPetugas" && rekapPetugas) {
@@ -431,6 +459,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
           dari,
           sampai,
           banjarNama: selectedBanjarNama || undefined,
+          tempekNama: selectedTempekNama || undefined,
           rtBtn: rtBtn || undefined,
           tipeLabel: selectedPetugasTipe
             ? formatRekapPetugasDudukanTipeLabel(selectedPetugasTipe)
@@ -440,7 +469,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
       return;
     }
     if (rekapBulan) {
-      openPdfPreview(buildRekapPenerimaanDudukanPdfInput(rekapBulan, { dari, sampai }));
+      openPdfPreview(buildRekapPenerimaanDudukanPdfInput(rekapBulan, { dari, sampai, wilayahLabel }));
     }
   }
 
@@ -757,6 +786,52 @@ export function LaporanRekapPenerimaanDudukanPage() {
               </button>
             </div>
           </div>
+          <div>
+            <Label className="text-[11px]">Banjar</Label>
+            <Select
+              className="h-9 text-xs"
+              value={banjarId}
+              onChange={(e) => {
+                setBanjarId(e.target.value);
+                setTempekId("");
+                setRtBtn("");
+              }}
+            >
+              <option value="">Semua</option>
+              {banjar.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.nama}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label className="text-[11px]">Tempek</Label>
+            <Select
+              className="h-9 text-xs"
+              value={tempekId}
+              disabled={!banjarId}
+              onChange={(e) => setTempekId(e.target.value)}
+            >
+              <option value="">{banjarId ? "Semua" : "Pilih banjar dulu"}</option>
+              {tempek.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nama}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label className="text-[11px]">RT/BTN</Label>
+            <Select className="h-9 text-xs" value={rtBtn} onChange={(e) => setRtBtn(e.target.value)}>
+              <option value="">Semua</option>
+              {rtBtnOptions.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          </div>
           {mode === "perPetugas" && (
             <>
               <div>
@@ -768,35 +843,6 @@ export function LaporanRekapPenerimaanDudukanPage() {
                 >
                   <option value="perTanggal">Per tanggal</option>
                   <option value="perTriwulan">Per triwulan</option>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-[11px]">Banjar</Label>
-                <Select
-                  className="h-9 text-xs"
-                  value={banjarId}
-                  onChange={(e) => {
-                    setBanjarId(e.target.value);
-                    setRtBtn("");
-                  }}
-                >
-                  <option value="">Semua</option>
-                  {banjar.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.nama}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label className="text-[11px]">RT/BTN</Label>
-                <Select className="h-9 text-xs" value={rtBtn} onChange={(e) => setRtBtn(e.target.value)}>
-                  <option value="">Semua</option>
-                  {rtBtnOptions.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
                 </Select>
               </div>
               <div>

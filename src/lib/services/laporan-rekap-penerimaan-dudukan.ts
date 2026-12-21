@@ -172,6 +172,34 @@ export function formatJenisSubtotalLaporan(jenisNama: string): string {
   return `Jumlah ${jenisNama}`;
 }
 
+export type RekapPenerimaanDudukanWilayah = {
+  banjarId?: string;
+  tempekId?: string;
+  rtBtn?: string;
+};
+
+/** Tambah filter wilayah pada query (alias krama = k). */
+function appendWilayahFilter(
+  sql: string,
+  args: unknown[],
+  n: number,
+  w: RekapPenerimaanDudukanWilayah
+): { sql: string; n: number } {
+  if (w.banjarId?.trim()) {
+    sql += ` AND k.banjar_id = ${n++}`;
+    args.push(w.banjarId.trim());
+  }
+  if (w.tempekId?.trim()) {
+    sql += ` AND k.tempek_id = ${n++}`;
+    args.push(w.tempekId.trim());
+  }
+  if (w.rtBtn?.trim()) {
+    sql += ` AND TRIM(k.rt_btn) = ${n++}`;
+    args.push(w.rtBtn.trim());
+  }
+  return { sql, n };
+}
+
 function roundRp(n: number): number {
   return Math.round(Number(n) || 0);
 }
@@ -362,7 +390,7 @@ function buildKlasifikasiSection(
 export async function getRekapPenerimaanDudukan(params: {
   dari?: string;
   sampai?: string;
-}): Promise<RekapPenerimaanDudukan> {
+} & RekapPenerimaanDudukanWilayah): Promise<RekapPenerimaanDudukan> {
   const db = await getDb();
   let sql = `
     SELECT b.id as banjar_id,
@@ -404,6 +432,7 @@ export async function getRekapPenerimaanDudukan(params: {
     sql += ` AND p.tanggal <= $${n++}`;
     args.push(params.sampai.trim());
   }
+  ({ sql, n } = appendWilayahFilter(sql, args, n, params));
   sql += `
     GROUP BY b.id, b.kode, b.nama, kk.kode, jenis_id, jenis_nama, strftime('%Y-%m', p.tanggal)
     HAVING COALESCE(SUM(p.jumlah), 0) > 0
@@ -636,7 +665,7 @@ export function formatPeriodeTransaksiDudukan(bulan: number, tahun: number): str
 export async function getRekapPenerimaanDudukanTransaksi(params: {
   dari?: string;
   sampai?: string;
-}): Promise<RekapPenerimaanDudukanTransaksi> {
+} & RekapPenerimaanDudukanWilayah): Promise<RekapPenerimaanDudukanTransaksi> {
   const db = await getDb();
   let sql = `
     SELECT p.id,
@@ -687,6 +716,7 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
     sql += ` AND p.tanggal <= $${n++}`;
     args.push(params.sampai.trim());
   }
+  ({ sql, n } = appendWilayahFilter(sql, args, n, params));
   sql += `
     ORDER BY b.kode ASC, kk.kode ASC, jenis_nama ASC, p.tanggal ASC, k.nomor_kartu ASC
   `;
@@ -889,6 +919,7 @@ export async function getRekapPenerimaanDudukanPetugas(params: {
   dari?: string;
   sampai?: string;
   banjarId?: string;
+  tempekId?: string;
   rtBtn?: string;
   /** Filter tipe petugas; kosong = semua. */
   tipe?: RekapPetugasDudukanTipe | "";
@@ -929,14 +960,7 @@ export async function getRekapPenerimaanDudukanPetugas(params: {
     sql += ` AND p.tanggal <= $${n++}`;
     args.push(params.sampai.trim());
   }
-  if (params.banjarId?.trim()) {
-    sql += ` AND k.banjar_id = $${n++}`;
-    args.push(params.banjarId.trim());
-  }
-  if (params.rtBtn?.trim()) {
-    sql += ` AND TRIM(k.rt_btn) = $${n++}`;
-    args.push(params.rtBtn.trim());
-  }
+  ({ sql, n } = appendWilayahFilter(sql, args, n, params));
   sql += `
     GROUP BY p.tanggal, k.banjar_id, p.petugas_id
     HAVING COALESCE(SUM(p.jumlah), 0) > 0

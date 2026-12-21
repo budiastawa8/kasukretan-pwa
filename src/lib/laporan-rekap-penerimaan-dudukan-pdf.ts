@@ -81,9 +81,13 @@ function tableRowToPdfCells(
   ];
 }
 
+function withWilayah(base: string, wilayah?: string): string {
+  return wilayah?.trim() ? `${base} — ${wilayah.trim()}` : base;
+}
+
 export function buildRekapPenerimaanDudukanPdfInput(
   rekap: RekapPenerimaanDudukan,
-  opts: { dari?: string; sampai?: string }
+  opts: { dari?: string; sampai?: string; wilayahLabel?: string }
 ): LaporanPdfInput {
   const tableRows = buildRekapPenerimaanDudukanTableRows(rekap);
   const boldRows: number[] = [];
@@ -110,7 +114,7 @@ export function buildRekapPenerimaanDudukanPdfInput(
   return {
     filename: `rekap-penerimaan-dudukan-${exportSlug(opts.dari, opts.sampai)}`,
     judul: "Rekap Penerimaan Dudukan",
-    subjudul: "Per Banjar · Klasifikasi · Jenis · Bulan Bayar",
+    subjudul: withWilayah("Per Banjar · Klasifikasi · Jenis · Bulan Bayar", opts.wilayahLabel),
     periode: formatPeriodeLabel(opts.dari, opts.sampai),
     summaryLines: [`Total penerimaan: ${formatRupiah(rekap.grandTotal)}`],
     headers: ["Banjar / Rincian", ...rekap.bulanLabel, "Total"],
@@ -134,7 +138,7 @@ export function buildRekapPenerimaanDudukanPdfInput(
 
 export function buildRekapPenerimaanDudukanTransaksiPdfInput(
   rekap: RekapPenerimaanDudukanTransaksi,
-  opts: { dari?: string; sampai?: string }
+  opts: { dari?: string; sampai?: string; wilayahLabel?: string }
 ): LaporanPdfInput {
   const tableRows = buildRekapPenerimaanDudukanTransaksiTableRows(rekap);
   const rowFontSize = 8;
@@ -248,7 +252,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
   return {
     filename: `rekap-penerimaan-dudukan-transaksi-${exportSlug(opts.dari, opts.sampai)}`,
     judul: "Rekap Penerimaan Dudukan",
-    subjudul: "Per Banjar · Klasifikasi · Jenis · Transaksi",
+    subjudul: withWilayah("Per Banjar · Klasifikasi · Jenis · Transaksi", opts.wilayahLabel),
     periode: formatPeriodeLabel(opts.dari, opts.sampai),
     summaryLines: [
       `Total penerimaan: ${formatRupiah(rekap.grandTotal)}`,
@@ -292,6 +296,7 @@ export function buildRekapPenerimaanDudukanPetugasPdfInput(
     dari?: string;
     sampai?: string;
     banjarNama?: string;
+    tempekNama?: string;
     rtBtn?: string;
     tipeLabel?: string;
   }
@@ -358,6 +363,9 @@ export function buildRekapPenerimaanDudukanPetugasPdfInput(
   }
   if (opts.banjarNama?.trim()) {
     summaryLines.push(`Banjar: ${formatBanjarLaporanNama(opts.banjarNama)}`);
+  }
+  if (opts.tempekNama?.trim()) {
+    summaryLines.push(`Tempek: ${opts.tempekNama.trim()}`);
   }
   if (opts.rtBtn?.trim()) {
     summaryLines.push(`RT/BTN: ${opts.rtBtn.trim()}`);
