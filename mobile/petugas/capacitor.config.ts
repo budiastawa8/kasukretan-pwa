@@ -23,6 +23,8 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    // Build per desa (URL tertanam): tandai agar web app menyembunyikan "Ganti desa / server".
+    ...(SERVER_URL ? { appendUserAgent: "KasukretanServerTetap" } : {}),
     backgroundColor: "#faf3eb",
   },
   plugins: {

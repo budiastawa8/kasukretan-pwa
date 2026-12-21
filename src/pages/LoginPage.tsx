@@ -8,6 +8,7 @@ import { initStaffDatabase } from "../lib/db/init";
 import { defaultHomePath } from "../lib/auth-roles";
 import {
   isPetugasNativeShell,
+  isPetugasServerTetap,
   openPetugasServerPicker,
 } from "../lib/petugas-server-picker";
 import { Button } from "../components/ui/Button";
@@ -35,14 +36,16 @@ function offlineMessage(): { subtitle: string; body: string } {
   }
   return {
     subtitle: "Server belum dapat dijangkau",
-    body: isPetugasNativeShell()
+    body: isPetugasNativeShell() && isPetugasServerTetap()
+      ? "Aplikasi membutuhkan koneksi internet ke server desa. Periksa data seluler/WiFi, lalu coba lagi."
+      : isPetugasNativeShell()
       ? "Aplikasi membutuhkan koneksi internet ke server desa yang dipilih. Periksa data seluler/WiFi, atau ganti desa/server."
       : "Aplikasi membutuhkan koneksi internet. Periksa data seluler atau WiFi, lalu coba lagi. Gunakan URL Vercel desa Anda (https).",
   };
 }
 
 function NativeServerSwitch() {
-  if (!isPetugasNativeShell()) return null;
+  if (!isPetugasNativeShell() || isPetugasServerTetap()) return null;
   return (
     <Button
       type="button"

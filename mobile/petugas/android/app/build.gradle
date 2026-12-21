@@ -11,7 +11,11 @@ android {
     namespace "id.kasukretan.petugas"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "id.kasukretan.petugas"
+        // Build per desa: -PappId=... -PappName="..." (lihat scripts/apk-desa.mjs). Default = APK serbaguna.
+        applicationId (project.findProperty("appId") ?: "id.kasukretan.petugas")
+        def labelAplikasi = project.findProperty("appName") ?: "Kasukretan Petugas"
+        resValue "string", "app_name", labelAplikasi
+        resValue "string", "title_activity_main", labelAplikasi
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 5

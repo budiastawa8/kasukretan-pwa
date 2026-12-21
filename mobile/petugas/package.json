@@ -9,7 +9,8 @@
     "sync": "npx cap sync android",
     "open": "npx cap open android",
     "apk": "node ./scripts/build-debug-apk.mjs",
-    "apk:release": "node ./scripts/build-debug-apk.mjs --release"
+    "apk:release": "node ./scripts/build-debug-apk.mjs --release",
+    "apk:desa": "node ./scripts/apk-desa.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

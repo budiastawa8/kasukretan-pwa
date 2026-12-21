@@ -1,0 +1,9 @@
+{
+  "_catatan": "Daftar desa untuk APK tertanam. id = huruf kecil/angka (jadi akhiran applicationId). url = alamat Vercel desa (https). Domain selain *.vercel.app / *.kasukretan.net harus ditambah di allowNavigation pada capacitor.config.ts.",
+  "desa": [
+    { "id": "tbkauh", "nama": "Desa Adat Tegalbadeng Kauh", "url": "https://tbkauh.kasukretan.net" },
+    { "id": "baluk", "nama": "Desa Adat Baluk", "url": "https://baluk.kasukretan.net" },
+    { "id": "kerthajaya", "nama": "Desa Adat Kertha Jaya", "url": "https://kerthajaya.kasukretan.net" },
+    { "id": "bbagung", "nama": "Desa Adat BB Agung", "url": "https://bbagung.kasukretan.net" }
+  ]
+}

@@ -107,6 +107,33 @@ npm run petugas:apk:release
 
 Hasil: `mobile/petugas/android/app/build/outputs/apk/release/app-release.apk`. Naikkan `versionCode` di `android/app/build.gradle` setiap kali merilis APK baru.
 
+## APK per desa (URL & nama desa tertanam)
+
+Petugas tidak perlu mengisi nama desa/alamat server: buka app → langsung layar login.
+
+1. Isi daftar desa di `mobile/petugas/desa.json` (`id` huruf kecil/angka, `nama`, `url` = `https://host` tanpa path).
+2. Domain selain `*.vercel.app`, `kasukretan.net`, `*.kasukretan.net` harus ditambah ke `allowNavigation` di `mobile/petugas/capacitor.config.ts`.
+3. Build (dari `mobile/petugas`, syarat sama dengan build debug/rilis):
+
+```powershell
+npm run apk:desa -- --id sidan
+```
+```powershell
+npm run apk:desa -- --semua
+```
+```powershell
+npm run apk:desa -- --id sidan --nama "Desa Sidan" --url https://sidan.vercel.app
+```
+
+Tambahkan `--release` untuk APK rilis (perlu `android/keystore.properties`, lihat bagian di atas).
+
+- Hasil: `mobile/petugas/dist-apk/kasukretan-petugas-<id>-<versi>[-debug].apk`.
+- `applicationId` jadi `id.kasukretan.petugas.<id>` dan nama app "Petugas <Nama Desa>", sehingga beberapa desa bisa terpasang di satu HP tanpa saling menimpa.
+- Skrip menyetel `PETUGAS_SERVER_URL` saat `cap sync`, memakai `-PappId`/`-PappName` pada Gradle, lalu mengembalikan konfigurasi ke mode serbaguna.
+- UI dimuat dari server desa, jadi pembaruan aplikasi sampai ke petugas tanpa pasang ulang. APK baru hanya perlu bila shell/plugin printer berubah (naikkan `versionCode`/`versionName`).
+- APK serbaguna (pemilih server) tetap dipakai untuk desa baru/uji (`npm run apk`).
+- Pembaruan APK hanya bisa menimpa versi lama bila ditandatangani keystore rilis yang sama; pakai satu keystore untuk semua desa.
+
 ## Pasang di HP petugas
 
 1. Salin `app-debug.apk` ke HP.
