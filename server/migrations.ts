@@ -400,6 +400,26 @@ async function banjarPadaPembayaranDudukan(db: MigrationDb): Promise<void> {
   );
 }
 
+/** Sama seperti 0009, untuk pembayaran Paturunan. */
+async function banjarPadaPembayaranPaturunan(db: MigrationDb): Promise<void> {
+  await ensureColumn(db, "paturunan_pembayaran", "banjar_id", "TEXT");
+  await db.execute(`
+    UPDATE paturunan_pembayaran SET banjar_id = COALESCE(
+      (SELECT t.banjar_id FROM tim_kasukretan t
+        WHERE t.id = paturunan_pembayaran.petugas_id
+          AND t.banjar_id IS NOT NULL
+          AND LOWER(TRIM(t.jabatan)) NOT IN ('ketua', 'sekretaris', 'bendahara')
+          AND LOWER(TRIM(t.jabatan)) NOT LIKE 'ketua %'
+          AND LOWER(TRIM(t.jabatan)) NOT LIKE 'sekretaris %'
+          AND LOWER(TRIM(t.jabatan)) NOT LIKE 'bendahara %'),
+      (SELECT k.banjar_id FROM krama k WHERE k.id = paturunan_pembayaran.krama_id)
+    )
+    WHERE banjar_id IS NULL`);
+  await db.execute(
+    `CREATE INDEX IF NOT EXISTS idx_paturunan_pembayaran_banjar ON paturunan_pembayaran (banjar_id)`
+  );
+}
+
 /** Urutan tetap. Tambahkan migrasi baru HANYA di akhir. */
 export const MIGRATIONS: readonly Migration[] = [
   { id: "0001-cloud-baseline", up: cloudBaseline },
@@ -411,6 +431,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: "0007-keringanan-dudukan-bayar-sekaligus", up: keringananDudukanSekaligus },
   { id: "0008-pembayaran-perlu-dicek", up: pembayaranPerluDicek },
   { id: "0009-banjar-pada-pembayaran-dudukan", up: banjarPadaPembayaranDudukan },
+  { id: "0010-banjar-pada-pembayaran-paturunan", up: banjarPadaPembayaranPaturunan },
 ];
 
 const CREATE_TRACKING_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (

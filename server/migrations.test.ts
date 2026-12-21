@@ -192,3 +192,22 @@ describe("0009-banjar-pada-pembayaran-dudukan", () => {
     ]);
   });
 });
+
+describe("0010-banjar-pada-pembayaran-paturunan", () => {
+  it("mengisi banjar_id data lama dari petugas; petugas semua-banjar memakai banjar krama", async () => {
+    const c = await freshClient();
+    await c.executeMultiple(`
+      CREATE TABLE tim_kasukretan (id TEXT PRIMARY KEY, banjar_id TEXT, jabatan TEXT);
+      CREATE TABLE krama (id TEXT PRIMARY KEY, banjar_id TEXT);
+      CREATE TABLE paturunan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, petugas_id TEXT);
+      INSERT INTO tim_kasukretan VALUES ('tA', 'bA', 'Kelian'), ('tB', 'bA', 'Bendahara Banjar');
+      INSERT INTO krama VALUES ('k1', 'bB');
+      INSERT INTO paturunan_pembayaran VALUES ('p1', 'k1', 'tA'), ('p2', 'k1', 'tB'), ('p3', 'k1', NULL);
+    `);
+    const mg = MIGRATIONS.find((x) => x.id === "0010-banjar-pada-pembayaran-paturunan")!;
+    await mg.up(asMigrationDb(c));
+    await mg.up(asMigrationDb(c));
+    const rs = await c.execute(`SELECT id, banjar_id FROM paturunan_pembayaran ORDER BY id`);
+    expect(rs.rows.map((r) => [r.id, r.banjar_id])).toEqual([["p1", "bA"], ["p2", "bB"], ["p3", "bB"]]);
+  });
+});

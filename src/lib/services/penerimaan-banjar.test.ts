@@ -23,7 +23,7 @@ beforeAll(async () => {
     CREATE TABLE krama (id TEXT PRIMARY KEY, banjar_id TEXT, klasifikasi_krama_id TEXT);
     CREATE TABLE iuran_paturunan (id TEXT PRIMARY KEY, nama TEXT, created_at TEXT);
     CREATE TABLE paturunan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, iuran_id TEXT,
-      jenis TEXT, jumlah REAL, tanggal TEXT);
+      jenis TEXT, jumlah REAL, tanggal TEXT, banjar_id TEXT);
     CREATE TABLE dudukan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, jumlah REAL, tanggal TEXT, banjar_id TEXT);
 
     INSERT INTO banjar VALUES ('b1', 'Banjar Satu', '01'), ('b2', 'Banjar Dua', '02');
@@ -42,10 +42,13 @@ beforeAll(async () => {
     -- k3 kini di b2, tetapi pembayaran ini dicatat saat masih di b1 (jejak tidak ikut pindah).
     INSERT INTO dudukan_pembayaran (id, krama_id, jumlah, tanggal, banjar_id)
       VALUES ('d6', 'k3', 10000, '2026-10-09', 'b1');
-    INSERT INTO paturunan_pembayaran VALUES
+    INSERT INTO paturunan_pembayaran (id, krama_id, iuran_id, jenis, jumlah, tanggal) VALUES
       ('p1', 'm1', 'i1', 'wajib', 100000, '2026-10-01'),
       ('p2', 'm1', 'i2', 'punia', 25000, '2026-10-03'),
       ('p3', 'm2', 'i1', 'wajib', 70000, '2026-10-04');
+    -- m2 kini di b2, tetapi pembayaran ini dicatat saat masih di b1.
+    INSERT INTO paturunan_pembayaran (id, krama_id, iuran_id, jenis, jumlah, tanggal, banjar_id)
+      VALUES ('p4', 'm2', 'i1', 'wajib', 5000, '2026-10-06', 'b1');
   `);
 });
 
@@ -74,10 +77,10 @@ describe("getPenerimaanBanjar", () => {
 
   it("paturunan satu banjar: wajib/punia dan rincian per iuran", async () => {
     const r = await getPenerimaanBanjar({ mode: "paturunan", banjarId: "b1", ...OKT });
-    expect(r.total).toBe(125000);
-    expect(r.wajib).toBe(100000);
+    expect(r.total).toBe(130000);
+    expect(r.wajib).toBe(105000);
     expect(r.punia).toBe(25000);
-    expect(r.krama).toBe(1);
+    expect(r.krama).toBe(2);
     expect(r.rincian.map((x) => x.label)).toEqual(["Odalan", "Ngaben"]);
   });
 });

@@ -80,7 +80,7 @@ export async function getLaporanPenerimaanPaturunan(params: {
     args.push(params.sampai.trim());
   }
   if (params.banjarId?.trim()) {
-    sql += ` AND k.banjar_id = $${n++}`;
+    sql += ` AND COALESCE(p.banjar_id, k.banjar_id) = $${n++}`;
     args.push(params.banjarId.trim());
   }
   if (params.tempekId?.trim()) {

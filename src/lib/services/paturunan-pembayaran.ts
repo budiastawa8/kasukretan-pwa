@@ -231,7 +231,7 @@ export async function listRiwayatPembayaranPaturunan(params?: {
   const db = await getDb();
   let sql = `
     SELECT p.id, p.krama_id, p.iuran_id, k.nomor_kartu, pd.nama_lengkap as kepala_nama,
-           b.nama as banjar_nama, k.banjar_id, b.kode as banjar_kode,
+           b.nama as banjar_nama, COALESCE(p.banjar_id, k.banjar_id) as banjar_id, b.kode as banjar_kode,
            COALESCE(NULLIF(TRIM(tp.nama), ''), '—') as tempek_nama,
            tp.created_at as tempek_created_at,
            COALESCE(NULLIF(TRIM(ar.nama), ''), '—') as arahan_nama,
@@ -246,7 +246,7 @@ export async function listRiwayatPembayaranPaturunan(params?: {
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id AND kk.kode = 'MIPIL'
     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
     JOIN iuran_paturunan i ON i.id = p.iuran_id
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN tempek tp ON tp.id = k.tempek_id
     LEFT JOIN arahan ar ON ar.id = k.arahan_id
     LEFT JOIN jenis_krama_mipil jm ON jm.id = k.jenis_krama_mipil_id
@@ -260,7 +260,7 @@ export async function listRiwayatPembayaranPaturunan(params?: {
     args.push(params.iuranId);
   }
   if (params?.banjarId) {
-    sql += ` AND k.banjar_id = $${n++}`;
+    sql += ` AND COALESCE(p.banjar_id, k.banjar_id) = $${n++}`;
     args.push(params.banjarId);
   }
   if (params?.tempekId) {
@@ -378,8 +378,9 @@ async function prepareInsertPembayaran(params: {
     id,
     sql: `INSERT INTO paturunan_pembayaran
       (id, krama_id, iuran_id, jenis, jumlah, tanggal, petugas_id, akun_keuangan_id, keterangan,
-       tanggal_setor, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, datetime('now'))`,
+       tanggal_setor, banjar_id, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+       (SELECT banjar_id FROM krama WHERE id = $2), datetime('now'))`,
     bind: [
       id,
       params.kramaId,

@@ -245,7 +245,7 @@ export async function getRekapPenerimaanPaturunan(params: {
     FROM paturunan_pembayaran p
     JOIN krama k ON k.id = p.krama_id
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id AND kk.kode = 'MIPIL'
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN tempek tp ON tp.id = k.tempek_id
     LEFT JOIN arahan ar ON ar.id = k.arahan_id
     WHERE 1=1
@@ -325,7 +325,7 @@ export async function getRekapPenerimaanPaturunanPerBulan(params: {
     FROM paturunan_pembayaran p
     JOIN krama k ON k.id = p.krama_id
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id AND kk.kode = 'MIPIL'
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN tempek tp ON tp.id = k.tempek_id
     WHERE 1=1
   `;
