@@ -129,7 +129,7 @@ export async function getRekapPembayaranDudukan(
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
       AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN tempek t ON t.id = k.tempek_id
     LEFT JOIN tim_kasukretan tk ON tk.id = p.petugas_id
     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
@@ -149,7 +149,7 @@ export async function getRekapPembayaranDudukan(
     args.push(filter.sampai.trim());
   }
   if (filter.banjarId) {
-    sql += ` AND k.banjar_id = $${n++}`;
+    sql += ` AND COALESCE(p.banjar_id, k.banjar_id) = $${n++}`;
     args.push(filter.banjarId);
   }
   if (filter.tempekId) {

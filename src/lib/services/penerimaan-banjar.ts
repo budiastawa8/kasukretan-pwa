@@ -45,7 +45,7 @@ export async function getPenerimaanBanjar(params: {
   const args: unknown[] = [params.dari, params.sampai];
   let where = `p.tanggal >= $1 AND p.tanggal <= $2`;
   if (params.banjarId) {
-    where += ` AND k.banjar_id = $3`;
+    where += ` AND ${params.mode === "paturunan" ? "k.banjar_id" : "COALESCE(p.banjar_id, k.banjar_id)"} = $3`;
     args.push(params.banjarId);
   }
 
@@ -60,7 +60,7 @@ export async function getPenerimaanBanjar(params: {
        JOIN krama k ON k.id = p.krama_id
        JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
          AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
-       JOIN banjar b ON b.id = k.banjar_id`;
+       JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)`;
   const wajibPunia = isPaturunan
     ? `, COALESCE(SUM(CASE WHEN COALESCE(p.jenis, 'wajib') = 'wajib' THEN p.jumlah ELSE 0 END), 0) as wajib,
          COALESCE(SUM(CASE WHEN COALESCE(p.jenis, 'wajib') = 'punia' THEN p.jumlah ELSE 0 END), 0) as punia`

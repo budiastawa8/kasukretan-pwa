@@ -186,7 +186,7 @@ function appendWilayahFilter(
   w: RekapPenerimaanDudukanWilayah
 ): { sql: string; n: number } {
   if (w.banjarId?.trim()) {
-    sql += ` AND k.banjar_id = $${n++}`;
+    sql += ` AND COALESCE(p.banjar_id, k.banjar_id) = $${n++}`;
     args.push(w.banjarId.trim());
   }
   if (w.tempekId?.trim()) {
@@ -415,7 +415,7 @@ export async function getRekapPenerimaanDudukan(params: {
     JOIN krama k ON k.id = p.krama_id
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
       AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
     LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
     LEFT JOIN jenis_tamiu jt_snap ON jt_snap.id = p.jenis_tamiu_id
@@ -678,7 +678,7 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
            k.nomor_kartu,
            pd.nama_lengkap as kepala_nama,
            COALESCE(NULLIF(TRIM(k.alamat), ''), '—') as alamat,
-           k.banjar_id,
+           COALESCE(p.banjar_id, k.banjar_id) as banjar_id,
            b.kode as banjar_kode,
            b.nama as banjar_nama,
            kk.kode as klasifikasi_kode,
@@ -701,7 +701,7 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
       AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN tim_kasukretan tk ON tk.id = p.petugas_id
     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
     LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
@@ -968,7 +968,7 @@ export async function getRekapPenerimaanDudukanPetugas(params: {
   const db = await getDb();
   let sql = `
     SELECT p.tanggal,
-           k.banjar_id,
+           COALESCE(p.banjar_id, k.banjar_id) as banjar_id,
            b.kode as banjar_kode,
            b.nama as banjar_nama,
            p.petugas_id,
@@ -983,7 +983,7 @@ export async function getRekapPenerimaanDudukanPetugas(params: {
     JOIN krama k ON k.id = p.krama_id
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
       AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN tim_kasukretan t ON t.id = p.petugas_id
     WHERE p.jumlah > 0
   `;
@@ -999,7 +999,7 @@ export async function getRekapPenerimaanDudukanPetugas(params: {
   }
   ({ sql, n } = appendWilayahFilter(sql, args, n, params));
   sql += `
-    GROUP BY p.tanggal, k.banjar_id, p.petugas_id
+    GROUP BY p.tanggal, COALESCE(p.banjar_id, k.banjar_id), p.petugas_id
     HAVING COALESCE(SUM(p.jumlah), 0) > 0
     ORDER BY p.tanggal ASC, b.kode ASC, petugas_nama ASC
   `;

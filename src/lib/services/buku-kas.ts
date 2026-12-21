@@ -581,7 +581,7 @@ export async function listBukuKas(params: {
     }[]
   >(
     `SELECT p.tanggal_setor as tanggal,
-            k.banjar_id,
+            COALESCE(p.banjar_id, k.banjar_id) as banjar_id,
             b.nama as banjar_nama,
             p.petugas_id,
             t.nama as petugas_nama,
@@ -589,10 +589,10 @@ export async function listBukuKas(params: {
             MAX(p.created_at) as created_at
      FROM dudukan_pembayaran p
      JOIN krama k ON k.id = p.krama_id
-     JOIN banjar b ON b.id = k.banjar_id
+     JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
      LEFT JOIN tim_kasukretan t ON t.id = p.petugas_id
      WHERE p.akun_keuangan_id = ? AND p.tanggal_setor IS NOT NULL
-     GROUP BY p.tanggal_setor, k.banjar_id, p.petugas_id`,
+     GROUP BY p.tanggal_setor, COALESCE(p.banjar_id, k.banjar_id), p.petugas_id`,
     [akunId]
   );
 
@@ -1022,7 +1022,7 @@ export async function listLaporanBukuKas(params: {
     }[]
   >(
     `SELECT p.tanggal_setor as tanggal,
-            k.banjar_id,
+            COALESCE(p.banjar_id, k.banjar_id) as banjar_id,
             b.nama as banjar_nama,
             p.petugas_id,
             t.nama as petugas_nama,
@@ -1030,10 +1030,10 @@ export async function listLaporanBukuKas(params: {
             MAX(p.created_at) as created_at
      FROM dudukan_pembayaran p
      JOIN krama k ON k.id = p.krama_id
-     JOIN banjar b ON b.id = k.banjar_id
+     JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
      LEFT JOIN tim_kasukretan t ON t.id = p.petugas_id
      WHERE p.akun_keuangan_id = ? AND p.tanggal_setor IS NOT NULL
-     GROUP BY p.tanggal_setor, k.banjar_id, p.petugas_id`,
+     GROUP BY p.tanggal_setor, COALESCE(p.banjar_id, k.banjar_id), p.petugas_id`,
     [akunId]
   );
 

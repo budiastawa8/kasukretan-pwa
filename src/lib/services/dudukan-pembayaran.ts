@@ -478,7 +478,7 @@ export async function listRiwayatPembayaranDudukan(params?: {
   const db = await getDb();
   let sql = `
     SELECT p.id, p.krama_id, k.nomor_kartu, pd.nama_lengkap as kepala_nama,
-           k.banjar_id, b.nama as banjar_nama,
+           COALESCE(p.banjar_id, k.banjar_id) as banjar_id, b.nama as banjar_nama,
            COALESCE(NULLIF(TRIM(k.alamat), ''), '—') as alamat,
            COALESCE(NULLIF(TRIM(k.rt_btn), ''), '—') as rt_btn,
            kk.kode as klasifikasi_kode,
@@ -497,7 +497,7 @@ export async function listRiwayatPembayaranDudukan(params?: {
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
       AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
-    JOIN banjar b ON b.id = k.banjar_id
+    JOIN banjar b ON b.id = COALESCE(p.banjar_id, k.banjar_id)
     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
     LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
     LEFT JOIN jenis_tamiu jt_snap ON jt_snap.id = p.jenis_tamiu_id
@@ -516,7 +516,7 @@ export async function listRiwayatPembayaranDudukan(params?: {
     args.push(parseBulan(params.bulan));
   }
   if (params?.banjarId) {
-    sql += ` AND k.banjar_id = $${n++}`;
+    sql += ` AND COALESCE(p.banjar_id, k.banjar_id) = $${n++}`;
     args.push(params.banjarId);
   }
   if (params?.rtBtn?.trim()) {
@@ -760,8 +760,9 @@ export async function createPembayaranDudukanMulti(
 
   const singleRowSql = `INSERT INTO dudukan_pembayaran
       (id, krama_id, tahun, bulan, jumlah, tanggal, petugas_id, akun_keuangan_id, keterangan,
-       jenis_krama_tamiu_id, jenis_tamiu_id, jenis_nama, tanggal_setor, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, datetime('now'))`;
+       jenis_krama_tamiu_id, jenis_tamiu_id, jenis_nama, tanggal_setor, banjar_id, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+       (SELECT banjar_id FROM krama WHERE id = $2), datetime('now'))`;
 
   if (potongItems.length) {
     // Pembayaran tunai + keringanan kebijakan dalam SATU transaksi batch (atomik).

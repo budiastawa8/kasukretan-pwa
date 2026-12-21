@@ -168,3 +168,27 @@ describe("runMigrations", () => {
     expect(akunSesudah).toBe(akunSebelum);
   });
 });
+
+describe("0009-banjar-pada-pembayaran-dudukan", () => {
+  it("mengisi banjar_id data lama dari petugas; petugas semua-banjar memakai banjar krama", async () => {
+    const c = await freshClient();
+    await c.executeMultiple(`
+      CREATE TABLE tim_kasukretan (id TEXT PRIMARY KEY, banjar_id TEXT, jabatan TEXT);
+      CREATE TABLE krama (id TEXT PRIMARY KEY, banjar_id TEXT);
+      CREATE TABLE dudukan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, petugas_id TEXT);
+      INSERT INTO tim_kasukretan VALUES ('tA', 'bA', 'Kelian'), ('tK', 'bA', 'Ketua');
+      INSERT INTO krama VALUES ('k1', 'bB');
+      INSERT INTO dudukan_pembayaran VALUES
+        ('d1', 'k1', 'tA'), ('d2', 'k1', 'tK'), ('d3', 'k1', NULL);
+    `);
+    const m = MIGRATIONS.find((x) => x.id === "0009-banjar-pada-pembayaran-dudukan")!;
+    await m.up(asMigrationDb(c));
+    await m.up(asMigrationDb(c)); // idempotent
+    const rs = await c.execute(`SELECT id, banjar_id FROM dudukan_pembayaran ORDER BY id`);
+    expect(rs.rows.map((r) => [r.id, r.banjar_id])).toEqual([
+      ["d1", "bA"],
+      ["d2", "bB"],
+      ["d3", "bB"],
+    ]);
+  });
+});

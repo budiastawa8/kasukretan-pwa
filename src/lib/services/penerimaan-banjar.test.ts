@@ -24,7 +24,7 @@ beforeAll(async () => {
     CREATE TABLE iuran_paturunan (id TEXT PRIMARY KEY, nama TEXT, created_at TEXT);
     CREATE TABLE paturunan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, iuran_id TEXT,
       jenis TEXT, jumlah REAL, tanggal TEXT);
-    CREATE TABLE dudukan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, jumlah REAL, tanggal TEXT);
+    CREATE TABLE dudukan_pembayaran (id TEXT PRIMARY KEY, krama_id TEXT, jumlah REAL, tanggal TEXT, banjar_id TEXT);
 
     INSERT INTO banjar VALUES ('b1', 'Banjar Satu', '01'), ('b2', 'Banjar Dua', '02');
     INSERT INTO klasifikasi_krama VALUES ('m', 'MIPIL', 'Krama Mipil'),
@@ -33,12 +33,15 @@ beforeAll(async () => {
       ('m1', 'b1', 'm'), ('m2', 'b2', 'm');
     INSERT INTO iuran_paturunan VALUES ('i1', 'Odalan', '2026-01-01'), ('i2', 'Ngaben', '2026-02-01');
 
-    INSERT INTO dudukan_pembayaran VALUES
+    INSERT INTO dudukan_pembayaran (id, krama_id, jumlah, tanggal) VALUES
       ('d1', 'k1', 50000, '2026-10-02'),
       ('d2', 'k1', 50000, '2026-10-05'),
       ('d3', 'k2', 20000, '2026-10-07'),
       ('d4', 'k3', 30000, '2026-10-08'),
       ('d5', 'k1', 99000, '2026-09-30');
+    -- k3 kini di b2, tetapi pembayaran ini dicatat saat masih di b1 (jejak tidak ikut pindah).
+    INSERT INTO dudukan_pembayaran (id, krama_id, jumlah, tanggal, banjar_id)
+      VALUES ('d6', 'k3', 10000, '2026-10-09', 'b1');
     INSERT INTO paturunan_pembayaran VALUES
       ('p1', 'm1', 'i1', 'wajib', 100000, '2026-10-01'),
       ('p2', 'm1', 'i2', 'punia', 25000, '2026-10-03'),
@@ -51,20 +54,20 @@ const OKT = { dari: "2026-10-01", sampai: "2026-10-31" };
 describe("getPenerimaanBanjar", () => {
   it("dudukan satu banjar: total periode, rincian per klasifikasi", async () => {
     const r = await getPenerimaanBanjar({ mode: "dudukan", banjarId: "b1", ...OKT });
-    expect(r.total).toBe(120000);
-    expect(r.transaksi).toBe(3);
-    expect(r.krama).toBe(2);
+    expect(r.total).toBe(130000);
+    expect(r.transaksi).toBe(4);
+    expect(r.krama).toBe(3);
     expect(r.rincian.map((x) => [x.label, x.jumlah])).toEqual([
-      ["Krama Tamiu", 100000],
+      ["Krama Tamiu", 110000],
       ["Tamiu", 20000],
     ]);
   });
 
   it("dudukan semua banjar: rincian per banjar", async () => {
     const r = await getPenerimaanBanjar({ mode: "dudukan", banjarId: null, ...OKT });
-    expect(r.total).toBe(150000);
+    expect(r.total).toBe(160000);
     expect(r.rincian.map((x) => [x.label, x.jumlah])).toEqual([
-      ["Banjar Satu", 120000],
+      ["Banjar Satu", 130000],
       ["Banjar Dua", 30000],
     ]);
   });
