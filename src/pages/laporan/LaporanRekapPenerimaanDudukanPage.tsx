@@ -18,7 +18,6 @@ import {
   formatBanjarSubtotalLaporan,
   formatJenisSubtotalLaporan,
   formatKlasifikasiSubtotalLaporan,
-  formatPeriodeTransaksiDudukan,
   formatRekapPetugasDudukanTipeLabel,
   getRekapPenerimaanDudukan,
   getRekapPenerimaanDudukanTransaksi,
@@ -56,7 +55,7 @@ import {
 import { useIsPhoneClient } from "../../hooks/useClientFormFactor";
 import { ArrowLeft, Filter, HandCoins, RotateCcw } from "lucide-react";
 
-const TX_COLS = 7;
+const TX_COLS = 8;
 const PETUGAS_COLS = 3;
 
 function StatChip({ label, value }: { label: string; value: string }) {
@@ -120,11 +119,11 @@ function buildExportRowsTransaksi(rekap: RekapPenerimaanDudukanTransaksi): (stri
   return buildRekapPenerimaanDudukanTransaksiTableRows(rekap).map((row) => {
     switch (row.kind) {
       case "banjar-header":
-        return [formatBanjarLaporanNama(row.banjar_nama), "", "", "", "", "", ""];
+        return [formatBanjarLaporanNama(row.banjar_nama), "", "", "", "", "", "", ""];
       case "klasifikasi-header":
-        return [row.klasifikasi_nama, "", "", "", "", "", ""];
+        return [row.klasifikasi_nama, "", "", "", "", "", "", ""];
       case "jenis-header":
-        return [row.jenis_nama, "", "", "", "", "", ""];
+        return [row.jenis_nama, "", "", "", "", "", "", ""];
       case "transaksi":
         no += 1;
         return [
@@ -132,18 +131,19 @@ function buildExportRowsTransaksi(rekap: RekapPenerimaanDudukanTransaksi): (stri
           formatTanggalLahir(row.row.tanggal),
           row.row.nomor_kartu,
           row.row.kepala_nama,
-          formatPeriodeTransaksiDudukan(row.row.bulan, row.row.tahun),
+          row.row.periode,
           row.row.jumlah,
           row.row.keringanan > 0 ? row.row.keringanan : "",
+          row.row.petugas,
         ];
       case "jenis-subtotal":
-        return [formatJenisSubtotalLaporan(row.jenis_nama), "", "", "", "", row.total, ""];
+        return [formatJenisSubtotalLaporan(row.jenis_nama), "", "", "", "", row.total, "", ""];
       case "klasifikasi-subtotal":
-        return [formatKlasifikasiSubtotalLaporan(row.klasifikasi_nama), "", "", "", "", row.total, ""];
+        return [formatKlasifikasiSubtotalLaporan(row.klasifikasi_nama), "", "", "", "", row.total, "", ""];
       case "banjar-subtotal":
-        return [formatBanjarSubtotalLaporan(row.banjar_nama), "", "", "", "", row.total, ""];
+        return [formatBanjarSubtotalLaporan(row.banjar_nama), "", "", "", "", row.total, "", ""];
       case "grand-total":
-        return ["JUMLAH KESELURUHAN", "", "", "", "", row.total, ""];
+        return ["JUMLAH KESELURUHAN", "", "", "", "", row.total, "", ""];
     }
   });
 }
@@ -424,7 +424,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
     if (mode === "perTransaksi" && rekapTransaksi) {
       await downloadExcel(`rekap-penerimaan-dudukan-transaksi-${slug}`, {
         name: "Per Transaksi",
-        headers: ["No", "Tanggal", "No. Pemasih", "Pengajeg", "Periode", "Jumlah", "Keringanan"],
+        headers: ["No", "Tanggal", "No. Pemasih", "Pengajeg", "Periode", "Jumlah", "Keringanan", "Petugas"],
         rows: buildExportRowsTransaksi(rekapTransaksi),
       });
       return;
@@ -535,10 +535,11 @@ export function LaporanRekapPenerimaanDudukanPage() {
             {row.row.kepala_nama}
           </td>
           <td className="pr-3 py-1 whitespace-nowrap">
-            {formatPeriodeTransaksiDudukan(row.row.bulan, row.row.tahun)}
+            {row.row.periode}
           </td>
           <td className="py-1 text-right tabular-nums">{formatRupiah(row.row.jumlah)}</td>
-          <td className="py-1 text-right tabular-nums">{fmtKolomRupiah(row.row.keringanan)}</td>
+          <td className="pr-3 py-1 text-right tabular-nums">{fmtKolomRupiah(row.row.keringanan)}</td>
+          <td className="py-1">{row.row.petugas}</td>
         </tr>
       );
     }
@@ -549,6 +550,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
             {formatJenisSubtotalLaporan(row.jenis_nama)}
           </td>
           <td className="py-1 text-right tabular-nums">{formatRupiah(row.total)}</td>
+          <td className="py-1" />
           <td className="py-1" />
         </tr>
       );
@@ -564,6 +566,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
           </td>
           <td className="py-1 text-right tabular-nums">{formatRupiah(row.total)}</td>
           <td className="py-1" />
+          <td className="py-1" />
         </tr>
       );
     }
@@ -578,6 +581,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
           </td>
           <td className="py-1 text-right tabular-nums">{formatRupiah(row.total)}</td>
           <td className="py-1" />
+          <td className="py-1" />
         </tr>
       );
     }
@@ -587,6 +591,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
           JUMLAH KESELURUHAN
         </td>
         <td className="py-1 text-right tabular-nums">{formatRupiah(row.total)}</td>
+        <td className="py-1" />
         <td className="py-1" />
       </tr>
     );
@@ -1048,7 +1053,8 @@ export function LaporanRekapPenerimaanDudukanPage() {
                   <th className="pr-3 min-w-[8rem]">Pengajeg</th>
                   <th className="pr-3 whitespace-nowrap">Periode</th>
                   <th className="text-right">Jumlah</th>
-                  <th className="text-right">Keringanan</th>
+                  <th className="pr-3 text-right">Keringanan</th>
+                  <th>Petugas</th>
                 </tr>
               </thead>
               <tbody>
@@ -1085,6 +1091,7 @@ export function LaporanRekapPenerimaanDudukanPage() {
                             <td className="py-1 text-right tabular-nums">
                               {formatRupiah(transaksiGrandTotal.total)}
                             </td>
+                            <td className="py-1" />
                             <td className="py-1" />
                           </tr>
                         )}

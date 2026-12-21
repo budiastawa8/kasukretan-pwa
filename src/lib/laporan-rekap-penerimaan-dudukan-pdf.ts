@@ -8,7 +8,6 @@ import {
   formatBanjarSubtotalLaporan,
   formatJenisSubtotalLaporan,
   formatKlasifikasiSubtotalLaporan,
-  formatPeriodeTransaksiDudukan,
   type RekapPenerimaanDudukan,
   type RekapPenerimaanDudukanTableRow,
   type RekapPenerimaanDudukanTransaksi,
@@ -152,7 +151,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
   const mergeLabelCols = { 0: 4 };
   const subtotalCenterCols = [0, 5];
   const rows: (string | number)[][] = [];
-  const emptyRow = ["", "", "", "", "", "", ""];
+  const emptyRow = ["", "", "", "", "", "", "", ""];
   let nomorUrut = 0;
   let pdfIdx = 0;
   let firstBanjar = true;
@@ -190,9 +189,10 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
         formatTanggalLahir(row.row.tanggal),
         row.row.nomor_kartu,
         row.row.kepala_nama,
-        formatPeriodeTransaksiDudukan(row.row.bulan, row.row.tahun),
+        row.row.periode,
         fmtRp(row.row.jumlah),
         fmtRp(row.row.keringanan),
+        row.row.petugas,
       ]);
       pdfIdx++;
       continue;
@@ -201,7 +201,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
       boldRows.push(pdfIdx);
       rowCellMerges[pdfIdx] = mergeLabelCols;
       rowAlignCenter[pdfIdx] = subtotalCenterCols;
-      rows.push([formatJenisSubtotalLaporan(row.jenis_nama), "", "", "", "", fmtRp(row.total), ""]);
+      rows.push([formatJenisSubtotalLaporan(row.jenis_nama), "", "", "", "", fmtRp(row.total), "", ""]);
       pdfIdx++;
       continue;
     }
@@ -217,6 +217,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
         "",
         "",
         fmtRp(row.total),
+        "",
         "",
       ]);
       pdfIdx++;
@@ -235,6 +236,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
         "",
         fmtRp(row.total),
         "",
+        "",
       ]);
       pdfIdx++;
       continue;
@@ -243,7 +245,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
     boldRows.push(pdfIdx);
     rowCellMerges[pdfIdx] = mergeLabelCols;
     rowAlignCenter[pdfIdx] = subtotalCenterCols;
-    rows.push(["JUMLAH KESELURUHAN", "", "", "", "", fmtRp(row.total), ""]);
+    rows.push(["JUMLAH KESELURUHAN", "", "", "", "", fmtRp(row.total), "", ""]);
     pdfIdx++;
   }
 
@@ -258,16 +260,17 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
       `Total penerimaan: ${formatRupiah(rekap.grandTotal)}`,
       `Jumlah transaksi: ${rekap.transactionCount}`,
     ],
-    headers: ["No", "Tanggal", "No. Pemasih", "Pengajeg", "Periode", "Jumlah", "Keringanan"],
+    headers: ["No", "Tanggal", "No. Pemasih", "Pengajeg", "Periode", "Jumlah", "Keringanan", "Petugas"],
     rows,
-    columnFractions: [0.06, 0.14, 0.14, 0.36, 0.12, 0.13, 0.13],
+    columnFractions: [0.05, 0.11, 0.12, 0.25, 0.1, 0.1, 0.1, 0.17],
     fixedColumnWidthsPt: {
       0: 22,
-      1: 65,
-      2: 70,
-      4: 50,
-      5: 65,
-      6: 65,
+      1: 58,
+      2: 62,
+      4: 46,
+      5: 58,
+      6: 58,
+      7: 80,
     },
     alignRight: [0, 5, 6],
     rowCellMerges,
@@ -281,7 +284,7 @@ export function buildRekapPenerimaanDudukanTransaksiPdfInput(
     orientation: "portrait",
     rowFontSize,
     headerFontSize: 8.5,
-    wrapColumns: [3],
+    wrapColumns: [3, 7],
     tableBottomMarginMm: 5,
     rowLineLeading: 1.2,
     rowPadMm: 1,

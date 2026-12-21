@@ -1,6 +1,6 @@
 import { getDb } from "../db/client";
 import { compareBanjarKode } from "../wilayah-order";
-import { formatBulanIndonesiaSingkat } from "../dudukan-hitung";
+import { formatBulanIndonesiaSingkat, formatPeriodeDudukanRentang } from "../dudukan-hitung";
 import { formatTanggalLahir } from "../utils";
 import { sortJenisMaster } from "./laporan-rekap-krama";
 
@@ -612,6 +612,9 @@ export type RekapTransaksiDudukanRow = {
   bulan: number;
   jumlah: number;
   keringanan: number;
+  /** Rentang bulan yang dibayar pada tanggal tsb (mis. 01-03/26). */
+  periode: string;
+  petugas: string;
 };
 
 export type RekapPenerimaanDudukanJenisGroup = {
@@ -656,6 +659,8 @@ type TransaksiAggRow = {
   bulan: number;
   jumlah: number;
   keringanan: number;
+  petugas_nama?: string | null;
+  petugas_id?: string | null;
 };
 
 export function formatPeriodeTransaksiDudukan(bulan: number, tahun: number): string {
@@ -688,13 +693,16 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
            p.tahun,
            p.bulan,
            p.jumlah,
-           COALESCE(dk.keringanan, 0) as keringanan
+           COALESCE(dk.keringanan, 0) as keringanan,
+           p.petugas_id,
+           tk.nama as petugas_nama
     FROM dudukan_pembayaran p
     JOIN krama k ON k.id = p.krama_id
     JOIN klasifikasi_krama kk ON kk.id = k.klasifikasi_krama_id
       AND kk.kode IN ('KRAMA_TAMIU', 'TAMIU')
     JOIN penduduk pd ON pd.id = k.kepala_penduduk_id
     JOIN banjar b ON b.id = k.banjar_id
+    LEFT JOIN tim_kasukretan tk ON tk.id = p.petugas_id
     LEFT JOIN jenis_tamiu jt ON jt.id = k.jenis_tamiu_id
     LEFT JOIN jenis_krama_tamiu jkt ON jkt.id = k.jenis_krama_tamiu_id
     LEFT JOIN jenis_tamiu jt_snap ON jt_snap.id = p.jenis_tamiu_id
@@ -729,6 +737,17 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
   };
 
   const byBanjar = new Map<string, BanjarAcc>();
+  // Satu baris per tanggal per pemasih (beberapa bulan dibayar sekaligus digabung).
+  const merged = new Map<
+    string,
+    {
+      row: RekapTransaksiDudukanRow;
+      min: { tahun: number; bulan: number };
+      max: { tahun: number; bulan: number };
+      petugas: string[];
+    }
+  >();
+  const urut = (p: { tahun: number; bulan: number }) => p.tahun * 100 + p.bulan;
 
   for (const r of flat) {
     const jumlah = roundRp(r.jumlah);
@@ -752,7 +771,21 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
 
     const jenisKey = r.jenis_nama?.trim() || "—";
     const list = byJenis.get(jenisKey) ?? [];
-    list.push({
+    const periode = { tahun: Number(r.tahun), bulan: Number(r.bulan) };
+    const pt = r.petugas_nama?.trim() || (r.petugas_id?.trim() ? "—" : "Kantor");
+    const mergeKey = [r.banjar_id, kode, jenisKey, r.tanggal, r.nomor_kartu].join("\0");
+    const acc = merged.get(mergeKey);
+    if (acc) {
+      acc.row.jumlah += jumlah;
+      acc.row.keringanan += roundRp(r.keringanan);
+      if (urut(periode) < urut(acc.min)) acc.min = periode;
+      if (urut(periode) > urut(acc.max)) acc.max = periode;
+      if (!acc.petugas.includes(pt)) acc.petugas.push(pt);
+      acc.row.periode = formatPeriodeDudukanRentang(acc.min, acc.max);
+      acc.row.petugas = acc.petugas.join(", ");
+      continue;
+    }
+    const row: RekapTransaksiDudukanRow = {
       id: r.id,
       tanggal: r.tanggal,
       nomor_kartu: r.nomor_kartu,
@@ -762,7 +795,11 @@ export async function getRekapPenerimaanDudukanTransaksi(params: {
       bulan: Number(r.bulan),
       jumlah,
       keringanan: roundRp(r.keringanan),
-    });
+      periode: formatPeriodeDudukanRentang(periode, periode),
+      petugas: pt,
+    };
+    merged.set(mergeKey, { row, min: periode, max: periode, petugas: [pt] });
+    list.push(row);
     byJenis.set(jenisKey, list);
   }
 
